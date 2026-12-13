@@ -36,12 +36,23 @@ Modbus TCP. Domain: `kathrein_wallbox`, `iot_class: local_polling`, depends on t
   `modbus_register/Modbus-Server.md`; if it is not covered there, ask.
 - **Ask the user before** any of the following, and wait for the answer:
   - architectural changes (new modules, new patterns, restructuring);
-  - adding, removing, or bumping dependencies or `requirements`;
+  - adding, removing, or bumping dependencies or `requirements` (exception: see
+    "Dependabot pull requests" below);
   - breaking changes: `domain`, `unique_id` format, entity keys, service names or
     schemas, config entry data layout, stored state;
   - raising the minimum Home Assistant version in `hacs.json`;
   - changing `.github/workflows/`, `hacs.json`, or `ruff.toml`.
 - When requirements are ambiguous, ask instead of assuming.
+
+### Dependabot pull requests
+
+- Trivial Dependabot pull requests without direct functional impact may be
+  squash-merged without asking once all checks are green. Trivial means GitHub Actions
+  bumps and development or test dependencies only; `manifest.json` and the integration
+  code stay untouched.
+- Report every such merge to the user afterwards. Dev-only bumps need no release.
+- Everything else (runtime impact, `manifest.json` requirements, failing checks, pull
+  requests or issues from other users): report it and ask first.
 
 ## 3. Home Assistant rules
 
