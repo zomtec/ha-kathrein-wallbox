@@ -1,3 +1,5 @@
+# habluetooth 10 removed recover_adapter, which pytest-homeassistant-custom-component 0.13.375 still patches. Remove this pin once a fixed release is used.
+habluetooth==9.0.0
 modbus-connection[tmodbus]==4.12.8
 pymodbus==3.13.1
 pytest==9.0.3
