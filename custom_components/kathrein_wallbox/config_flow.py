@@ -205,8 +205,11 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self.hass.config_entries.async_entry_for_domain_unique_id(
             DOMAIN, serial
         )
-        if entry is not None and await _async_wallbox_moved(
-            self.hass, entry, serial, discovery_info.ip
+        # An ignored entry has no connection data to check or update.
+        if (
+            entry is not None
+            and entry.source != config_entries.SOURCE_IGNORE
+            and await _async_wallbox_moved(self.hass, entry, serial, discovery_info.ip)
         ):
             self._abort_if_unique_id_configured(updates={CONF_HOST: discovery_info.ip})
         self._abort_if_unique_id_configured()
