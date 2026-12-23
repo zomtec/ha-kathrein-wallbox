@@ -520,6 +520,48 @@ async def test_keep_alive_ignores_failed_setpoint_write(
     assert _setpoint_writes(mock_modbus_unit) == [[13000]]
 
 
+async def test_failed_setpoint_write_shows_enabled_ems_control(
+    hass, mock_modbus_unit, setup_integration, entity_id_of, state_of
+) -> None:
+    """Show EMS control as on when only the setpoint write after it failed."""
+    await setup_integration()
+    mock_modbus_unit.fail_write(
+        EMS_CHARGING_CURRENT_ADDRESS, ModbusError("write rejected")
+    )
+
+    with pytest.raises(HomeAssistantError):
+        await _async_set_current(
+            hass, entity_id_of("number", "ems_charging_current"), 8
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert state_of("binary_sensor", "ems_control") == STATE_ON
+
+
+async def test_failed_write_does_not_wait_for_the_read_back(
+    hass, monkeypatch, mock_modbus_unit, setup_integration, entity_id_of
+) -> None:
+    """Report the write error at once, also when the Wallbox no longer answers."""
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+    mock_modbus_unit.fail_write(
+        EMS_CONTROL_ADDRESS, ModbusTimeoutError("write timed out")
+    )
+
+    async with asyncio.timeout(1):
+        with pytest.raises(HomeAssistantError) as raised:
+            await _async_set_current(
+                hass, entity_id_of("number", "ems_charging_current"), 8
+            )
+        await reading.wait()
+
+    assert raised.value.translation_placeholders == {"error": "write timed out"}
+    # The read-back fails too, which must not surface anywhere but in the states.
+    mock_modbus_unit.fail_read(EMS_CONTROL_ADDRESS, ModbusError("read rejected"))
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
 async def test_keep_alive_follows_setpoint_of_another_system(
     hass, mock_modbus_unit, setup_integration, entity_id_of, poll
 ) -> None:

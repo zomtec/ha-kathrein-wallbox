@@ -5,7 +5,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
-from modbus_connection import ModbusError
+from modbus_connection import ModbusError, ModbusTimeoutError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kathrein_wallbox.const import DOMAIN
@@ -357,3 +357,34 @@ async def test_ems_control_service_works_without_control_allowed(
     )
 
     assert mock_modbus_unit.writes == [(EMS_CONTROL_ADDRESS, [value])]
+
+
+@pytest.mark.parametrize(
+    ("service", "service_data", "address"),
+    [
+        (SERVICE_SET_EMS_CONTROL_ENABLED, {"enabled": False}, 0x00A0),
+        (SERVICE_SET_RELAY_MATRIX, {"value": "phase_1"}, 0x00A1),
+        (SERVICE_SET_CHARGING_CURRENT, {"value": 8}, 0x00A2),
+        (SERVICE_SET_TIMEOUT_PERIOD, {"value": 30}, 0x00A3),
+        (SERVICE_SET_TIMEOUT_FALLBACK_RELAY_MATRIX, {"value": "phase_1"}, 0x00A4),
+        (SERVICE_SET_TIMEOUT_FALLBACK_CURRENT, {"value": 8}, 0x00A5),
+    ],
+)
+async def test_failed_write_reads_ems_registers_back(
+    hass,
+    mock_modbus_unit,
+    ems_entry,
+    state_of,
+    service,
+    service_data,
+    address,
+) -> None:
+    """Show what the Wallbox holds after a write failed, without awaiting a poll."""
+    mock_modbus_unit.holding[0x00A2] = 10000
+    mock_modbus_unit.fail_write(address, ModbusTimeoutError("no answer"))
+
+    with pytest.raises(HomeAssistantError):
+        await _async_call(hass, ems_entry, service, service_data)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert float(state_of("number", "ems_charging_current")) == 10

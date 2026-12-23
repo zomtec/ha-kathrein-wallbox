@@ -202,6 +202,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                     if field == "charging_current":
                         self._setpoint = value
         except ModbusError as err:
+            # Writes may have taken effect; read back without delaying the error.
+            self.config_entry.async_create_background_task(
+                self.hass, self.async_refresh(), "EMS read-back after failed write"
+            )
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
