@@ -20,6 +20,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kathrein_wallbox import config_flow
 from custom_components.kathrein_wallbox.const import (
+    DEFAULT_UNIT_ID,
     DEVICE_NAME,
     DOMAIN,
     EXPECTED_MAPPING_VERSION,
@@ -59,13 +60,19 @@ def _unreachable_wallbox() -> MockModbusUnit:
 
 
 @pytest.fixture
-def wallbox_hosts() -> Iterator[dict[str, MockModbusUnit]]:
+def unit_ids() -> dict[str, int]:
+    """Return the expected unit ID of hosts that are not asked for unit 1."""
+    return {}
+
+
+@pytest.fixture
+def wallbox_hosts(unit_ids) -> Iterator[dict[str, MockModbusUnit]]:
     """Serve units by host name through the flow's temporary Modbus unit."""
     hosts: dict[str, MockModbusUnit] = {}
 
     @asynccontextmanager
     async def temporary_unit(hass, params, unit_id) -> AsyncIterator[MockModbusUnit]:
-        assert (params.port, unit_id) == (502, 1)
+        assert (params.port, unit_id) == (502, unit_ids.get(params.host, 1))
         yield hosts[params.host]
 
     with patch.object(config_flow, "async_get_temporary_unit", temporary_unit):
@@ -476,17 +483,16 @@ async def test_dhcp_discovery_updates_address_only_after_a_move(
 
 
 async def test_dhcp_confirmation_reports_validation_errors(
-    hass, enable_custom_integrations, wallbox_hosts, serial
+    hass, enable_custom_integrations, wallbox_hosts, unit_ids, serial
 ) -> None:
     """Keep the confirmation form open when the Wallbox cannot be read."""
     wallbox_hosts[DISCOVERED_IP] = _unreachable_wallbox()
+    unit_ids[DISCOVERED_IP] = DEFAULT_UNIT_ID
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"unit_id": 1}
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
 
     assert result["type"] == "form"
     assert result["errors"] == {"base": "cannot_connect"}
