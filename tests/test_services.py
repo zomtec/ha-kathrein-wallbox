@@ -1,5 +1,7 @@
 """Tests for the Kathrein Wallbox EMS services."""
 
+import asyncio
+
 import probatio
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -388,3 +390,36 @@ async def test_failed_write_reads_ems_registers_back(
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert float(state_of("number", "ems_charging_current")) == 10
+
+
+async def test_failed_writes_share_one_read_back(
+    hass, monkeypatch, mock_modbus_unit, ems_entry
+) -> None:
+    """Queue only one read-back, however many writes fail while it waits."""
+    read = mock_modbus_unit.read_holding_registers
+    ems_reads = []
+
+    async def _read(address: int, count: int) -> list[int]:
+        if address == EMS_CONTROL_ADDRESS:
+            ems_reads.append(address)
+        return await read(address, count)
+
+    async def _write(address: int, value: object) -> None:
+        await asyncio.sleep(0)
+        raise ModbusTimeoutError("write timed out")
+
+    monkeypatch.setattr(mock_modbus_unit, "read_holding_registers", _read)
+    monkeypatch.setattr(mock_modbus_unit, "write_registers", _write)
+    monkeypatch.setattr(mock_modbus_unit, "write_register", _write)
+
+    results = await asyncio.gather(
+        *(
+            _async_call(hass, ems_entry, SERVICE_SET_CHARGING_CURRENT, {"value": 8})
+            for _ in range(5)
+        ),
+        return_exceptions=True,
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert all(isinstance(result, HomeAssistantError) for result in results)
+    assert len(ems_reads) == 1

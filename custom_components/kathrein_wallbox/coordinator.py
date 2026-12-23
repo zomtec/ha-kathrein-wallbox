@@ -99,6 +99,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._setpoint: float | None = None
         # Held by EMS reads and writes, so no read overtakes a newer write.
         self._ems_lock = asyncio.Lock()
+        # Set until a poll starts reading, so failed writes share one read-back.
+        self._read_back_pending = False
 
     async def _async_setup(self) -> None:
         """Read the static device identity once before the first poll."""
@@ -117,6 +119,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
     async def _async_update_data(self) -> UpdateReport:
         """Poll the essential components and isolate the optional ones."""
         async with self._ems_lock:
+            self._read_back_pending = False
             report = await self._async_poll(ESSENTIAL_COMPONENTS)
             if COMPONENT_EMS_CONTROL in report.updated:
                 self._setpoint = self.device.ems_control.charging_current
@@ -203,9 +206,11 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                         self._setpoint = value
         except ModbusError as err:
             # Writes may have taken effect; read back without delaying the error.
-            self.config_entry.async_create_background_task(
-                self.hass, self.async_refresh(), "EMS read-back after failed write"
-            )
+            if not self._read_back_pending:
+                self._read_back_pending = True
+                self.config_entry.async_create_background_task(
+                    self.hass, self.async_refresh(), "EMS read-back after failed write"
+                )
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_failed",
