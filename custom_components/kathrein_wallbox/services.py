@@ -89,14 +89,9 @@ EMS_SETPOINT_SERVICES = (
 
 def _get_coordinator(hass: HomeAssistant, device_id: str) -> KathreinCoordinator:
     """Return the coordinator of the loaded config entry behind a Wallbox device."""
-    device = dr.async_get(hass).async_get(device_id)
-    entries = (
-        hass.config_entries.async_get_entry(entry_id)
-        for entry_id in (device.config_entries if device else ())
-    )
-    entry: KathreinConfigEntry | None = next(
-        (entry for entry in entries if entry is not None and entry.domain == DOMAIN),
-        None,
+    entry: KathreinConfigEntry | None
+    _, entry = dr.async_get_device_and_config_entry_for_domain(
+        hass, device_id, domain=DOMAIN
     )
     if entry is None:
         raise ServiceValidationError(
