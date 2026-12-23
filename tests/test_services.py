@@ -59,7 +59,10 @@ async def _async_call(hass, entry, service, service_data) -> None:
         (SERVICE_SET_CHARGING_CURRENT, {"value": 6}, 0x00A2, 6000),
         (SERVICE_SET_CHARGING_CURRENT, {"value": 13}, 0x00A2, 13000),
         (SERVICE_SET_CHARGING_CURRENT, {"value": 32.0}, 0x00A2, 32000),
+        (SERVICE_SET_TIMEOUT_PERIOD, {"value": "0"}, 0x00A3, 0),
+        (SERVICE_SET_TIMEOUT_PERIOD, {"value": 0}, 0x00A3, 0),
         (SERVICE_SET_TIMEOUT_PERIOD, {"value": "60"}, 0x00A3, 60),
+        (SERVICE_SET_TIMEOUT_PERIOD, {"value": 60}, 0x00A3, 60),
         (
             SERVICE_SET_TIMEOUT_FALLBACK_RELAY_MATRIX,
             {"value": "three_phases"},
@@ -113,6 +116,11 @@ async def test_ems_services_need_control_allowed(
         (SERVICE_SET_TIMEOUT_FALLBACK_RELAY_MATRIX, "phase_3"),
         (SERVICE_SET_CHARGING_CURRENT, "fast"),
         (SERVICE_SET_TIMEOUT_PERIOD, "45"),
+        (SERVICE_SET_TIMEOUT_PERIOD, 45),
+        (SERVICE_SET_TIMEOUT_PERIOD, 60.5),
+        (SERVICE_SET_TIMEOUT_PERIOD, 60.0),
+        (SERVICE_SET_TIMEOUT_PERIOD, True),
+        (SERVICE_SET_TIMEOUT_PERIOD, False),
     ],
 )
 async def test_ems_services_reject_unsupported_values(

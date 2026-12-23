@@ -37,6 +37,11 @@ EMS_TIMEOUT_PERIOD_OPTIONS = {
 EMS_CURRENT_AMPERES = probatio.Coerce(float)
 
 
+def _timeout_period_option(value: Any) -> Any:
+    """Return a whole number of seconds as its selector option."""
+    return str(value) if isinstance(value, int) else value
+
+
 @dataclass(frozen=True, kw_only=True)
 class EmsSetpointService:
     """Describe a service that writes one EMS setpoint register."""
@@ -68,7 +73,9 @@ EMS_SETPOINT_SERVICES = (
     EmsSetpointService(
         name=SERVICE_SET_TIMEOUT_PERIOD,
         field="timeout_period",
-        value_schema=probatio.In(list(EMS_TIMEOUT_PERIOD_OPTIONS)),
+        value_schema=probatio.All(
+            _timeout_period_option, probatio.In(list(EMS_TIMEOUT_PERIOD_OPTIONS))
+        ),
         to_register=EMS_TIMEOUT_PERIOD_OPTIONS.__getitem__,
     ),
     EmsSetpointService(
