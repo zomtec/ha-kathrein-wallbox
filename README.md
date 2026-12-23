@@ -82,6 +82,8 @@ When a configured Wallbox gets a new IP address, discovery stores the new addres
 
 Detail entities are disabled by default and can be enabled from the entity registry: per-phase voltage, current and active power, grid frequency, PP and CP states, relay states, EMS readbacks, EVSE fault flags, authorization tag and charging session ID. Enable the fault flags if you want automations for them. Disabling an EMS readback does not affect the [EMS keep-alive](#ems-keep-alive).
 
+`Total energy` and the charging session energy are shown in kWh. Sensors created by an earlier version keep showing Wh; to switch, open the sensor's settings in Home Assistant, set **Unit of measurement** to `kWh`, and check automations or templates that use the number.
+
 The authorization tag sensor shows the tag that authorized the current or last charging session as reported by the Wallbox, for example `RFID:A07E3F27FFE0`, or `VOID` when the Wallbox is set to charge without authentication. The tag is personal data: Home Assistant records its history once you enable it. The charging session ID is the GUID the Wallbox assigns to each charging session. If the Wallbox does not answer for these registers (`0x0070`-`0x0099`), both sensors become unavailable without affecting the other entities.
 
 Meter readings are optional and do not prevent EVSE and charging data from updating. The meter is checked on the first successful read of its registers after setup against plausible mains references (voltage `80`-`300 V`, frequency `45`-`65 Hz`), and the result is stored. A detected meter stays detected; later failed reads only make meter entities unavailable until the meter answers again, and implausible single values are shown as unknown. `Total energy` is also unknown while neither a mains voltage nor the grid frequency is plausible in the same poll, so that a meter dropout reading zeros is not booked as a counter reset in the energy statistics. Without a detected meter, its registers are not read again until the integration is reloaded; each reload or Home Assistant restart repeats the check once. Meter entities, including the charging session energy, are created only when a meter is detected at setup; a meter detected later gets its entities at the next reload. The meter diagnostics binary sensor is always created.
@@ -240,7 +242,7 @@ actions:
 
 The integration uses local Modbus TCP and was developed against Register Mapping V1.5. The setup flow checks mapping version `0x0002`; this does not establish compatibility with every Wallbox model or firmware. Verify readings and write behavior on your specific device before relying on automated control.
 
-The register manual describes FLOAT32 values as IEEE 754 but does not specify word order. The integration currently decodes them using big-endian word order; compare measurements with the Wallbox before relying on them. The manual describes register `0x005C` as energy in Wh. Session energy uses the UINT32 counter at `0x0069` and is also exposed in Wh.
+The register manual describes FLOAT32 values as IEEE 754 but does not specify word order. The integration currently decodes them using big-endian word order; compare measurements with the Wallbox before relying on them. The manual describes register `0x005C` as energy in Wh. Session energy uses the UINT32 counter at `0x0069`, also in Wh.
 
 ## Diagnostics and privacy
 
