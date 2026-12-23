@@ -7,6 +7,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
+from .compat import issue_entry_link
 from .const import (
     CONF_UNIT_ID,
     DOMAIN,
@@ -49,6 +50,7 @@ def _async_check_phase_rotation(
         hass,
         DOMAIN,
         issue_id,
+        **issue_entry_link(entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_INVALID_PHASE_ROTATION,
@@ -81,6 +83,7 @@ def _async_check_mapping_version(
         hass,
         DOMAIN,
         issue_id,
+        **issue_entry_link(entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_UNSUPPORTED_MAPPING_VERSION,
@@ -128,5 +131,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: KathreinConfigEntry) ->
 
 async def async_remove_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> None:
     """Remove the repair issues of a deleted Wallbox."""
+    # Only needed before Home Assistant 2026.11, see compat.py.
     ir.async_delete_issue(hass, DOMAIN, _phase_rotation_issue_id(entry))
     ir.async_delete_issue(hass, DOMAIN, _mapping_version_issue_id(entry))

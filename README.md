@@ -257,6 +257,8 @@ actions:
 | Repair issue about an unsupported mapping version | The Wallbox reports a register mapping version other than `0x0002`, for example after a firmware update. Reading and control continue, but values may be wrong and commands may reach the wrong register, so check them and [open an issue](https://github.com/zomtec/ha-kathrein-wallbox/issues). The integration checks the version when it is loaded and after a failed poll, so a restart short enough to fall between two polls is only noticed at the next load. The issue disappears once the Wallbox reports `0x0002` again or an updated integration supports the new version. |
 | Need more information for a report | Download diagnostics from the Kathrein Wallbox config entry under **Settings > Devices & services** and attach them to an issue, after reviewing the data. |
 
+Since Home Assistant 2026.11, the repair issues of a disabled Wallbox are hidden. Since 2026.12, a Wallbox that does not answer is logged at info instead of error level.
+
 ## Compatibility and register notes
 
 The integration uses local Modbus TCP and was developed against Register Mapping V1.5. The setup flow checks mapping version `0x0002`; this does not establish compatibility with every Wallbox model or firmware. Verify readings and write behavior on your specific device before relying on automated control.

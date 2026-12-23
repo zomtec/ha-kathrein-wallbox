@@ -20,6 +20,7 @@ Modbus TCP. Domain: `kathrein_wallbox`, `iot_class: local_polling`, depends on t
 | `number.py`, `select.py` | EMS control entities (charging current, phases) |
 | `config_flow.py` | Setup, validation and reconfigure flow |
 | `const.py` | Constants and defaults |
+| `compat.py` | Temporary use of newer Home Assistant features (section 3) |
 | `diagnostics.py` | Redacted diagnostics download |
 | `services.yaml`, `strings.json`, `icons.json`, `translations/` | Service, UI text and icon metadata |
 | `quality_scale.yaml` | Status of the Integration Quality Scale rules |
@@ -92,6 +93,19 @@ Orientation: the Home Assistant
 - **Logging:** use `_LOGGER` with lazy `%s` formatting, no f-strings, no `print`. Log
   state transitions once (e.g. "became unavailable"), not on every poll.
 - **Storage:** never persist secrets or personal data in logs, diagnostics, or tests.
+
+### Temporary compatibility code
+
+`custom_components/kathrein_wallbox/compat.py` uses newer Home Assistant features only
+where the running release has them. **Whenever the minimum version in `hacs.json` is
+raised, check this list; remove everything with Home Assistant 2027.6 at the latest:**
+
+- From 2026.11: pass `config_entry_id=entry.entry_id` to `ir.async_create_issue`, delete
+  `issue_entry_link`, `CAN_LINK_ISSUES` and `async_remove_entry`.
+- From 2026.12: use `UpdateFailedUnreachable` directly and delete
+  `UPDATE_FAILED_UNREACHABLE`.
+- Then delete `compat.py`, its row in section 1, this section and the tests that cover
+  only the older releases.
 
 ## 4. Modbus and domain rules
 
