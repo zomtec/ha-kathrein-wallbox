@@ -7,7 +7,13 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
-from .const import CONF_UNIT_ID, DOMAIN, PLATFORMS
+from .const import (
+    CONF_UNIT_ID,
+    DOMAIN,
+    EXPECTED_MAPPING_VERSION,
+    ISSUES_URL,
+    PLATFORMS,
+)
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .model import WallboxIdentity
 from .services import async_setup_services
@@ -15,6 +21,7 @@ from .services import async_setup_services
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 ISSUE_INVALID_PHASE_ROTATION = "invalid_phase_rotation"
+ISSUE_UNSUPPORTED_MAPPING_VERSION = "unsupported_mapping_version"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -52,6 +59,40 @@ def _async_check_phase_rotation(
     )
 
 
+def _mapping_version_issue_id(entry: KathreinConfigEntry) -> str:
+    """Return the repair issue ID for the mapping version of one Wallbox."""
+    return f"{ISSUE_UNSUPPORTED_MAPPING_VERSION}_{entry.entry_id}"
+
+
+@callback
+def _async_check_mapping_version(
+    hass: HomeAssistant, entry: KathreinConfigEntry, identity: WallboxIdentity
+) -> None:
+    """Raise a repair issue while the Wallbox reports an unsupported mapping."""
+    issue_id = _mapping_version_issue_id(entry)
+    version = identity.mapping_version
+    # No register map has version 0, so it says nothing about the firmware.
+    if not version:
+        return
+    if version == EXPECTED_MAPPING_VERSION:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_UNSUPPORTED_MAPPING_VERSION,
+        translation_placeholders={
+            "title": entry.title,
+            "mapping_version": str(version),
+            "supported_version": str(EXPECTED_MAPPING_VERSION),
+            "issues_url": ISSUES_URL,
+        },
+    )
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> bool:
     """Set up a Wallbox config entry."""
     params = ModbusTcpParams(
@@ -67,6 +108,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
         hass.async_add_shutdown_job(HassJob(coordinator.async_wait_for_phase_switch))
     )
     _async_check_phase_rotation(hass, entry, coordinator.device.identity)
+
+    @callback
+    def _async_on_poll() -> None:
+        _async_check_mapping_version(hass, entry, coordinator.device.identity)
+
+    _async_on_poll()
+    entry.async_on_unload(coordinator.async_add_listener(_async_on_poll))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -79,5 +127,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: KathreinConfigEntry) ->
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> None:
-    """Remove the repair issue of a deleted Wallbox."""
+    """Remove the repair issues of a deleted Wallbox."""
     ir.async_delete_issue(hass, DOMAIN, _phase_rotation_issue_id(entry))
+    ir.async_delete_issue(hass, DOMAIN, _mapping_version_issue_id(entry))

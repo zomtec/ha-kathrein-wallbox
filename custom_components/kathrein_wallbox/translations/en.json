@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Invalid phase rotation on the Wallbox",
       "description": "The Wallbox {title} reports the line mapping {line_mapping}, which is an invalid phase rotation (counter-clockwise rotating field). Have the supply connection and the line mapping set during installation checked by a qualified electrician. The phase rotation is checked again only when the integration is reloaded or Home Assistant restarts."
+    },
+    "unsupported_mapping_version": {
+      "title": "Unsupported register mapping version on the Wallbox",
+      "description": "The Wallbox {title} reports register mapping version {mapping_version}, but this integration supports version {supported_version}. This can happen after a firmware update. Reading and control continue, but values may be wrong and commands may reach the wrong register, so check them. Please [open an issue]({issues_url}) and include the reported version."
     }
   }
 }

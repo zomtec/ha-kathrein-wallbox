@@ -28,6 +28,7 @@ from .model import (
     COMPONENT_CHARGING_SESSION,
     COMPONENT_EMS_CONTROL,
     COMPONENT_EVSE,
+    COMPONENT_IDENTITY,
     COMPONENT_METER,
     COMPONENT_SESSION_ENERGY,
     EMS_CHARGING_PAUSED_A,
@@ -59,6 +60,7 @@ ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
 OPTIONAL_COMPONENT_SUBJECTS = {
     COMPONENT_CHARGING_SESSION: "Charging session registers are",
+    COMPONENT_IDENTITY: "Identity registers are",
     COMPONENT_METER: "Energy meter registers are",
     COMPONENT_SESSION_ENERGY: "Session energy register is",
 }
@@ -99,6 +101,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             True if entry.data.get(CONF_METER_DETECTED) else None
         )
         self._lost_components: set[str] = set()
+        # A firmware update restarts the Wallbox, so re-read identity after a failure.
+        self._identity_outdated = False
         self.control_allowed = get_allow_control(entry)
         self._keep_alive_interval: timedelta | None = None
         self._cancel_keep_alive: CALLBACK_TYPE | None = None
@@ -115,7 +119,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._held_setpoint: float | None = None
 
     async def _async_setup(self) -> None:
-        """Read the static device identity once before the first poll."""
+        """Read the device identity and check its serial before the first poll."""
         try:
             await self.device.async_ensure_setup()
         except ModbusError as err:
@@ -143,14 +147,19 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             if COMPONENT_EMS_CONTROL in report.updated:
                 self._setpoint = self.device.ems_control.charging_current
         if report.failed:
+            self._identity_outdated = True
             raise _update_failed(next(iter(report.failed.values())))
 
         self._async_schedule_keep_alive()
 
         optional = [COMPONENT_CHARGING_SESSION]
+        if self._identity_outdated:
+            optional.insert(0, COMPONENT_IDENTITY)
         if self.meter_detected is not False:
             optional.append(COMPONENT_METER)
         await self._async_poll(optional, report)
+        if COMPONENT_IDENTITY in report.updated:
+            self._identity_outdated = False
         self._async_settle_meter(report)
         if COMPONENT_METER in report.updated:
             await self._async_poll([COMPONENT_SESSION_ENERGY], report)
@@ -165,6 +174,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         try:
             return await self.device.async_poll(names, report)
         except ModbusError as err:
+            self._identity_outdated = True
             raise _update_failed(err) from err
 
     @callback

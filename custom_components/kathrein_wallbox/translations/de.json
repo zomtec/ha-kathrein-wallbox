@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Ungültige Phasenfolge an der Wallbox",
       "description": "Die Wallbox {title} meldet die Phasenzuordnung {line_mapping}. Das ist eine ungültige Phasenfolge (Linksdrehfeld). Der Netzanschluss und die bei der Installation eingestellte Phasenzuordnung sollten von einer Elektrofachkraft geprüft werden. Die Phasenfolge wird erst beim Neuladen der Integration oder beim Neustart von Home Assistant erneut geprüft."
+    },
+    "unsupported_mapping_version": {
+      "title": "Nicht unterstützte Mapping Version an der Wallbox",
+      "description": "Die Wallbox {title} meldet die Mapping Version {mapping_version}, diese Integration unterstützt aber Version {supported_version}. Das kann nach einem Firmware Update passieren. Lesen und Steuern laufen weiter, Werte können jedoch falsch sein und Befehle im falschen Register landen, daher bitte prüfen. Bitte [öffne ein Issue]({issues_url}) und nenne die gemeldete Version."
     }
   }
 }

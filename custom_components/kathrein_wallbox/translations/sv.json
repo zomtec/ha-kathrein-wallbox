@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Ogiltig fasföljd på laddboxen",
       "description": "Laddboxen {title} rapporterar fastilldelningen {line_mapping}, vilket är en ogiltig fasföljd (vänstervridande fält). Låt en behörig elinstallatör kontrollera nätanslutningen och den fastilldelning som ställdes in vid installationen. Fasföljden kontrolleras igen först när integrationen läses in på nytt eller Home Assistant startas om."
+    },
+    "unsupported_mapping_version": {
+      "title": "Version av registermappningen stöds inte på laddboxen",
+      "description": "Laddboxen {title} rapporterar registermappning version {mapping_version}, men den här integrationen stöder version {supported_version}. Det kan hända efter en uppdatering av den fasta programvaran. Avläsning och styrning fortsätter, men värdena kan vara fel och kommandon kan hamna i fel register, så kontrollera dem. [Skapa ett ärende]({issues_url}) och ange den rapporterade versionen."
     }
   }
 }

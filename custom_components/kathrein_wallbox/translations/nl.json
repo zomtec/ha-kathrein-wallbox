@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Ongeldige fasevolgorde op de wallbox",
       "description": "De wallbox {title} meldt de fasetoewijzing {line_mapping}. Dit is een ongeldige fasevolgorde (linksdraaiend draaiveld). Laat de netaansluiting en de bij de installatie ingestelde fasetoewijzing controleren door een erkende elektricien. De fasevolgorde wordt pas opnieuw gecontroleerd wanneer de integratie opnieuw wordt geladen of Home Assistant opnieuw wordt gestart."
+    },
+    "unsupported_mapping_version": {
+      "title": "Niet-ondersteunde versie van de registermapping op de wallbox",
+      "description": "De wallbox {title} meldt registermapping versie {mapping_version}, maar deze integratie ondersteunt versie {supported_version}. Dit kan gebeuren na een firmware-update. Uitlezen en aansturen gaan door, maar waarden kunnen onjuist zijn en opdrachten kunnen in het verkeerde register terechtkomen, controleer ze dus. [Open een issue]({issues_url}) en vermeld de gemelde versie."
     }
   }
 }

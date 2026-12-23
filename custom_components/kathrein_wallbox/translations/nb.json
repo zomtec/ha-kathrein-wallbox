@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Ugyldig faserekkefølge på wallboxen",
       "description": "Wallboxen {title} melder fasetilordningen {line_mapping}, som er en ugyldig faserekkefølge (venstredreiende felt). Få nettilkoblingen og fasetilordningen som ble satt ved installasjonen, kontrollert av en autorisert elektroinstallatør. Faserekkefølgen kontrolleres først igjen når integrasjonen lastes inn på nytt eller Home Assistant startes på nytt."
+    },
+    "unsupported_mapping_version": {
+      "title": "Ustøttet versjon av registermapping på wallboxen",
+      "description": "Wallboxen {title} rapporterer registermapping versjon {mapping_version}, men denne integrasjonen støtter versjon {supported_version}. Dette kan skje etter en fastvareoppdatering. Avlesing og styring fortsetter, men verdiene kan være feil, og kommandoer kan havne i feil register, så kontroller dem. [Opprett en issue]({issues_url}) og oppgi den rapporterte versjonen."
     }
   }
 }

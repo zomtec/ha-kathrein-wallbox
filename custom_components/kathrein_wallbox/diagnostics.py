@@ -18,6 +18,7 @@ from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .model import (
     COMPONENT_EMS_CONTROL,
     COMPONENT_EVSE,
+    COMPONENT_IDENTITY,
     COMPONENT_METER,
     COMPONENT_SESSION_ENERGY,
     SERIAL_ADDRESS,
@@ -26,7 +27,7 @@ from .model import (
 
 # Components whose raw registers are safe to share; the charging session is private.
 RAW_COMPONENTS = (
-    "identity",
+    COMPONENT_IDENTITY,
     COMPONENT_EVSE,
     COMPONENT_EMS_CONTROL,
     COMPONENT_METER,

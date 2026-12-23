@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Nieprawidłowa kolejność faz w wallboxie",
       "description": "Wallbox {title} zgłasza przyporządkowanie faz {line_mapping}, co oznacza nieprawidłową kolejność faz (lewoskrętne pole wirujące). Zleć sprawdzenie przyłącza sieciowego i przyporządkowania faz ustawionego podczas instalacji wykwalifikowanemu elektrykowi. Kolejność faz zostanie ponownie sprawdzona dopiero po ponownym załadowaniu integracji lub ponownym uruchomieniu Home Assistant."
+    },
+    "unsupported_mapping_version": {
+      "title": "Nieobsługiwana wersja mapowania rejestrów w wallboxie",
+      "description": "Wallbox {title} zgłasza wersję mapowania rejestrów {mapping_version}, a ta integracja obsługuje wersję {supported_version}. Może się to zdarzyć po aktualizacji oprogramowania sprzętowego. Odczyt i sterowanie działają dalej, ale wartości mogą być błędne, a polecenia mogą trafić do niewłaściwego rejestru, dlatego je sprawdź. [Utwórz zgłoszenie]({issues_url}) i podaj zgłaszaną wersję."
     }
   }
 }
