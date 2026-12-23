@@ -175,6 +175,8 @@ python -m pytest
   `filename: kathrein_wallbox.zip`). Do not change these values without asking.
 - `.github/workflows/validate.yml` runs Ruff, mypy, pytest, HACS validation, and hassfest.
   Changes must keep all of them green, including `hassfest` rules for `manifest.json`.
+  The `mypy-latest-ha` job also runs mypy against the newest stable Home Assistant
+  release, which can be newer than the one used by the tests.
 
 ## 10. Definition of done
 
