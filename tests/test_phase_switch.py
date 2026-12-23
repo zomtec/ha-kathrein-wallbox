@@ -43,6 +43,8 @@ def short_wait(monkeypatch: pytest.MonkeyPatch) -> float:
     """Shorten the waits of a phase switch and return the maximum wait."""
     monkeypatch.setattr(coordinator_module, "PHASE_SWITCH_MAX_WAIT_S", 0.05)
     monkeypatch.setattr(coordinator_module, "PHASE_SWITCH_CHECK_INTERVAL_S", 0.001)
+    monkeypatch.setattr(coordinator_module, "RESTORE_RETRY_INTERVAL_S", 0.01)
+    monkeypatch.setattr(coordinator_module, "RESTORE_RETRY_WINDOW_S", 0.05)
     return 0.05
 
 
@@ -259,32 +261,140 @@ async def test_failed_switch_reports_the_error(
 
 
 @pytest.mark.parametrize(
-    ("value", "setpoint"),
-    [(8, 8000), (0, 0)],
-    ids=["new_current", "pause"],
+    ("values", "during_wait", "after_switch"),
+    [
+        ([8], [ENABLE_EMS], [TO_PHASE_1, (CHARGING_CURRENT, [8000])]),
+        ([0], [ENABLE_EMS, PAUSE], [TO_PHASE_1]),
+        ([8, 0], [ENABLE_EMS, ENABLE_EMS, PAUSE], [TO_PHASE_1]),
+        (
+            [0, 8],
+            [ENABLE_EMS, PAUSE, ENABLE_EMS],
+            [TO_PHASE_1, (CHARGING_CURRENT, [8000])],
+        ),
+    ],
+    ids=["current", "pause", "current_then_pause", "pause_then_current"],
 )
-async def test_setpoint_from_home_assistant_during_the_wait_wins(
+async def test_setpoint_from_home_assistant_during_the_wait(
     hass,
     mock_modbus_unit,
     charging,
     held_wait,
     setup_integration,
     entity_id_of,
-    value,
-    setpoint,
+    values,
+    during_wait,
+    after_switch,
 ) -> None:
-    """Keep a new setpoint or pause instead of restoring the old setpoint."""
+    """Apply the last setpoint: a pause at once, a current after the phases."""
     started, release = held_wait
     await setup_integration()
     switch = hass.async_create_task(_async_select(hass, entity_id_of))
     await started.wait()
+    mock_modbus_unit.writes.clear()
 
-    await _async_set_current(hass, entity_id_of, value)
+    for value in values:
+        await _async_set_current(hass, entity_id_of, value)
+    assert mock_modbus_unit.writes == during_wait
     release.set()
     await switch
 
-    assert mock_modbus_unit.writes[-1] == TO_PHASE_1
-    assert mock_modbus_unit.holding[CHARGING_CURRENT] == setpoint
+    assert mock_modbus_unit.writes == [*during_wait, *after_switch]
+
+
+async def test_failed_switch_still_applies_a_new_setpoint(
+    hass,
+    mock_modbus_unit,
+    charging,
+    held_wait,
+    setup_integration,
+    entity_id_of,
+) -> None:
+    """Write a current set during the wait even if the phase write fails."""
+    started, release = held_wait
+    await setup_integration()
+    mock_modbus_unit.fail_write(RELAY_MATRIX, ModbusError("rejected"))
+    switch = hass.async_create_task(_async_select(hass, entity_id_of))
+    await started.wait()
+
+    await _async_set_current(hass, entity_id_of, 8)
+    release.set()
+    with pytest.raises(HomeAssistantError):
+        await switch
+
+    assert mock_modbus_unit.holding[CHARGING_CURRENT] == 8000
+
+
+@pytest.mark.parametrize("operation", ["read", "write"])
+async def test_restore_recovers_from_a_short_failure(
+    hass,
+    mock_modbus_unit,
+    charging,
+    held_wait,
+    setup_integration,
+    entity_id_of,
+    operation,
+) -> None:
+    """Try the restore again if the Wallbox fails for a moment."""
+    started, release = held_wait
+    await setup_integration()
+    switch = hass.async_create_task(_async_select(hass, entity_id_of))
+    await started.wait()
+    fail = getattr(mock_modbus_unit, f"fail_{operation}")
+    address = CHARGING_CURRENT if operation == "write" else EMS_CONTROL
+    fail(address, ModbusError("no answer"))
+    hass.loop.call_later(0.02, fail, address, None)
+
+    release.set()
+    await switch
+
+    assert mock_modbus_unit.writes == FULL_SWITCH
+
+
+async def test_restore_reports_a_lasting_failure(
+    hass, mock_modbus_unit, charging, held_wait, setup_integration, entity_id_of
+) -> None:
+    """Give up after the retry window and report the error."""
+    started, release = held_wait
+    await setup_integration()
+    switch = hass.async_create_task(_async_select(hass, entity_id_of))
+    await started.wait()
+    mock_modbus_unit.fail_write(CHARGING_CURRENT, ModbusError("rejected"))
+
+    release.set()
+    async with asyncio.timeout(5):
+        with pytest.raises(HomeAssistantError) as error:
+            await switch
+
+    assert error.value.translation_key == "write_failed"
+    assert mock_modbus_unit.writes == [ENABLE_EMS, PAUSE, TO_PHASE_1]
+
+
+async def test_queued_switch_restores_a_setpoint_set_during_the_first(
+    hass,
+    entry,
+    mock_modbus_unit,
+    charging,
+    held_wait,
+    setup_integration,
+    entity_id_of,
+) -> None:
+    """Carry a new current through a second switch waiting for the first."""
+    started, release = held_wait
+    await setup_integration()
+    first = hass.async_create_task(_async_action(hass, entry, "phase_1"))
+    await started.wait()
+    second = hass.async_create_task(_async_action(hass, entry, "three_phases"))
+    await asyncio.sleep(0)
+
+    await _async_set_current(hass, entity_id_of, 8)
+    release.set()
+    await asyncio.gather(first, second)
+
+    assert mock_modbus_unit.writes[-3:] == [
+        PAUSE,
+        TO_THREE_PHASES,
+        (CHARGING_CURRENT, [8000]),
+    ]
 
 
 async def test_setpoint_from_elsewhere_during_the_wait_wins(

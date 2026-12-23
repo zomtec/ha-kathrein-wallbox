@@ -135,7 +135,9 @@ So that the relays switch without load, the `Phases` select and the `set_relay_m
 
 The select and the action finish only after these steps, so they can take a little over `5 s`. If the setpoint is `0` A or a cancel value, or the phases stay the same, only the phases are written. EMS control is enabled first, as with every write, also if it was off before.
 
-A setpoint set during the wait wins over the previous one, whether it comes from Home Assistant or from another energy manager. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint. If writing the phases fails, the integration restores the previous setpoint and reports the error. Unloading the integration and stopping Home Assistant wait for a running switch.
+A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
+
+If writing the phases fails, the integration restores the setpoint and reports the error. If restoring the setpoint fails, it is tried again every second for about `10 s`, and at least a second time; if that fails too, the error is reported and charging can stay paused until a new setpoint is written. Unloading the integration and stopping Home Assistant wait for a running switch.
 
 Switches that another system, such as evcc, performs itself are not affected.
 

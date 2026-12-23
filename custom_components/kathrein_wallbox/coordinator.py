@@ -51,6 +51,9 @@ PHASE_SWITCH_MAX_WAIT_S = 5.0
 PHASE_SWITCH_CHECK_INTERVAL_S = 0.5
 # The load is gone once every phase current is below this.
 PHASE_SWITCH_IDLE_CURRENT_A = 1.0
+# A failed restore would leave charging paused, so it is tried again for a while.
+RESTORE_RETRY_INTERVAL_S = 1.0
+RESTORE_RETRY_WINDOW_S = 10.0
 
 ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
@@ -108,8 +111,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._read_back_pending = False
         # Held for a whole phase switch, so switches run one after the other.
         self._phase_switch_lock = asyncio.Lock()
-        # Pauses requested so far; a phase switch must not undo a new one.
-        self._pause_requests = 0
+        # While a switch pauses charging: the setpoint to write once it is done.
+        self._held_setpoint: float | None = None
 
     async def _async_setup(self) -> None:
         """Read the static device identity once before the first poll."""
@@ -226,8 +229,11 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Write EMS fields in order, report device failures and refresh."""
         async with self._report_write_errors(), self._ems_lock:
             for field, value in writes:
-                if field == "charging_current" and value == EMS_CHARGING_PAUSED_A:
-                    self._pause_requests += 1
+                if field == "charging_current" and self._held_setpoint is not None:
+                    self._held_setpoint = value
+                    # Only a pause goes out now; a current waits for the relays.
+                    if value != EMS_CHARGING_PAUSED_A:
+                        continue
                 await self.device.ems_control.write(field, value)
                 if field == "charging_current":
                     self._setpoint = value
@@ -259,7 +265,6 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             async with self._report_write_errors():
                 # The setpoint to restore; None while charging needs no pause.
                 setpoint: float | None = None
-                pause_requests = 0
                 try:
                     async with self._ems_lock:
                         # Read now, as another energy manager may have written.
@@ -275,8 +280,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                         if enable_ems:
                             await ems.write("control_register", EMS_CONTROL_ENABLED)
                         if needs_pause:
-                            setpoint = current
-                            pause_requests = self._pause_requests
+                            setpoint = self._held_setpoint = current
                             await ems.write("charging_current", EMS_CHARGING_PAUSED_A)
                             self._setpoint = EMS_CHARGING_PAUSED_A
                     if setpoint is not None:
@@ -286,7 +290,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                         await ems.write("relay_matrix", phases)
                 finally:
                     if setpoint is not None:
-                        await self._async_restore_setpoint(setpoint, pause_requests)
+                        await self._async_restore_setpoint(setpoint)
             await self.async_refresh()
 
     async def _async_wait_for_current_to_stop(self) -> None:
@@ -313,21 +317,42 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             for value in currents
         )
 
-    async def _async_restore_setpoint(
-        self, setpoint: float, pause_requests: int
-    ) -> None:
-        """Restore the setpoint unless someone else has set one in the meantime."""
+    async def _async_restore_setpoint(self, previous: float) -> None:
+        """End the pause of a phase switch, trying again if the Wallbox fails."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + RESTORE_RETRY_WINDOW_S
+        retried = False
+        try:
+            while True:
+                try:
+                    await self._async_write_held_setpoint(previous)
+                    return
+                except ModbusError:
+                    # One request can outlast the window, so always try twice.
+                    if retried and loop.time() >= deadline:
+                        raise
+                retried = True
+                await asyncio.sleep(RESTORE_RETRY_INTERVAL_S)
+        finally:
+            self._held_setpoint = None
+
+    async def _async_write_held_setpoint(self, previous: float) -> None:
+        """Write the held setpoint unless a newer one is already in place."""
         ems = self.device.ems_control
         async with self._ems_lock:
-            if self._pause_requests != pause_requests:
-                return
-            await ems.async_update()
-            # Anything but 0 A is a newer setpoint, e.g. from another energy manager.
-            if ems.charging_current != EMS_CHARGING_PAUSED_A:
-                self._setpoint = ems.charging_current
-                return
-            await ems.write("charging_current", setpoint)
-            self._setpoint = setpoint
+            setpoint = self._held_setpoint
+            # A pause from Home Assistant has been written already.
+            if setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
+                await ems.async_update()
+                current = ems.charging_current
+                # Another energy manager's setpoint beats the one from before.
+                if setpoint == previous and current != EMS_CHARGING_PAUSED_A:
+                    self._setpoint = current
+                else:
+                    await ems.write("charging_current", setpoint)
+                    self._setpoint = setpoint
+            # Cleared under the lock, so no later write gets held and lost.
+            self._held_setpoint = None
 
     async def async_wait_for_phase_switch(self) -> None:
         """Wait until no phase switch is running."""
