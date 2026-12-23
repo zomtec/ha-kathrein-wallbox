@@ -170,9 +170,26 @@ python -m pytest
 
 - `manifest.json` keeps `"version": "0.0.0"`. Never edit it manually and never
   increment it.
-- The version is set by `.github/workflows/release.yml` when a GitHub release is
-  published: it writes the release tag into `manifest.json` inside the build and
-  attaches `kathrein_wallbox.zip` to the release.
+- Create a release or pre-release only when the user explicitly asks for that release.
+  A merge never creates one, and an earlier request does not cover the next release.
+- `.github/workflows/release.yml` creates the release. Start it on `main` with the tag
+  (`vX.Y.Z`, or `vX.Y.Z-pre`, `vX.Y.Z-pre2`, ... for a pre-release) and the English
+  release notes. `dry_run` defaults to `true`, which runs everything except publishing:
+
+  ```bash
+  jq -n --arg tag vX.Y.Z --rawfile notes notes.md \
+    '{ref: "main", inputs: {tag: $tag, notes: $notes, dry_run: "true"}}' \
+    | gh api -X POST repos/{owner}/{repo}/actions/workflows/release.yml/dispatches --input -
+  ```
+
+  Do a dry run first, then repeat with `dry_run: "false"`. Afterwards check that the
+  release exists with the right tag, pre-release flag and `kathrein_wallbox.zip`.
+- The workflow stops unless it runs on `main`, the latest Validate run on that commit is
+  green, and the tag is valid, new, and newer than the existing versions (a stable tag is
+  compared with stable tags only). Fix the cause instead of bypassing a check.
+- It writes the tag into `manifest.json` inside the build and attaches
+  `kathrein_wallbox.zip`. A release published by hand in the GitHub UI gets the ZIP too,
+  but without these checks.
 - `hacs.json` points to that asset (`zip_release: true`,
   `filename: kathrein_wallbox.zip`). Do not change these values without asking.
 - `.github/workflows/validate.yml` runs Ruff, mypy, pytest, HACS validation, and hassfest.

@@ -1,19 +1,106 @@
 name: Release
+run-name: Release ${{ inputs.tag || github.event.release.tag_name }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag: vX.Y.Z (stable) or vX.Y.Z-pre, vX.Y.Z-pre2, ... (pre-release)"
+        required: true
+        type: string
+      notes:
+        description: Release notes (Markdown, English)
+        required: true
+        type: string
+      dry_run:
+        description: Run all checks and build the ZIP without publishing
+        type: boolean
+        default: true
+  # Releases published by hand in the GitHub UI still get their ZIP.
   release:
     types:
       - published
 
 permissions: {}
 
+concurrency:
+  group: release
+
 jobs:
   release:
     name: Release
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      RELEASE_NOTES: ${{ inputs.notes }}
     steps:
+      - name: Check branch and release notes
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Releases are only created from main, not from ${GITHUB_REF}."
+            exit 1
+          fi
+          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            echo "::error::The release notes are empty."
+            exit 1
+          fi
+
+      - name: Check version
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          EXISTING_TAGS="$(gh api --paginate "repos/${GH_REPO}/git/matching-refs/tags/v" \
+            --jq '.[].ref | ltrimstr("refs/tags/")')"
+          export EXISTING_TAGS
+          python - <<'PY'
+          import os
+          import re
+          import sys
+
+          NUMBER = r"(0|[1-9][0-9]*)"
+          PATTERN = re.compile(rf"v{NUMBER}\.{NUMBER}\.{NUMBER}(-pre([2-9]|[1-9][0-9]+)?)?")
+
+
+          def sort_key(tag):
+              """Return the version order of a tag, None if it is not a valid version."""
+              if not (match := PATTERN.fullmatch(tag)):
+                  return None
+              major, minor, patch, pre, number = match.groups()
+              return int(major), int(minor), int(patch), pre is None, int(number or 1)
+
+
+          tag = os.environ["RELEASE_TAG"]
+          existing = os.environ["EXISTING_TAGS"].split()
+          if (key := sort_key(tag)) is None:
+              sys.exit(f"::error::{tag!r} is not a valid version (vX.Y.Z or vX.Y.Z-preN).")
+          if tag in existing:
+              sys.exit(f"::error::Tag {tag} already exists.")
+          # A stable release may follow a pre-release of a later version.
+          relevant = [t for t in existing if sort_key(t) and ("-pre" in tag or "-pre" not in t)]
+          newest = max(relevant, key=sort_key, default=None)
+          if newest and key < sort_key(newest):
+              sys.exit(f"::error::{tag} is older than the newest version {newest}.")
+          PY
+
+      - name: Check that CI passed on this commit
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          result="$(gh api "repos/${GH_REPO}/actions/workflows/validate.yml/runs?branch=main&head_sha=${GITHUB_SHA}&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | max_by(.run_number)
+              | if . == null then "missing" else .conclusion // .status end')"
+          if [[ "$result" != "success" ]]; then
+            echo "::error::The latest Validate run on ${GITHUB_SHA} is not green (${result})."
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@v7
         with:
@@ -21,8 +108,6 @@ jobs:
 
       - name: Set manifest version
         shell: bash
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           python - <<'PY'
           import json
@@ -40,9 +125,20 @@ jobs:
         run: |
           cd "${GITHUB_WORKSPACE}/custom_components/kathrein_wallbox"
           zip -r "${GITHUB_WORKSPACE}/kathrein_wallbox.zip" .
+          unzip -p "${GITHUB_WORKSPACE}/kathrein_wallbox.zip" manifest.json | jq -r '"Packaged version \(.version)"'
 
-      - name: Upload ZIP to release
-        uses: softprops/action-gh-release@v3.0.6
-        with:
-          files: ${{ github.workspace }}/kathrein_wallbox.zip
-          fail_on_unmatched_files: true
+      - name: Publish release with ZIP
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+        shell: bash
+        run: |
+          options=(--target "$GITHUB_SHA" --title "$RELEASE_TAG" --notes-file -)
+          if [[ "$RELEASE_TAG" == *-pre* ]]; then
+            options+=(--prerelease)
+          fi
+          printf '%s\n' "$RELEASE_NOTES" \
+            | gh release create "$RELEASE_TAG" kathrein_wallbox.zip "${options[@]}"
+
+      - name: Upload ZIP to manually published release
+        if: github.event_name == 'release'
+        shell: bash
+        run: gh release upload "$RELEASE_TAG" kathrein_wallbox.zip --clobber
