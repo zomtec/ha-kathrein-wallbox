@@ -1,8 +1,7 @@
 """Sensor platform for Kathrein Wallbox."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
-from decimal import Decimal
 from enum import IntEnum
 
 from homeassistant.components.sensor import (
@@ -36,11 +35,14 @@ from .model import (
     CPState,
     PPState,
     RelayMatrix,
+    WallboxMeter,
     finite,
     within,
 )
 
 PARALLEL_UPDATES = 0
+
+type MeterGetter = Callable[[WallboxMeter], float | None]
 
 # Session energy is read only while the meter answers.
 METER_COMPONENTS = {COMPONENT_METER, COMPONENT_SESSION_ENERGY}
@@ -115,97 +117,65 @@ def _pp_state(coordinator: KathreinCoordinator) -> str | None:
     return PP_FIXED_CABLE_MOUNTED if cable_is_fixed else PP_CABLE_NOT_CONNECTED
 
 
+def _phase_sensor(
+    key: str,
+    device_class: SensorDeviceClass,
+    unit: str,
+    value_fn: CoordinatorGetter[float | None],
+) -> KathreinSensorDescription:
+    """Describe a per-phase meter reading, disabled by default."""
+    return KathreinSensorDescription(
+        key=key,
+        translation_key=key,
+        entity_registry_enabled_default=False,
+        device_class=device_class,
+        native_unit_of_measurement=unit,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=value_fn,
+        component=COMPONENT_METER,
+    )
+
+
+def _voltage(key: str, read: MeterGetter) -> KathreinSensorDescription:
+    """Describe a phase voltage, rejecting implausible mains readings."""
+    return _phase_sensor(
+        key,
+        SensorDeviceClass.VOLTAGE,
+        UnitOfElectricPotential.VOLT,
+        lambda c: within(read(c.device.meter), MAINS_VOLTAGE_RANGE_V),
+    )
+
+
+def _current(key: str, read: MeterGetter) -> KathreinSensorDescription:
+    """Describe a phase current."""
+    return _phase_sensor(
+        key,
+        SensorDeviceClass.CURRENT,
+        UnitOfElectricCurrent.AMPERE,
+        lambda c: finite(read(c.device.meter)),
+    )
+
+
+def _power(key: str, read: MeterGetter) -> KathreinSensorDescription:
+    """Describe the active power of a phase."""
+    return _phase_sensor(
+        key,
+        SensorDeviceClass.POWER,
+        UnitOfPower.WATT,
+        lambda c: finite(read(c.device.meter)),
+    )
+
+
 SENSOR_DESCRIPTIONS: tuple[KathreinSensorDescription, ...] = (
-    KathreinSensorDescription(
-        key="voltage_l1",
-        translation_key="voltage_l1",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.VOLTAGE,
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: within(c.device.meter.voltage_l1, MAINS_VOLTAGE_RANGE_V),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="voltage_l2",
-        translation_key="voltage_l2",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.VOLTAGE,
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: within(c.device.meter.voltage_l2, MAINS_VOLTAGE_RANGE_V),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="voltage_l3",
-        translation_key="voltage_l3",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.VOLTAGE,
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: within(c.device.meter.voltage_l3, MAINS_VOLTAGE_RANGE_V),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="current_l1",
-        translation_key="current_l1",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.CURRENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.current_l1),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="current_l2",
-        translation_key="current_l2",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.CURRENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.current_l2),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="current_l3",
-        translation_key="current_l3",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.CURRENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.current_l3),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="active_power_l1",
-        translation_key="active_power_l1",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.POWER,
-        native_unit_of_measurement=UnitOfPower.WATT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.active_power_l1),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="active_power_l2",
-        translation_key="active_power_l2",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.POWER,
-        native_unit_of_measurement=UnitOfPower.WATT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.active_power_l2),
-        component=COMPONENT_METER,
-    ),
-    KathreinSensorDescription(
-        key="active_power_l3",
-        translation_key="active_power_l3",
-        entity_registry_enabled_default=False,
-        device_class=SensorDeviceClass.POWER,
-        native_unit_of_measurement=UnitOfPower.WATT,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda c: finite(c.device.meter.active_power_l3),
-        component=COMPONENT_METER,
-    ),
+    _voltage("voltage_l1", lambda m: m.voltage_l1),
+    _voltage("voltage_l2", lambda m: m.voltage_l2),
+    _voltage("voltage_l3", lambda m: m.voltage_l3),
+    _current("current_l1", lambda m: m.current_l1),
+    _current("current_l2", lambda m: m.current_l2),
+    _current("current_l3", lambda m: m.current_l3),
+    _power("active_power_l1", lambda m: m.active_power_l1),
+    _power("active_power_l2", lambda m: m.active_power_l2),
+    _power("active_power_l3", lambda m: m.active_power_l3),
     KathreinSensorDescription(
         key="total_active_power",
         translation_key="total_active_power",
@@ -378,6 +348,6 @@ class KathreinSensor(KathreinWallboxEntity, SensorEntity):
         self.entity_description = description
 
     @property
-    def native_value(self) -> StateType | date | datetime | Decimal:
+    def native_value(self) -> StateType:
         """Return the decoded register value or the enum state key."""
         return self.entity_description.value_fn(self.coordinator)
