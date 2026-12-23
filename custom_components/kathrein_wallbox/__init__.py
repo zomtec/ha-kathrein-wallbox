@@ -7,7 +7,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
-from .const import CONF_UNIT_ID, DOMAIN, PLATFORMS, get_scan_interval
+from .const import CONF_UNIT_ID, DOMAIN, PLATFORMS
 from .coordinator import KathreinConfigEntry, KathreinCoordinator, WallboxRuntimeData
 from .model import WallboxIdentity
 from .services import async_setup_services
@@ -59,12 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
         port=int(entry.data[CONF_PORT]),
     )
     unit = async_get_unit(hass, entry, params, int(entry.data[CONF_UNIT_ID]))
-    coordinator = KathreinCoordinator(
-        hass,
-        entry,
-        unit,
-        update_interval=get_scan_interval(entry),
-    )
+    coordinator = KathreinCoordinator(hass, entry, unit)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = WallboxRuntimeData(coordinator=coordinator)
     _async_check_phase_rotation(hass, entry, coordinator.device.identity)

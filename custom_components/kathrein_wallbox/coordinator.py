@@ -19,10 +19,10 @@ from modbus_connection.model import UpdateReport
 
 from .const import (
     CONF_METER_DETECTED,
-    DEFAULT_SCAN_INTERVAL,
     DEVICE_NAME,
     DOMAIN,
     get_allow_control,
+    get_scan_interval,
 )
 from .model import (
     COMPONENT_CHARGING_SESSION,
@@ -76,14 +76,13 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         hass: HomeAssistant,
         entry: KathreinConfigEntry,
         unit: ModbusUnit,
-        update_interval: timedelta | None = None,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=DEVICE_NAME,
-            update_interval=update_interval or DEFAULT_SCAN_INTERVAL,
+            update_interval=get_scan_interval(entry),
         )
         self.device = WallboxDevice(unit)
         # A detected meter is final; otherwise check again once per setup.
