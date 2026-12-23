@@ -212,7 +212,7 @@
       "message": "Nabíjecí stanice neposkytla sériové číslo."
     },
     "wrong_wallbox": {
-      "message": "Na nastavené adrese odpovídá jiná nabíjecí stanice. Pokud má tato nabíjecí stanice novou adresu, zadejte ji přes Překonfigurovat."
+      "message": "Na nastavené adrese odpovídá jiná nabíjecí stanice. Pokud má tato nabíjecí stanice novou adresu, zadejte ji přes Přenastavit."
     },
     "update_failed": {
       "message": "Čtení z nabíjecí stanice se nezdařilo: {error}"

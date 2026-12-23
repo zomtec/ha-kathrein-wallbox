@@ -212,7 +212,7 @@
       "message": "De wallbox heeft geen serienummer doorgegeven."
     },
     "wrong_wallbox": {
-      "message": "Op het ingestelde adres antwoordt een andere wallbox. Heeft deze wallbox een nieuw adres, gebruik dan Opnieuw configureren."
+      "message": "Op het ingestelde adres antwoordt een andere wallbox. Heeft deze wallbox een nieuw adres, gebruik dan Herconfigureer."
     },
     "update_failed": {
       "message": "Lezen van de wallbox is mislukt: {error}"
