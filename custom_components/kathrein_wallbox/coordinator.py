@@ -1,5 +1,6 @@
 """Polling coordinator for Kathrein Wallbox register data."""
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -94,6 +95,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._keep_alive_interval: timedelta | None = None
         self._cancel_keep_alive: CALLBACK_TYPE | None = None
         self._keep_alive_failed = False
+        # The charging current last written or read; the keep-alive rewrites it.
+        self._setpoint: float | None = None
+        # Held by EMS reads and writes, so no read overtakes a newer write.
+        self._ems_lock = asyncio.Lock()
 
     async def _async_setup(self) -> None:
         """Read the static device identity once before the first poll."""
@@ -111,7 +116,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
 
     async def _async_update_data(self) -> UpdateReport:
         """Poll the essential components and isolate the optional ones."""
-        report = await self._async_poll(ESSENTIAL_COMPONENTS)
+        async with self._ems_lock:
+            report = await self._async_poll(ESSENTIAL_COMPONENTS)
+            if COMPONENT_EMS_CONTROL in report.updated:
+                self._setpoint = self.device.ems_control.charging_current
         if report.failed:
             raise _update_failed(next(iter(report.failed.values())))
 
@@ -188,8 +196,11 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
     async def _async_write_ems_fields(self, writes: list[tuple[str, int]]) -> None:
         """Write EMS fields in order, report device failures and refresh."""
         try:
-            for field, value in writes:
-                await self.device.ems_control.write(field, value)
+            async with self._ems_lock:
+                for field, value in writes:
+                    await self.device.ems_control.write(field, value)
+                    if field == "charging_current":
+                        self._setpoint = value
         except ModbusError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -272,16 +283,21 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
 
     async def _async_keep_alive(self, _now: datetime) -> None:
         """Rewrite the charging current setpoint to reset the EMS timeout."""
-        current = self.device.ems_control.charging_current
-        if not self.device.ems_control.is_enabled or current is None:
-            return
-        try:
-            await self.device.ems_control.write("charging_current", current)
-        except ModbusError as err:
-            if not self._keep_alive_failed:
-                _LOGGER.warning("EMS keep-alive write failed: %s", err)
-            self._keep_alive_failed = True
-            return
+        async with self._ems_lock:
+            # The entry may have been unloaded while waiting for the lock.
+            if (
+                self._shutdown_requested
+                or not self.device.ems_control.is_enabled
+                or self._setpoint is None
+            ):
+                return
+            try:
+                await self.device.ems_control.write("charging_current", self._setpoint)
+            except ModbusError as err:
+                if not self._keep_alive_failed:
+                    _LOGGER.warning("EMS keep-alive write failed: %s", err)
+                self._keep_alive_failed = True
+                return
         if self._keep_alive_failed:
             _LOGGER.info("EMS keep-alive write succeeded again")
         self._keep_alive_failed = False
