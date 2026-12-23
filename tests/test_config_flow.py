@@ -1,8 +1,8 @@
 """Tests for the Kathrein Wallbox config flow."""
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import (
@@ -15,11 +15,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from modbus_connection import ModbusError
 from modbus_connection.encode import encode_string
-from modbus_connection.mock import MockModbusUnit
+from modbus_connection.mock import MockModbusConnection, MockModbusUnit
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kathrein_wallbox import config_flow
 from custom_components.kathrein_wallbox.const import (
+    DEFAULT_UNIT_ID,
     DEVICE_NAME,
     DOMAIN,
     EXPECTED_MAPPING_VERSION,
@@ -31,16 +32,64 @@ from custom_components.kathrein_wallbox.model import (
     SERIAL_REGISTER_COUNT,
 )
 
+DEVICE_TYPE_REGISTERS = [0x4B57, 0x422D, 0x4143, 0x3131]
+OTHER_SERIAL = "G0R7654321"
+
+
+def _serve_wallbox(unit: MockModbusUnit) -> MockModbusUnit:
+    """Add the identity of a supported Wallbox to the unit."""
+    unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION]
+    unit.holding[DEVICE_TYPE_ADDRESS] = DEVICE_TYPE_REGISTERS
+    return unit
+
+
+def _other_wallbox() -> MockModbusUnit:
+    """Return a supported Wallbox with a different serial number."""
+    unit = _serve_wallbox(MockModbusUnit(MockModbusConnection(), 1))
+    unit.holding[SERIAL_ADDRESS] = encode_string(
+        OTHER_SERIAL, length=SERIAL_REGISTER_COUNT
+    )
+    return unit
+
+
+def _unreachable_wallbox() -> MockModbusUnit:
+    """Return a unit that refuses every request."""
+    unit = MockModbusUnit(MockModbusConnection(), 1)
+    unit.fail_requests(ModbusError("connection refused"))
+    return unit
+
+
+@pytest.fixture
+def unit_ids() -> dict[str, int]:
+    """Return the expected unit ID of hosts that are not asked for unit 1."""
+    return {}
+
+
+@pytest.fixture
+def wallbox_hosts(unit_ids) -> Iterator[dict[str, MockModbusUnit]]:
+    """Serve units by host name through the flow's temporary Modbus unit."""
+    hosts: dict[str, MockModbusUnit] = {}
+
+    @asynccontextmanager
+    async def temporary_unit(hass, params, unit_id) -> AsyncIterator[MockModbusUnit]:
+        assert (params.port, unit_id) == (502, unit_ids.get(params.host, 1))
+        yield hosts[params.host]
+
+    with patch.object(config_flow, "async_get_temporary_unit", temporary_unit):
+        yield hosts
+
+
+@pytest.fixture
+def wallbox_unit(mock_modbus_unit, wallbox_hosts) -> MockModbusUnit:
+    """Serve a supported Wallbox at the configured host."""
+    wallbox_hosts["wallbox.local"] = _serve_wallbox(mock_modbus_unit)
+    return mock_modbus_unit
+
 
 async def test_user_flow_creates_entry_with_normalized_connection_data(
-    hass, monkeypatch, enable_custom_integrations
+    hass, enable_custom_integrations, wallbox_unit
 ) -> None:
     """Store connection data as whole numbers and keep control off by default."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(return_value=("SERIAL123", "Kathrein 11 kW")),
-    )
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -56,42 +105,13 @@ async def test_user_flow_creates_entry_with_normalized_connection_data(
     )
 
     assert result["type"] == "create_entry"
-    assert result["title"] == "Kathrein 11 kW"
+    assert result["title"] == "KWB-AC11"
     assert result["data"] == {
         "host": "wallbox.local",
         "port": 502,
         "unit_id": 1,
     }
     assert result["options"] == {"scan_interval": 20, "allow_control": False}
-
-
-@pytest.mark.parametrize(
-    ("error_type", "expected_error"),
-    [
-        (config_flow.InvalidWallbox, "unsupported_device"),
-        (HomeAssistantError, "cannot_connect"),
-        (ModbusError, "cannot_connect"),
-    ],
-)
-async def test_user_flow_reports_validation_errors(
-    hass, monkeypatch, enable_custom_integrations, error_type, expected_error
-) -> None:
-    """Show a distinct form error for unsupported and unreachable devices."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(side_effect=error_type("test failure")),
-    )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"host": "wallbox.local"}
-    )
-
-    assert result["type"] == "form"
-    assert result["errors"] == {"base": expected_error}
 
 
 CONNECTION = {
@@ -104,14 +124,14 @@ NEW_CONNECTION = {**CONNECTION, "host": "new-wallbox.local"}
 
 
 @pytest.fixture
-def wallbox_entry(hass, enable_custom_integrations) -> MockConfigEntry:
+def wallbox_entry(hass, enable_custom_integrations, serial) -> MockConfigEntry:
     """Add a configured Wallbox entry whose setup is not exercised."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="SERIAL123",
+        unique_id=serial,
         data=CONNECTION,
         options=OPTIONS,
-        title="Kathrein",
+        title="Garage links",
     )
     entry.add_to_hass(hass)
     return entry
@@ -127,14 +147,10 @@ def skip_entry_setup():
 
 
 async def test_user_flow_aborts_for_already_configured_wallbox(
-    hass, monkeypatch, wallbox_entry
+    hass, wallbox_entry, wallbox_hosts, wallbox_unit
 ) -> None:
     """Prevent configuring the same Wallbox twice."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(return_value=("SERIAL123", "Kathrein 11 kW")),
-    )
+    wallbox_hosts["new-wallbox.local"] = wallbox_unit
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -149,14 +165,10 @@ async def test_user_flow_aborts_for_already_configured_wallbox(
 
 
 async def test_reconfigure_updates_connection_data(
-    hass, monkeypatch, wallbox_entry
+    hass, wallbox_entry, wallbox_hosts, wallbox_unit
 ) -> None:
-    """Store the new connection settings and keep the polling interval."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(return_value=("SERIAL123", "Kathrein 22 kW")),
-    )
+    """Store the new connection settings, keeping options and the user's title."""
+    wallbox_hosts["new-wallbox.local"] = wallbox_unit
     result = await wallbox_entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
@@ -167,18 +179,14 @@ async def test_reconfigure_updates_connection_data(
     assert result["reason"] == "reconfigure_successful"
     assert wallbox_entry.data == NEW_CONNECTION
     assert wallbox_entry.options == OPTIONS
-    assert wallbox_entry.title == "Kathrein 22 kW"
+    assert wallbox_entry.title == "Garage links"
 
 
 async def test_reconfigure_aborts_for_a_different_wallbox(
-    hass, monkeypatch, wallbox_entry
+    hass, wallbox_entry, wallbox_hosts
 ) -> None:
     """Refuse to repoint an entry to another Wallbox."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(return_value=("OTHER", "Kathrein 11 kW")),
-    )
+    wallbox_hosts["new-wallbox.local"] = _other_wallbox()
     result = await wallbox_entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
@@ -188,32 +196,6 @@ async def test_reconfigure_aborts_for_a_different_wallbox(
     assert result["type"] == "abort"
     assert result["reason"] == "unique_id_mismatch"
     assert wallbox_entry.data == CONNECTION
-
-
-@pytest.mark.parametrize(
-    ("error_type", "expected_error"),
-    [
-        (config_flow.InvalidWallbox, "unsupported_device"),
-        (ModbusError, "cannot_connect"),
-    ],
-)
-async def test_reconfigure_reports_validation_errors(
-    hass, monkeypatch, wallbox_entry, error_type, expected_error
-) -> None:
-    """Keep the form open and show the matching error."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(side_effect=error_type("test failure")),
-    )
-    result = await wallbox_entry.start_reconfigure_flow(hass)
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], NEW_CONNECTION
-    )
-
-    assert result["type"] == "form"
-    assert result["errors"] == {"base": expected_error}
 
 
 def _prefilled(result: dict) -> dict:
@@ -242,11 +224,10 @@ async def test_user_flow_prefills_the_defaults(
 
 
 async def test_reconfigure_prefills_and_keeps_cleared_fields(
-    hass, monkeypatch, wallbox_entry
+    hass, wallbox_entry, wallbox_hosts, wallbox_unit
 ) -> None:
     """Prefill the stored connection and keep a cleared port and unit ID."""
-    validate = AsyncMock(return_value=("SERIAL123", "Kathrein"))
-    monkeypatch.setattr(config_flow, "_async_validate_input", validate)
+    wallbox_hosts["new-wallbox.local"] = wallbox_unit
     result = await wallbox_entry.start_reconfigure_flow(hass)
     assert _prefilled(result) == CONNECTION
 
@@ -256,7 +237,6 @@ async def test_reconfigure_prefills_and_keeps_cleared_fields(
 
     assert result["reason"] == "reconfigure_successful"
     assert wallbox_entry.data == NEW_CONNECTION
-    assert validate.await_args.args[1] == NEW_CONNECTION
 
 
 async def test_options_flow_offers_polling_and_control(hass, wallbox_entry) -> None:
@@ -302,24 +282,6 @@ async def test_options_flow_updates_options(hass, wallbox_entry) -> None:
     assert wallbox_entry.data == CONNECTION
 
 
-DEVICE_TYPE_REGISTERS = [0x4B57, 0x422D, 0x4143, 0x3131]
-
-
-@pytest.fixture
-def wallbox_unit(mock_modbus_unit) -> MockModbusUnit:
-    """Serve a supported Wallbox through the flow's temporary Modbus unit."""
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION]
-    mock_modbus_unit.holding[DEVICE_TYPE_ADDRESS] = DEVICE_TYPE_REGISTERS
-
-    @asynccontextmanager
-    async def temporary_unit(hass, params, unit_id) -> AsyncIterator[MockModbusUnit]:
-        assert (params.host, params.port, unit_id) == ("wallbox.local", 502, 1)
-        yield mock_modbus_unit
-
-    with patch.object(config_flow, "async_get_temporary_unit", temporary_unit):
-        yield mock_modbus_unit
-
-
 def _report_wrong_mapping(unit: MockModbusUnit) -> None:
     unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION + 1]
 
@@ -330,6 +292,10 @@ def _report_no_serial(unit: MockModbusUnit) -> None:
 
 def _fail_requests(unit: MockModbusUnit) -> None:
     unit.fail_requests(ModbusError("connection refused"))
+
+
+def _fail_to_connect(unit: MockModbusUnit) -> None:
+    unit.fail_requests(HomeAssistantError("connection failed"))
 
 
 def _repair(unit: MockModbusUnit, serial: str) -> None:
@@ -344,6 +310,7 @@ DEVICE_FAILURES = pytest.mark.parametrize(
         (_report_wrong_mapping, "unsupported_device"),
         (_report_no_serial, "unsupported_device"),
         (_fail_requests, "cannot_connect"),
+        (_fail_to_connect, "cannot_connect"),
     ],
 )
 
@@ -445,7 +412,7 @@ async def test_reconfigure_recovers_after_device_error(
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == CONNECTION
-    assert entry.title == "KWB-AC11"
+    assert entry.title == "Kathrein"
 
 
 DISCOVERED_IP = "192.0.2.20"
@@ -458,11 +425,10 @@ def _dhcp_info(serial: str) -> DhcpServiceInfo:
 
 
 async def test_dhcp_discovery_creates_entry_after_confirmation(
-    hass, monkeypatch, enable_custom_integrations, serial
+    hass, enable_custom_integrations, wallbox_hosts, mock_modbus_unit, serial
 ) -> None:
     """Read the discovered address and keep control off by default."""
-    validate = AsyncMock(return_value=(serial, "KWB-AC11"))
-    monkeypatch.setattr(config_flow, "_async_validate_input", validate)
+    wallbox_hosts[DISCOVERED_IP] = _serve_wallbox(mock_modbus_unit)
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
@@ -478,44 +444,37 @@ async def test_dhcp_discovery_creates_entry_after_confirmation(
     assert result["result"].unique_id == serial
     assert result["data"] == {"host": DISCOVERED_IP, "port": 502, "unit_id": 1}
     assert result["options"] == {"scan_interval": 15, "allow_control": False}
-    assert validate.await_args.args[1]["host"] == DISCOVERED_IP
-
-
-OTHER_SERIAL = "G0R7654321"
-CONNECTION_REFUSED = ModbusError("connection refused")
 
 
 @pytest.mark.parametrize(
-    ("stored_host_answer", "discovered_ip_answer", "expected_host"),
+    ("stored_host_unit", "discovered_ip_unit", "expected_host"),
     [
-        (CONNECTION_REFUSED, "SERIAL123", DISCOVERED_IP),
-        ("SERIAL123", "SERIAL123", "wallbox.local"),
-        (CONNECTION_REFUSED, CONNECTION_REFUSED, "wallbox.local"),
-        (CONNECTION_REFUSED, OTHER_SERIAL, "wallbox.local"),
+        (_unreachable_wallbox, None, DISCOVERED_IP),
+        (None, None, "wallbox.local"),
+        (_unreachable_wallbox, _unreachable_wallbox, "wallbox.local"),
+        (_unreachable_wallbox, _other_wallbox, "wallbox.local"),
     ],
     ids=["moved", "stored-host-answers", "no-answer-at-ip", "other-wallbox-at-ip"],
 )
 async def test_dhcp_discovery_updates_address_only_after_a_move(
     hass,
-    monkeypatch,
     wallbox_entry,
-    stored_host_answer: str | ModbusError,
-    discovered_ip_answer: str | ModbusError,
+    wallbox_hosts,
+    mock_modbus_unit,
+    serial,
+    stored_host_unit: Callable[[], MockModbusUnit] | None,
+    discovered_ip_unit: Callable[[], MockModbusUnit] | None,
     expected_host: str,
 ) -> None:
     """Keep a working host such as a Modbus proxy and follow only a moved Wallbox."""
-    answers = {"wallbox.local": stored_host_answer, DISCOVERED_IP: discovered_ip_answer}
+    wallbox = _serve_wallbox(mock_modbus_unit)
+    wallbox_hosts["wallbox.local"] = stored_host_unit() if stored_host_unit else wallbox
+    wallbox_hosts[DISCOVERED_IP] = (
+        discovered_ip_unit() if discovered_ip_unit else wallbox
+    )
 
-    async def validate(hass, connection_data) -> tuple[str, str]:
-        assert (connection_data["port"], connection_data["unit_id"]) == (502, 1)
-        answer = answers[connection_data["host"]]
-        if isinstance(answer, ModbusError):
-            raise answer
-        return answer, "KWB-AC11"
-
-    monkeypatch.setattr(config_flow, "_async_validate_input", validate)
     result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info("SERIAL123")
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
 
     assert result["type"] == "abort"
@@ -524,14 +483,11 @@ async def test_dhcp_discovery_updates_address_only_after_a_move(
 
 
 async def test_dhcp_confirmation_reports_validation_errors(
-    hass, monkeypatch, enable_custom_integrations, serial
+    hass, enable_custom_integrations, wallbox_hosts, unit_ids, serial
 ) -> None:
     """Keep the confirmation form open when the Wallbox cannot be read."""
-    monkeypatch.setattr(
-        config_flow,
-        "_async_validate_input",
-        AsyncMock(side_effect=ModbusError("connection refused")),
-    )
+    wallbox_hosts[DISCOVERED_IP] = _unreachable_wallbox()
+    unit_ids[DISCOVERED_IP] = DEFAULT_UNIT_ID
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
@@ -614,25 +570,22 @@ async def test_user_flow_adds_an_ignored_wallbox(
 
 
 async def test_dhcp_discovery_follows_a_moved_disabled_wallbox(
-    hass, monkeypatch, enable_custom_integrations
+    hass, enable_custom_integrations, wallbox_hosts, mock_modbus_unit, serial
 ) -> None:
     """Update the address of a disabled entry without enabling it."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="SERIAL123",
+        unique_id=serial,
         data=CONNECTION,
         disabled_by=ConfigEntryDisabler.USER,
     )
     entry.add_to_hass(hass)
 
-    async def validate(hass, connection_data) -> tuple[str, str]:
-        if connection_data["host"] != DISCOVERED_IP:
-            raise CONNECTION_REFUSED
-        return "SERIAL123", "KWB-AC11"
+    wallbox_hosts["wallbox.local"] = _unreachable_wallbox()
+    wallbox_hosts[DISCOVERED_IP] = _serve_wallbox(mock_modbus_unit)
 
-    monkeypatch.setattr(config_flow, "_async_validate_input", validate)
     result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info("SERIAL123")
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
 
     assert result["reason"] == "already_configured"
