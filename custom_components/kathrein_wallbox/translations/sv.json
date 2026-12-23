@@ -211,6 +211,9 @@
     "missing_serial_number": {
       "message": "Laddboxen rapporterade inget serienummer."
     },
+    "wrong_wallbox": {
+      "message": "En annan laddbox svarar på den konfigurerade adressen. Om den här laddboxen har fått en ny adress, använd Konfigurera om."
+    },
     "update_failed": {
       "message": "Det gick inte att läsa från laddboxen: {error}"
     }
