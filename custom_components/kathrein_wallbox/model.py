@@ -177,15 +177,31 @@ EMS_RELAY_MATRIX_OPTIONS = {
 }
 
 
+def _terminated(text: str | None) -> str | None:
+    """Cut a register string at its first 0x00 terminator; empty becomes None."""
+    return (text or "").partition("\x00")[0] or None
+
+
 class WallboxIdentity(Component):
     """The compact identity range read by the config flow and the coordinator."""
 
     mapping_version = integer(MAPPING_VERSION_ADDRESS, signed=False)
-    device_number = string(DEVICE_NUMBER_ADDRESS, IDENTITY_STRING_REGISTER_COUNT)
-    device_type = string(DEVICE_TYPE_ADDRESS, IDENTITY_STRING_REGISTER_COUNT)
+    device_number_text = string(DEVICE_NUMBER_ADDRESS, IDENTITY_STRING_REGISTER_COUNT)
+    device_type_text = string(DEVICE_TYPE_ADDRESS, IDENTITY_STRING_REGISTER_COUNT)
+    # Not cut at the terminator: it is the unique ID of existing config entries.
     serial = string(SERIAL_ADDRESS, SERIAL_REGISTER_COUNT)
     device_info = integer(DEVICE_INFO_ADDRESS, signed=False)
     line_mapping = integer(LINE_MAPPING_ADDRESS, signed=False)
+
+    @property
+    def device_number(self) -> str | None:
+        """Return the article number of the Wallbox."""
+        return _terminated(self.device_number_text)
+
+    @property
+    def device_type(self) -> str | None:
+        """Return the model name of the Wallbox."""
+        return _terminated(self.device_type_text)
 
     @property
     def is_11_kw(self) -> bool:
@@ -284,13 +300,12 @@ class WallboxChargingSession(Component):
     @property
     def charging_tag(self) -> str | None:
         """Return the authorizing tag, or "VOID" when charging needs no authentication."""
-        # The tag string ends at its first 0x00 terminator.
-        return (self.tag_info or "").partition("\x00")[0] or None
+        return _terminated(self.tag_info)
 
     @property
     def charging_session_id(self) -> str | None:
         """Return the GUID of the current or last charging session."""
-        return self.session_id or None
+        return _terminated(self.session_id)
 
 
 class WallboxEMSControl(Component):

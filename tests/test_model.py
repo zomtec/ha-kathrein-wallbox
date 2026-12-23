@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.const import CONF_SCAN_INTERVAL
 from modbus_connection import IllegalDataAddressError
+from modbus_connection.encode import encode_string
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kathrein_wallbox.const import (
@@ -19,6 +20,7 @@ from custom_components.kathrein_wallbox.const import (
 from custom_components.kathrein_wallbox.model import (
     ErrorState,
     RelayState,
+    WallboxChargingSession,
     WallboxEMSControl,
     WallboxEVSE,
     WallboxIdentity,
@@ -212,3 +214,28 @@ async def test_identity_decodes_device_info(
 
     assert identity.is_11_kw is is_11_kw
     assert identity.cable_is_fixed is cable_is_fixed
+
+
+async def test_identity_texts_end_at_first_terminator(mock_modbus_unit) -> None:
+    """Ignore what follows the 0x00 terminator, but leave the serial number as is."""
+    mock_modbus_unit.holding[0x0001] = encode_string("62007030\x00old", length=8)
+    mock_modbus_unit.holding[0x0009] = encode_string("AC35\x00old", length=8)
+    mock_modbus_unit.holding[0x0011] = encode_string("G0R1\x00old", length=8)
+
+    identity = WallboxIdentity(mock_modbus_unit)
+    await identity.async_update()
+
+    assert identity.device_number == "62007030"
+    assert identity.device_type == "AC35"
+    # The serial number is the unique ID of existing entries and must not change.
+    assert identity.serial == "G0R1\x00old"
+
+
+async def test_session_id_ends_at_first_terminator(mock_modbus_unit) -> None:
+    """Ignore what follows the 0x00 terminator of the session GUID."""
+    mock_modbus_unit.holding[0x0088] = encode_string("guid\x00old", length=18)
+
+    session = WallboxChargingSession(mock_modbus_unit)
+    await session.async_update()
+
+    assert session.charging_session_id == "guid"
