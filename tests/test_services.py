@@ -259,6 +259,15 @@ async def test_ems_service_rejects_entry_that_is_not_loaded(
     assert mock_modbus_unit.writes == []
 
 
+async def test_ems_service_uses_no_deprecated_device_api(
+    hass, ems_entry, caplog
+) -> None:
+    """Resolve the device without triggering a Home Assistant deprecation report."""
+    await _async_call(hass, ems_entry, SERVICE_SET_RELAY_MATRIX, {"value": "phase_1"})
+
+    assert "which is deprecated" not in caplog.text
+
+
 async def test_ems_service_reports_device_write_failure(
     hass, mock_modbus_unit, ems_entry
 ) -> None:
