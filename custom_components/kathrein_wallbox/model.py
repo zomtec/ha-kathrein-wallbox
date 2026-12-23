@@ -345,6 +345,7 @@ class WallboxEMSControl(Component):
 
 
 # Component names are the WallboxDevice attributes the coordinator polls.
+COMPONENT_IDENTITY = "identity"
 COMPONENT_EVSE = "evse"
 COMPONENT_EMS_CONTROL = "ems_control"
 COMPONENT_CHARGING_SESSION = "charging_session"
@@ -353,7 +354,7 @@ COMPONENT_SESSION_ENERGY = "session_energy"
 
 
 class WallboxDevice(Device):
-    """The Wallbox components, with the static identity read once at setup."""
+    """The Wallbox components, with the identity read before the first poll."""
 
     def __init__(self, unit: ModbusUnit) -> None:
         super().__init__(unit)
@@ -365,5 +366,5 @@ class WallboxDevice(Device):
         self.session_energy = WallboxSessionEnergy(unit)
 
     async def _async_setup(self) -> None:
-        """Read the static device identity once before the first poll."""
+        """Read the device identity once before the first poll."""
         await self.identity.async_update()

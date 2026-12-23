@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Ordre des phases invalide sur la wallbox",
       "description": "La wallbox {title} indique l’affectation des phases {line_mapping}, qui correspond à un ordre des phases invalide (champ tournant à gauche). Faites vérifier le raccordement au réseau et l’affectation des phases réglée lors de l’installation par un électricien qualifié. L’ordre des phases n’est vérifié à nouveau qu’au rechargement de l’intégration ou au redémarrage de Home Assistant."
+    },
+    "unsupported_mapping_version": {
+      "title": "Version de mappage des registres non prise en charge sur la wallbox",
+      "description": "La wallbox {title} signale la version {mapping_version} du mappage des registres, mais cette intégration prend en charge la version {supported_version}. Cela peut se produire après une mise à jour du firmware. La lecture et le pilotage continuent, mais les valeurs peuvent être fausses et les commandes peuvent atteindre le mauvais registre ; vérifiez-les. Veuillez [ouvrir un ticket]({issues_url}) en indiquant la version signalée."
     }
   }
 }

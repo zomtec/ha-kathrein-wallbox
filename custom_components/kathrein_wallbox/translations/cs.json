@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Neplatný sled fází na wallboxu",
       "description": "Wallbox {title} hlásí přiřazení fází {line_mapping}, což je neplatný sled fází (levotočivé pole). Nechte připojení k síti a přiřazení fází nastavené při instalaci zkontrolovat kvalifikovaným elektrikářem. Sled fází se znovu zkontroluje až při opětovném načtení integrace nebo restartu Home Assistantu."
+    },
+    "unsupported_mapping_version": {
+      "title": "Nepodporovaná verze mapování registrů na wallboxu",
+      "description": "Wallbox {title} hlásí verzi mapování registrů {mapping_version}, tato integrace však podporuje verzi {supported_version}. K tomu může dojít po aktualizaci firmwaru. Čtení i řízení pokračují, hodnoty ale mohou být chybné a příkazy se mohou zapsat do nesprávného registru, proto je zkontrolujte. [Založte prosím issue]({issues_url}) a uveďte hlášenou verzi."
     }
   }
 }

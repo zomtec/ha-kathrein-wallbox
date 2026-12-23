@@ -86,10 +86,10 @@ async def test_device_failure_retries_setup(
     assert entry.error_reason_translation_key == translation_key
 
 
-async def test_poll_does_not_read_identity_again(
+async def test_unreadable_identity_does_not_fail_poll(
     mock_modbus_unit, setup_integration, poll, state_of
 ) -> None:
-    """Read the static identity once during setup, not on every poll."""
+    """Keep polling when only the identity cannot be read after setup."""
     await setup_integration()
     mock_modbus_unit.fail_read(MAPPING_VERSION_ADDRESS, IllegalDataAddressError())
     mock_modbus_unit.holding[CHARGING_STATE_ADDRESS] = 4

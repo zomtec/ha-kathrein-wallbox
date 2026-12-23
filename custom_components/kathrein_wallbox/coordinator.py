@@ -27,6 +27,7 @@ from .model import (
     COMPONENT_CHARGING_SESSION,
     COMPONENT_EMS_CONTROL,
     COMPONENT_EVSE,
+    COMPONENT_IDENTITY,
     COMPONENT_METER,
     COMPONENT_SESSION_ENERGY,
     EMS_CHARGING_PAUSED_A,
@@ -49,6 +50,7 @@ ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
 OPTIONAL_COMPONENT_SUBJECTS = {
     COMPONENT_CHARGING_SESSION: "Charging session registers are",
+    COMPONENT_IDENTITY: "Identity registers are",
     COMPONENT_METER: "Energy meter registers are",
     COMPONENT_SESSION_ENERGY: "Session energy register is",
 }
@@ -101,7 +103,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._read_back_pending = False
 
     async def _async_setup(self) -> None:
-        """Read the static device identity once before the first poll."""
+        """Read the device identity and check its serial before the first poll."""
         try:
             await self.device.async_ensure_setup()
         except ModbusError as err:
@@ -133,7 +135,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
 
         self._async_schedule_keep_alive()
 
-        optional = [COMPONENT_CHARGING_SESSION]
+        # Identity is polled too, so a firmware update's mapping version is noticed.
+        optional = [COMPONENT_IDENTITY, COMPONENT_CHARGING_SESSION]
         if self.meter_detected is not False:
             optional.append(COMPONENT_METER)
         await self._async_poll(optional, report)

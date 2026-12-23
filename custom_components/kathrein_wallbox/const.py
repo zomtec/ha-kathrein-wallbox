@@ -25,6 +25,7 @@ CONF_METER_DETECTED = "meter_detected"
 DEFAULT_ALLOW_CONTROL = False
 # Register mapping version this integration supports.
 EXPECTED_MAPPING_VERSION = 0x0002
+ISSUES_URL = "https://github.com/zomtec/ha-kathrein-wallbox/issues"
 
 PLATFORMS = (
     Platform.SENSOR,

@@ -431,6 +431,10 @@
     "invalid_phase_rotation": {
       "title": "Secuencia de fases no válida en el wallbox",
       "description": "El wallbox {title} indica la asignación de fases {line_mapping}, que es una secuencia de fases no válida (campo giratorio antihorario). Haga que un electricista cualificado revise la conexión a la red y la asignación de fases configurada durante la instalación. La secuencia de fases solo se vuelve a comprobar al recargar la integración o reiniciar Home Assistant."
+    },
+    "unsupported_mapping_version": {
+      "title": "Versión del mapa de registros no compatible en el wallbox",
+      "description": "El wallbox {title} comunica la versión {mapping_version} del mapa de registros, pero esta integración es compatible con la versión {supported_version}. Esto puede ocurrir después de una actualización del firmware. La lectura y el control continúan, pero los valores pueden ser erróneos y las órdenes pueden llegar al registro equivocado, así que compruébalos. [Abre una incidencia]({issues_url}) e indica la versión comunicada."
     }
   }
 }
