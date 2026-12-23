@@ -140,6 +140,7 @@ async def test_user_flow_aborts_for_already_configured_wallbox(
 
     assert result["type"] == "abort"
     assert result["reason"] == "already_configured"
+    assert wallbox_entry.data == CONNECTION
 
 
 async def test_reconfigure_updates_connection_data(
@@ -534,3 +535,24 @@ async def test_dhcp_confirmation_reports_validation_errors(
 
     assert result["type"] == "form"
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_user_flow_adds_a_discovered_wallbox_at_another_host(
+    hass, enable_custom_integrations, wallbox_unit, serial
+) -> None:
+    """Let manual setup, such as through a proxy, take over an open discovery."""
+    await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], CONNECTION
+    )
+
+    assert result["type"] == "create_entry"
+    [entry] = hass.config_entries.async_entries(DOMAIN)
+    assert entry.data == CONNECTION
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
