@@ -211,6 +211,9 @@
     "missing_serial_number": {
       "message": "La wallbox n’a pas communiqué de numéro de série."
     },
+    "wrong_wallbox": {
+      "message": "Une autre wallbox répond à l’adresse configurée. Si cette wallbox a une nouvelle adresse, utilisez Reconfigurer."
+    },
     "update_failed": {
       "message": "Impossible de lire la wallbox : {error}"
     }

@@ -211,6 +211,9 @@
     "missing_serial_number": {
       "message": "Ladeboksen rapporterte ikke et serienummer."
     },
+    "wrong_wallbox": {
+      "message": "En annen ladeboks svarer på den konfigurerte adressen. Hvis denne ladeboksen har fått ny adresse, bruk Rekonfigurer."
+    },
     "update_failed": {
       "message": "Kan ikke lese fra ladeboksen: {error}"
     }

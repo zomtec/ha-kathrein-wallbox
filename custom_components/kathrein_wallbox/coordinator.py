@@ -114,6 +114,13 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_domain=DOMAIN,
                 translation_key="missing_serial_number",
             )
+        # The address may now belong to another Wallbox, e.g. after a DHCP change.
+        if self.device.identity.serial != self.config_entry.unique_id:
+            # UpdateFailed retries, so discovery can store the new address.
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="wrong_wallbox",
+            )
         self.serial = self.device.identity.serial
 
     async def _async_update_data(self) -> UpdateReport:

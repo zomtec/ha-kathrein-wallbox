@@ -68,6 +68,8 @@ Home Assistant discovers a Wallbox on the local network through DHCP, by its hos
 
 When a configured Wallbox gets a new IP address, discovery stores the new address in its entry and reloads the integration, but only if the Wallbox no longer answers at the configured host and does answer at the new IP address with the configured port and unit ID. A working host, such as a Modbus proxy, is never replaced.
 
+On every start, the integration also compares the serial number with the one of its entry. If another Wallbox answers at the configured host, for example because two Wallboxes swapped their IP addresses, the entry is not set up and nothing is written to that device. Home Assistant keeps retrying while discovery or **Reconfigure** provides the correct address.
+
 ## What it provides
 
 | Group | Entities |
