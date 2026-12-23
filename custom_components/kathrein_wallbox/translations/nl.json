@@ -156,7 +156,7 @@
     },
     "error": {
       "cannot_connect": "Kan geen verbinding maken. Controleer het adres en of de Modbus-server in de webinterface van de wallbox onder \"Settings > Modbus TCP control\" is ingeschakeld.",
-      "unsupported_device": "Het apparaat meldt geen mappingversie 2 of serienummer."
+      "unsupported_device": "Het apparaat meldt een niet-ondersteunde mappingversie of geen serienummer."
     },
     "abort": {
       "already_configured": "Deze wallbox is al geconfigureerd.",

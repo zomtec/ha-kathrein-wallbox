@@ -156,7 +156,7 @@
     },
     "error": {
       "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i wallboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
-      "unsupported_device": "Enheten rapporterte verken mappingversjon 2 eller et serienummer."
+      "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer."
     },
     "abort": {
       "already_configured": "Denne ladeboksen er allerede konfigurert.",

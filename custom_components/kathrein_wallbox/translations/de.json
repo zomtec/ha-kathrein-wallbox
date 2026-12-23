@@ -156,7 +156,7 @@
     },
     "error": {
       "cannot_connect": "Verbindung nicht möglich. Prüfe die Adresse und ob der Modbus-Server in der Weboberfläche der Wallbox unter \"Einstellungen > Modbus TCP Steuerung\" aktiviert ist.",
-      "unsupported_device": "Das Gerät meldet weder Mapping-Version 2 noch eine Seriennummer."
+      "unsupported_device": "Das Gerät meldet eine nicht unterstützte Mapping-Version oder keine Seriennummer."
     },
     "abort": {
       "already_configured": "Diese Wallbox ist bereits eingerichtet.",

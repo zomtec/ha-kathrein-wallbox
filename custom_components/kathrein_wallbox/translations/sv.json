@@ -156,7 +156,7 @@
     },
     "error": {
       "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i wallboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
-      "unsupported_device": "Enheten rapporterade varken mappningsversion 2 eller ett serienummer."
+      "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer."
     },
     "abort": {
       "already_configured": "Den här laddboxen är redan konfigurerad.",
