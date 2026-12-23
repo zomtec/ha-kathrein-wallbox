@@ -91,6 +91,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             True if entry.data.get(CONF_METER_DETECTED) else None
         )
         self._lost_components: set[str] = set()
+        # A firmware update restarts the Wallbox, so re-read identity after a failure.
+        self._identity_outdated = False
         self.control_allowed = get_allow_control(entry)
         self._keep_alive_interval: timedelta | None = None
         self._cancel_keep_alive: CALLBACK_TYPE | None = None
@@ -131,15 +133,19 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             if COMPONENT_EMS_CONTROL in report.updated:
                 self._setpoint = self.device.ems_control.charging_current
         if report.failed:
+            self._identity_outdated = True
             raise _update_failed(next(iter(report.failed.values())))
 
         self._async_schedule_keep_alive()
 
-        # Identity is polled too, so a firmware update's mapping version is noticed.
-        optional = [COMPONENT_IDENTITY, COMPONENT_CHARGING_SESSION]
+        optional = [COMPONENT_CHARGING_SESSION]
+        if self._identity_outdated:
+            optional.insert(0, COMPONENT_IDENTITY)
         if self.meter_detected is not False:
             optional.append(COMPONENT_METER)
         await self._async_poll(optional, report)
+        if COMPONENT_IDENTITY in report.updated:
+            self._identity_outdated = False
         self._async_settle_meter(report)
         if COMPONENT_METER in report.updated:
             await self._async_poll([COMPONENT_SESSION_ENERGY], report)
@@ -154,6 +160,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         try:
             return await self.device.async_poll(names, report)
         except ModbusError as err:
+            self._identity_outdated = True
             raise _update_failed(err) from err
 
     @callback
