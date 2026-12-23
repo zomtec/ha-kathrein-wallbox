@@ -39,7 +39,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the EMS charging current control."""
-    coordinator = entry.runtime_data.coordinator
+    coordinator = entry.runtime_data
     async_setup_control_entity(
         hass,
         coordinator,

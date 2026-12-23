@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -319,11 +318,4 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._keep_alive_failed = False
 
 
-@dataclass(slots=True)
-class WallboxRuntimeData:
-    """Runtime objects owned by a config entry."""
-
-    coordinator: KathreinCoordinator
-
-
-type KathreinConfigEntry = ConfigEntry[WallboxRuntimeData]
+type KathreinConfigEntry = ConfigEntry[KathreinCoordinator]

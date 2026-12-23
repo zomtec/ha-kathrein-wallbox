@@ -356,7 +356,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Wallbox sensors."""
-    coordinator = entry.runtime_data.coordinator
+    coordinator = entry.runtime_data
     async_add_entities(
         KathreinSensor(coordinator, description)
         for description in SENSOR_DESCRIPTIONS

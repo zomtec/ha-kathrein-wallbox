@@ -226,7 +226,7 @@ async def test_write_is_rejected_without_control_allowed(
 ) -> None:
     """Refuse to write while control by Home Assistant is not allowed."""
     await setup_integration()
-    number = KathreinChargingCurrentNumber(entry.runtime_data.coordinator)
+    number = KathreinChargingCurrentNumber(entry.runtime_data)
 
     with pytest.raises(ServiceValidationError) as error:
         await number.async_set_native_value(10)

@@ -111,7 +111,7 @@ def _get_coordinator(hass: HomeAssistant, device_id: str) -> KathreinCoordinator
             translation_key="entry_not_loaded",
             translation_placeholders={"title": entry.title},
         )
-    return entry.runtime_data.coordinator
+    return entry.runtime_data
 
 
 def _validate_ems_enabled(coordinator: KathreinCoordinator) -> None:

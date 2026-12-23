@@ -8,7 +8,7 @@ from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
 from .const import CONF_UNIT_ID, DOMAIN, PLATFORMS
-from .coordinator import KathreinConfigEntry, KathreinCoordinator, WallboxRuntimeData
+from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .model import WallboxIdentity
 from .services import async_setup_services
 
@@ -61,7 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
     unit = async_get_unit(hass, entry, params, int(entry.data[CONF_UNIT_ID]))
     coordinator = KathreinCoordinator(hass, entry, unit)
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = WallboxRuntimeData(coordinator=coordinator)
+    entry.runtime_data = coordinator
     _async_check_phase_rotation(hass, entry, coordinator.device.identity)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
