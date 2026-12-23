@@ -5,7 +5,12 @@ from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER
+from homeassistant.config_entries import (
+    SOURCE_DHCP,
+    SOURCE_IGNORE,
+    SOURCE_USER,
+    ConfigEntryDisabler,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from modbus_connection import ModbusError
@@ -556,3 +561,80 @@ async def test_user_flow_adds_a_discovered_wallbox_at_another_host(
     [entry] = hass.config_entries.async_entries(DOMAIN)
     assert entry.data == CONNECTION
     assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
+
+
+async def _async_ignore_discovery(hass, serial: str):
+    """Discover the Wallbox and ignore it, as the "Ignore" button does."""
+    await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_IGNORE},
+        data={"unique_id": serial, "title": "Wallbox"},
+    )
+    return result["result"]
+
+
+async def test_dhcp_discovery_leaves_an_ignored_wallbox_alone(
+    hass, enable_custom_integrations, wallbox_unit, serial
+) -> None:
+    """Abort without reading or changing an ignored entry."""
+    entry = await _async_ignore_discovery(hass, serial)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
+    )
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "already_configured"
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+    assert entry.source == SOURCE_IGNORE
+    assert entry.data == {}
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
+
+
+async def test_user_flow_adds_an_ignored_wallbox(
+    hass, enable_custom_integrations, wallbox_unit, serial
+) -> None:
+    """Let manual setup replace the ignored entry."""
+    await _async_ignore_discovery(hass, serial)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], CONNECTION
+    )
+
+    assert result["type"] == "create_entry"
+    [entry] = hass.config_entries.async_entries(DOMAIN)
+    assert entry.source == SOURCE_USER
+    assert entry.data == CONNECTION
+
+
+async def test_dhcp_discovery_follows_a_moved_disabled_wallbox(
+    hass, monkeypatch, enable_custom_integrations
+) -> None:
+    """Update the address of a disabled entry without enabling it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="SERIAL123",
+        data=CONNECTION,
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    entry.add_to_hass(hass)
+
+    async def validate(hass, connection_data) -> tuple[str, str]:
+        if connection_data["host"] != DISCOVERED_IP:
+            raise CONNECTION_REFUSED
+        return "SERIAL123", "KWB-AC11"
+
+    monkeypatch.setattr(config_flow, "_async_validate_input", validate)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info("SERIAL123")
+    )
+
+    assert result["reason"] == "already_configured"
+    assert entry.data == {**CONNECTION, "host": DISCOVERED_IP}
+    assert entry.disabled_by is ConfigEntryDisabler.USER
