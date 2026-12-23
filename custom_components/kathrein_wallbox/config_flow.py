@@ -158,7 +158,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return KathreinWallboxOptionsFlowHandler()
 
     async def _async_create_validated_entry(
-        self, user_input: dict[str, Any]
+        self, user_input: dict[str, Any], *, raise_on_progress: bool = True
     ) -> tuple[ConfigFlowResult | None, dict[str, str]]:
         """Create the entry if the device validates, otherwise return form errors."""
         user_input = {**SETUP_DEFAULTS, **user_input}
@@ -166,7 +166,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if identity is None:
             return None, {"base": error} if error is not None else {}
         serial, device_type = identity
-        await self.async_set_unique_id(serial)
+        await self.async_set_unique_id(serial, raise_on_progress=raise_on_progress)
         self._abort_if_unique_id_configured()
         options = {key: user_input[key] for key in DEFAULT_OPTIONS}
         data = {key: value for key, value in user_input.items() if key not in options}
@@ -181,7 +181,10 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Validate the connection and create a config entry."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            result, errors = await self._async_create_validated_entry(user_input)
+            # Manual setup, e.g. through a proxy, takes over an open discovery.
+            result, errors = await self._async_create_validated_entry(
+                user_input, raise_on_progress=False
+            )
             if result is not None:
                 return result
 
