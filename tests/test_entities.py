@@ -1,8 +1,10 @@
 """Tests for sensor and binary-sensor values."""
 
 import math
+from datetime import timedelta
 
 import pytest
+from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
@@ -16,12 +18,19 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
 from modbus_connection import IllegalDataAddressError
 from modbus_connection.encode import encode_float32, encode_string, encode_uint32
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done,
+    do_adhoc_statistics,
+)
 
 from custom_components.kathrein_wallbox.const import CONF_METER_DETECTED, DOMAIN
 
 VOLTAGE_L1_ADDRESS = 0x0030
+TOTAL_ENERGY_ADDRESS = 0x005C
+FREQUENCY_ADDRESS = 0x005E
 CHARGING_STATE_ADDRESS = 0x0060
 SESSION_ID = "36598160-9E55-4B09-1702-7ED324945443"
 
@@ -406,6 +415,81 @@ async def test_meter_sensors_reject_implausible_values(
     await setup_integration()
 
     assert state_of("sensor", key) == expected
+
+
+@pytest.mark.parametrize(
+    ("voltage", "frequency", "energy", "expected"),
+    [
+        (230.0, 0.0, 0.0, "0.0"),
+        (0.0, 50.0, 1000.0, "1000.0"),
+        (0.0, 0.0, 0.0, STATE_UNKNOWN),
+        (0.0, 0.0, 1000.0, STATE_UNKNOWN),
+    ],
+    ids=["new_meter", "frequency_only", "all_zeros", "no_reference"],
+)
+async def test_total_energy_needs_a_mains_reference_in_the_same_poll(
+    mock_modbus_unit,
+    setup_integration,
+    poll,
+    state_of,
+    voltage,
+    frequency,
+    energy,
+    expected,
+) -> None:
+    """Report the energy counter only while the meter also reads the mains."""
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
+    await setup_integration()
+
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(voltage)
+    mock_modbus_unit.holding[FREQUENCY_ADDRESS] = encode_float32(frequency)
+    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(energy)
+    await poll()
+
+    assert state_of("sensor", "total_energy") == expected
+
+
+async def test_meter_dropout_is_not_booked_as_consumption(
+    recorder_mock,
+    hass,
+    mock_modbus_unit,
+    setup_integration,
+    poll,
+    entity_id_of,
+) -> None:
+    """Keep the energy statistics right across a poll of nothing but zeros."""
+    start = dt_util.utcnow()
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
+    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(5_000_000.0)
+    await setup_integration()
+
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(0.0)
+    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(0.0)
+    await poll()
+
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
+    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(5_000_100.0)
+    await poll()
+    await async_wait_recording_done(hass)
+
+    # Compile the 5-minute period of the first state and the one after it.
+    period = start.replace(minute=start.minute // 5 * 5, second=0, microsecond=0)
+    for offset in (timedelta(), timedelta(minutes=5)):
+        do_adhoc_statistics(hass, start=period + offset)
+        await async_wait_recording_done(hass)
+
+    entity_id = entity_id_of("sensor", "total_energy")
+    statistics = await hass.async_add_executor_job(
+        statistics_during_period,
+        hass,
+        period,
+        None,
+        {entity_id},
+        "5minute",
+        None,
+        {"sum"},
+    )
+    assert statistics[entity_id][-1]["sum"] == 100
 
 
 @pytest.mark.parametrize(

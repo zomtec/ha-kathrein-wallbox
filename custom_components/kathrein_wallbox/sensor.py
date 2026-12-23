@@ -97,6 +97,13 @@ def _state[E: IntEnum](value: E | None, states: dict[E, str]) -> str | None:
     return None if value is None else states[value]
 
 
+def _total_energy(coordinator: KathreinCoordinator) -> float | None:
+    """Read the energy counter, which is only trusted while the meter sees mains."""
+    meter = coordinator.device.meter
+    # A dropout reads all zeros, which statistics would take for a counter reset.
+    return finite(meter.total_energy) if meter.has_plausible_reference else None
+
+
 def _pp_state(coordinator: KathreinCoordinator) -> str | None:
     """Resolve the ambiguous PP value 0 using the fixed-cable bit."""
     value = coordinator.device.evse.pp_state
@@ -214,7 +221,7 @@ SENSOR_DESCRIPTIONS: tuple[KathreinSensorDescription, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda c: finite(c.device.meter.total_energy),
+        value_fn=_total_energy,
         component=COMPONENT_METER,
     ),
     KathreinSensorDescription(
