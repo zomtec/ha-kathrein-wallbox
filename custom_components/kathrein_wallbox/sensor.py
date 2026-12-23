@@ -99,11 +99,12 @@ def _state[E: IntEnum](value: E | None, states: dict[E, str]) -> str | None:
     return None if value is None else states[value]
 
 
-def _total_energy(coordinator: KathreinCoordinator) -> float | None:
-    """Read the energy counter, which is only trusted while the meter sees mains."""
-    meter = coordinator.device.meter
-    # A dropout reads all zeros, which statistics would take for a counter reset.
-    return finite(meter.total_energy) if meter.has_plausible_reference else None
+def _meter_energy(
+    coordinator: KathreinCoordinator, value: float | None
+) -> float | None:
+    """Trust a meter energy counter only while the meter sees mains."""
+    # A dropout reads zeros, which statistics would take for a counter reset.
+    return finite(value) if coordinator.device.meter.has_plausible_reference else None
 
 
 def _pp_state(coordinator: KathreinCoordinator) -> str | None:
@@ -192,7 +193,7 @@ SENSOR_DESCRIPTIONS: tuple[KathreinSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=_total_energy,
+        value_fn=lambda c: _meter_energy(c, c.device.meter.total_energy),
         component=COMPONENT_METER,
     ),
     KathreinSensorDescription(
@@ -267,7 +268,7 @@ SENSOR_DESCRIPTIONS: tuple[KathreinSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda c: c.device.session_energy.charging_energy,
+        value_fn=lambda c: _meter_energy(c, c.device.session_energy.charging_energy),
         component=COMPONENT_SESSION_ENERGY,
     ),
     KathreinSensorDescription(
