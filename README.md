@@ -244,7 +244,7 @@ The register manual describes FLOAT32 values as IEEE 754 but does not specify wo
 
 ## Diagnostics and privacy
 
-Downloaded config-entry diagnostics include model and mapping information, meter availability, and register snapshots from the identity (including the line mapping `0x001A`), EVSE, meter, and session-energy blocks. Serial-number registers `0x0011`-`0x0018` are removed. EMS control registers and the authorization tag and charging session ID registers (`0x0070`-`0x0099`) are not included. Review diagnostics before sharing them publicly.
+Downloaded config-entry diagnostics include model and mapping information, the polling interval, whether control is allowed, meter detection, the outcome of the last update and poll, the last error, and which register blocks answered. Register snapshots come from the identity (including the line mapping `0x001A`), EVSE, EMS control, meter, and session-energy blocks; a failing block does not remove the others. If the integration could not be set up, only the settings, the model (if the Wallbox was set up before) and the error are included. Serial-number registers `0x0011`-`0x0018` are removed, and the authorization tag and charging session ID registers (`0x0070`-`0x0099`) are not included. The configured host, the serial number and IP addresses are redacted from error messages. Review diagnostics before sharing them publicly.
 
 ## Removing the integration
 
