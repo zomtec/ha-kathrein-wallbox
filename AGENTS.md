@@ -17,10 +17,12 @@ Modbus TCP. Domain: `kathrein_wallbox`, `iot_class: local_polling`, depends on t
 | `model.py` | Register definitions (`modbus_connection` components), decoding, enums |
 | `entity.py` | Shared base entity (`unique_id`, `device_info`) |
 | `sensor.py`, `binary_sensor.py` | Entity descriptions and platform setup |
+| `number.py`, `select.py` | EMS control entities (charging current, phases) |
 | `config_flow.py` | Setup, validation and reconfigure flow |
 | `const.py` | Constants and defaults |
 | `diagnostics.py` | Redacted diagnostics download |
 | `services.yaml`, `strings.json`, `icons.json`, `translations/` | Service, UI text and icon metadata |
+| `quality_scale.yaml` | Status of the Integration Quality Scale rules |
 | `modbus_register/Modbus-Server.md` | Source of truth for the register map |
 | `tests/` | pytest suite (no real hardware) |
 

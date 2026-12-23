@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -19,10 +18,10 @@ from modbus_connection.model import UpdateReport
 
 from .const import (
     CONF_METER_DETECTED,
-    DEFAULT_SCAN_INTERVAL,
     DEVICE_NAME,
     DOMAIN,
     get_allow_control,
+    get_scan_interval,
 )
 from .model import (
     COMPONENT_CHARGING_SESSION,
@@ -76,14 +75,13 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         hass: HomeAssistant,
         entry: KathreinConfigEntry,
         unit: ModbusUnit,
-        update_interval: timedelta | None = None,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=DEVICE_NAME,
-            update_interval=update_interval or DEFAULT_SCAN_INTERVAL,
+            update_interval=get_scan_interval(entry),
         )
         self.device = WallboxDevice(unit)
         # A detected meter is final; otherwise check again once per setup.
@@ -274,7 +272,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Run the keep-alive timer at a pace matching the current EMS timeout."""
         timeout_period = self.device.ems_control.timeout_period
         interval = None
-        if self.control_allowed and timeout_period:
+        # A read-back can finish after unload, which must not restart the timer.
+        if self.control_allowed and timeout_period and not self._shutdown_requested:
             interval = max(
                 KEEP_ALIVE_MIN_INTERVAL,
                 timedelta(seconds=timeout_period / KEEP_ALIVE_WRITES_PER_TIMEOUT),
@@ -319,11 +318,4 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._keep_alive_failed = False
 
 
-@dataclass(slots=True)
-class WallboxRuntimeData:
-    """Runtime objects owned by a config entry."""
-
-    coordinator: KathreinCoordinator
-
-
-type KathreinConfigEntry = ConfigEntry[WallboxRuntimeData]
+type KathreinConfigEntry = ConfigEntry[KathreinCoordinator]

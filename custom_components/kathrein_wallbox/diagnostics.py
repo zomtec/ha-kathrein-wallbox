@@ -140,5 +140,5 @@ async def async_get_config_entry_diagnostics(
     # runtime_data only exists while the entry is loaded.
     if entry.state is not ConfigEntryState.LOADED:
         return diagnostics | _unloaded_diagnostics(hass, entry)
-    coordinator = entry.runtime_data.coordinator
+    coordinator = entry.runtime_data
     return diagnostics | await _async_coordinator_diagnostics(entry, coordinator)

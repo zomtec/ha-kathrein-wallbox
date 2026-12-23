@@ -156,7 +156,7 @@
     },
     "error": {
       "cannot_connect": "Připojení se nezdařilo. Zkontrolujte adresu a zda je server Modbus povolen ve webovém rozhraní wallboxu v nabídce \"Settings > Modbus TCP control\".",
-      "unsupported_device": "Zařízení neohlásilo verzi mapování 2 ani sériové číslo."
+      "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo."
     },
     "abort": {
       "already_configured": "Tato nabíjecí stanice je již nakonfigurována.",
