@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Set charging phases",
-      "description": "Choose whether the wallbox charges on one phase (phase 1) or on three phases under EMS control.",
+      "description": "Choose whether the wallbox charges on one phase (phase 1) or on three phases under EMS control. A set charging current is paused for up to 5 seconds while switching.",
       "fields": {
         "device_id": {
           "name": "Wallbox",

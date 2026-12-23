@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Indstil ladefaser",
-      "description": "Vælg, om ladeboksen under EMS-styring lader på én fase (fase 1) eller på tre faser.",
+      "description": "Vælg, om ladeboksen under EMS-styring lader på én fase (fase 1) eller på tre faser. En indstillet ladestrøm sættes på pause i op til 5 sekunder under skiftet.",
       "fields": {
         "device_id": {
           "name": "Ladeboks",

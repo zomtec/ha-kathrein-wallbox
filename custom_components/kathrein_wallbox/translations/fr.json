@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Définir les phases de charge",
-      "description": "Choisir si la wallbox charge sur une phase (phase 1) ou sur trois phases sous la commande EMS.",
+      "description": "Choisir si la wallbox charge sur une phase (phase 1) ou sur trois phases sous la commande EMS. Un courant de charge réglé est mis en pause jusqu'à 5 secondes pendant la commutation.",
       "fields": {
         "device_id": {
           "name": "Wallbox",

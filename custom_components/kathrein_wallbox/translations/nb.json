@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Angi ladefaser",
-      "description": "Velg om ladeboksen skal lade på én fase (fase 1) eller tre faser under EMS-styring.",
+      "description": "Velg om ladeboksen skal lade på én fase (fase 1) eller tre faser under EMS-styring. En innstilt ladestrøm settes på pause i opptil 5 sekunder under byttet.",
       "fields": {
         "device_id": {
           "name": "Ladeboks",

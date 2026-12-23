@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Iterable
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -36,6 +37,7 @@ from .model import (
     EMS_MIN_CHARGING_CURRENT_A,
     MAX_CURRENT_11_KW_A,
     WallboxDevice,
+    finite,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +46,14 @@ _LOGGER = logging.getLogger(__name__)
 KEEP_ALIVE_WRITES_PER_TIMEOUT = 2
 # Never rewrite the setpoint more often than this, whatever the EMS timeout.
 KEEP_ALIVE_MIN_INTERVAL = timedelta(seconds=5)
+# A phase switch pauses charging first, so the relays switch without load.
+PHASE_SWITCH_MAX_WAIT_S = 5.0
+PHASE_SWITCH_CHECK_INTERVAL_S = 0.5
+# The load is gone once every phase current is below this.
+PHASE_SWITCH_IDLE_CURRENT_A = 1.0
+# A failed restore would leave charging paused, so it is tried again for a while.
+RESTORE_RETRY_INTERVAL_S = 1.0
+RESTORE_RETRY_WINDOW_S = 10.0
 
 ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
@@ -99,6 +109,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._ems_lock = asyncio.Lock()
         # Set until a poll starts reading, so failed writes share one read-back.
         self._read_back_pending = False
+        # Held for a whole phase switch, so switches run one after the other.
+        self._phase_switch_lock = asyncio.Lock()
+        # While a switch pauses charging: the setpoint to write once it is done.
+        self._held_setpoint: float | None = None
 
     async def _async_setup(self) -> None:
         """Read the static device identity once before the first poll."""
@@ -190,6 +204,16 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
     ) -> None:
         """Write an allowed EMS field, optionally enabling EMS control first."""
         self.validate_control_allowed()
+        if field == "relay_matrix":
+            # A task of its own: a cancelled caller must not leave charging paused.
+            await asyncio.shield(
+                self.config_entry.async_create_task(
+                    self.hass,
+                    self._async_switch_phases(value, enable_ems=enable_ems),
+                    "EMS phase switch",
+                )
+            )
+            return
         writes = [(field, value)]
         if enable_ems:
             # Setpoints only take effect while EMS control is enabled.
@@ -203,12 +227,24 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
 
     async def _async_write_ems_fields(self, writes: list[tuple[str, int]]) -> None:
         """Write EMS fields in order, report device failures and refresh."""
+        async with self._report_write_errors(), self._ems_lock:
+            for field, value in writes:
+                if field == "charging_current" and self._held_setpoint is not None:
+                    self._held_setpoint = value
+                    # Only a pause goes out now; a current waits for the relays.
+                    if value != EMS_CHARGING_PAUSED_A:
+                        continue
+                await self.device.ems_control.write(field, value)
+                if field == "charging_current":
+                    self._setpoint = value
+        # A debounced refresh would delay the read-back of a quick second write.
+        await self.async_refresh()
+
+    @asynccontextmanager
+    async def _report_write_errors(self) -> AsyncIterator[None]:
+        """Report a device failure while writing and read the Wallbox back."""
         try:
-            async with self._ems_lock:
-                for field, value in writes:
-                    await self.device.ems_control.write(field, value)
-                    if field == "charging_current":
-                        self._setpoint = value
+            yield
         except ModbusError as err:
             # Writes may have taken effect; read back without delaying the error.
             if not self._read_back_pending:
@@ -221,8 +257,107 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_key="write_failed",
                 translation_placeholders={"error": str(err)},
             ) from err
-        # A debounced refresh would delay the read-back of a quick second write.
-        await self.async_refresh()
+
+    async def _async_switch_phases(self, phases: int, *, enable_ems: bool) -> None:
+        """Write the phases, pausing a set charging current while the relays switch."""
+        ems = self.device.ems_control
+        async with self._phase_switch_lock:
+            async with self._report_write_errors():
+                # The setpoint to restore; None while charging needs no pause.
+                setpoint: float | None = None
+                try:
+                    async with self._ems_lock:
+                        # Read now, as another energy manager may have written.
+                        await ems.async_update()
+                        current = ems.charging_current
+                        needs_pause = ems.relay_matrix != phases and (
+                            current is not None
+                            # Excludes 0 A (paused) and the cancel value 0xFFFF.
+                            and EMS_CHARGING_PAUSED_A
+                            < current
+                            <= EMS_MAX_CHARGING_CURRENT_A
+                        )
+                        if enable_ems:
+                            await ems.write("control_register", EMS_CONTROL_ENABLED)
+                        if needs_pause:
+                            setpoint = self._held_setpoint = current
+                            await ems.write("charging_current", EMS_CHARGING_PAUSED_A)
+                            self._setpoint = EMS_CHARGING_PAUSED_A
+                    if setpoint is not None:
+                        # Without the EMS lock, so new setpoints get through.
+                        await self._async_wait_for_current_to_stop()
+                    async with self._ems_lock:
+                        await ems.write("relay_matrix", phases)
+                finally:
+                    if setpoint is not None:
+                        await self._async_restore_setpoint(setpoint)
+            await self.async_refresh()
+
+    async def _async_wait_for_current_to_stop(self) -> None:
+        """Return once the meter shows no load, or after the maximum wait."""
+        with suppress(TimeoutError):
+            async with asyncio.timeout(PHASE_SWITCH_MAX_WAIT_S):
+                while not (  # noqa: ASYNC110 - polls the Wallbox, no event exists
+                    self.meter_detected and await self._async_is_current_stopped()
+                ):
+                    await asyncio.sleep(PHASE_SWITCH_CHECK_INTERVAL_S)
+
+    async def _async_is_current_stopped(self) -> bool:
+        """Read the meter and return whether no phase carries a load."""
+        meter = self.device.meter
+        try:
+            await meter.async_update()
+        except ModbusError:
+            return False
+        currents = (meter.current_l1, meter.current_l2, meter.current_l3)
+        # A meter dropout reads zeros, which says nothing about the load.
+        return meter.has_plausible_reference and all(
+            (current := finite(value)) is not None
+            and abs(current) < PHASE_SWITCH_IDLE_CURRENT_A
+            for value in currents
+        )
+
+    async def _async_restore_setpoint(self, previous: float) -> None:
+        """End the pause of a phase switch, trying again if the Wallbox fails."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + RESTORE_RETRY_WINDOW_S
+        retried = False
+        try:
+            while True:
+                try:
+                    await self._async_write_held_setpoint(previous)
+                    return
+                except ModbusError:
+                    # One request can outlast the window, so always try twice.
+                    if retried and loop.time() >= deadline:
+                        raise
+                retried = True
+                await asyncio.sleep(RESTORE_RETRY_INTERVAL_S)
+        finally:
+            self._held_setpoint = None
+
+    async def _async_write_held_setpoint(self, previous: float) -> None:
+        """Write the held setpoint unless a newer one is already in place."""
+        ems = self.device.ems_control
+        async with self._ems_lock:
+            setpoint = self._held_setpoint
+            # A pause from Home Assistant has been written already.
+            if setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
+                await ems.async_update()
+                current = ems.charging_current
+                # Another energy manager's setpoint beats the one from before.
+                if setpoint == previous and current != EMS_CHARGING_PAUSED_A:
+                    self._setpoint = current
+                else:
+                    await ems.write("charging_current", setpoint)
+                    self._setpoint = setpoint
+            # Cleared under the lock, so no later write gets held and lost.
+            self._held_setpoint = None
+
+    async def async_wait_for_phase_switch(self) -> None:
+        """Wait until no phase switch is running."""
+        async with self._phase_switch_lock:
+            pass
 
     def validate_control_allowed(self) -> None:
         """Reject writes unless the user allowed control by Home Assistant."""

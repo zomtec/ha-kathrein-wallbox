@@ -125,6 +125,22 @@ To hand the Wallbox back to its own control, call `set_ems_control_enabled` with
 
 After every write, from these entities or from the services, the integration reads the Wallbox again so the readback sensors update right away.
 
+### Phase switching
+
+So that the relays switch without load, the `Phases` select and the `set_relay_matrix` action pause charging for the switch whenever the phases change while the charging current setpoint is between `0` and `32` A:
+
+1. Write `0` A.
+2. Wait until every phase current is below `1` A, at most `5 s`. Without a detected meter, or if the meter cannot be read, the wait is always `5 s`.
+3. Write the phases, even if current still flows after `5 s`, then restore the previous setpoint.
+
+The select and the action finish only after these steps, so they can take a little over `5 s`. If the setpoint is `0` A or a cancel value, or the phases stay the same, only the phases are written. EMS control is enabled first, as with every write, also if it was off before.
+
+A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
+
+If writing the phases fails, the integration restores the setpoint and reports the error. If restoring the setpoint fails, it is tried again every second for about `10 s`, and at least a second time; if that fails too, the error is reported and charging can stay paused until a new setpoint is written. Unloading the integration and stopping Home Assistant wait for a running switch.
+
+Switches that another system, such as evcc, performs itself are not affected.
+
 ### EMS keep-alive
 
 With an EMS timeout period above `0 s` (register `0x00A3`), the Wallbox falls back to the timeout fallback phases and current unless a setpoint is written again before the timeout expires. The integration does this automatically while control by Home Assistant is allowed and EMS control is enabled: it rewrites the current charging-current setpoint (`0x00A2`) every half timeout period, but never more often than every `5 s`. For example, it writes every `30 s` for a `60 s` timeout and every `5 s` for an `8 s` timeout. A timeout of `5 s` or less cannot be kept alive reliably.

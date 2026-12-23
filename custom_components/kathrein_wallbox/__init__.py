@@ -2,7 +2,7 @@
 
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
@@ -62,6 +62,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
     coordinator = KathreinCoordinator(hass, entry, unit)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    # A running phase switch restores the setpoint before Home Assistant stops.
+    entry.async_on_unload(
+        hass.async_add_shutdown_job(HassJob(coordinator.async_wait_for_phase_switch))
+    )
     _async_check_phase_rotation(hass, entry, coordinator.device.identity)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -69,6 +73,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
 
 async def async_unload_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> bool:
     """Unload platforms for a Wallbox config entry."""
+    # The connection closes on unload, so let a phase switch finish first.
+    await entry.runtime_data.async_wait_for_phase_switch()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

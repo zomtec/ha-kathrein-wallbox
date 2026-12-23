@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Ställ in laddfaser",
-      "description": "Välj om laddboxen ska ladda på en fas (fas 1) eller tre faser under EMS-styrningen.",
+      "description": "Välj om laddboxen ska ladda på en fas (fas 1) eller tre faser under EMS-styrningen. En inställd laddström pausas i upp till 5 sekunder under växlingen.",
       "fields": {
         "device_id": {
           "name": "Laddbox",

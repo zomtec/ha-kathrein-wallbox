@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Phasenvorgabe einstellen",
-      "description": "Festlegen, ob die Wallbox über die EMS Steuerung einphasig (Phase 1) oder dreiphasig lädt.",
+      "description": "Festlegen, ob die Wallbox über die EMS Steuerung einphasig (Phase 1) oder dreiphasig lädt. Ein eingestellter Ladestrom wird zum Umschalten bis zu 5 Sekunden pausiert.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
