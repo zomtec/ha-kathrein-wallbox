@@ -1,8 +1,10 @@
 {
   "domain": "kathrein_wallbox",
   "name": "Kathrein Wallbox",
+  "categories": ["energy.ev_charging"],
   "codeowners": ["@zomtec"],
   "config_flow": true,
+  "connectivity": ["modbus"],
   "dependencies": ["modbus"],
   "dhcp": [{"hostname": "kwb*", "macaddress": "00D055*"}],
   "documentation": "https://github.com/zomtec/ha-kathrein-wallbox/blob/main/README.md",
