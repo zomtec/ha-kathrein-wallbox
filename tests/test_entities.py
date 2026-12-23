@@ -419,37 +419,54 @@ async def test_meter_sensors_reject_implausible_values(
 
 
 @pytest.mark.parametrize(
+    ("key", "address", "encode"),
+    [
+        ("total_energy", TOTAL_ENERGY_ADDRESS, encode_float32),
+        ("charging_energy", CHARGING_ENERGY_ADDRESS, encode_uint32),
+    ],
+)
+@pytest.mark.parametrize(
     ("voltage", "frequency", "energy", "expected"),
     [
-        (230.0, 0.0, 0.0, "0.0"),
-        (0.0, 50.0, 1000.0, "1.0"),
-        (0.0, 0.0, 0.0, STATE_UNKNOWN),
-        (0.0, 0.0, 1000.0, STATE_UNKNOWN),
+        (230.0, 0.0, 0, "0.0"),
+        (0.0, 50.0, 1000, "1.0"),
+        (0.0, 0.0, 0, STATE_UNKNOWN),
+        (0.0, 0.0, 1000, STATE_UNKNOWN),
     ],
-    ids=["new_meter", "frequency_only", "all_zeros", "no_reference"],
+    ids=["zero_with_mains", "frequency_only", "all_zeros", "no_reference"],
 )
-async def test_total_energy_needs_a_mains_reference_in_the_same_poll(
+async def test_energy_needs_a_mains_reference_in_the_same_poll(
     mock_modbus_unit,
     setup_integration,
     poll,
     state_of,
+    key,
+    address,
+    encode,
     voltage,
     frequency,
     energy,
     expected,
 ) -> None:
-    """Report the energy counter only while the meter also reads the mains."""
+    """Report the energy counters only while the meter also reads the mains."""
     mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
     await setup_integration()
 
     mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(voltage)
     mock_modbus_unit.holding[FREQUENCY_ADDRESS] = encode_float32(frequency)
-    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(energy)
+    mock_modbus_unit.holding[address] = encode(energy)
     await poll()
 
-    assert state_of("sensor", "total_energy") == expected
+    assert state_of("sensor", key) == expected
 
 
+@pytest.mark.parametrize(
+    ("key", "address", "encode"),
+    [
+        ("total_energy", TOTAL_ENERGY_ADDRESS, encode_float32),
+        ("charging_energy", CHARGING_ENERGY_ADDRESS, encode_uint32),
+    ],
+)
 async def test_meter_dropout_is_not_booked_as_consumption(
     recorder_mock,
     hass,
@@ -457,19 +474,22 @@ async def test_meter_dropout_is_not_booked_as_consumption(
     setup_integration,
     poll,
     entity_id_of,
+    key,
+    address,
+    encode,
 ) -> None:
     """Keep the energy statistics right across a poll of nothing but zeros."""
     start = dt_util.utcnow()
     mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
-    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(5_000_000.0)
+    mock_modbus_unit.holding[address] = encode(5_000_000)
     await setup_integration()
 
     mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(0.0)
-    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(0.0)
+    mock_modbus_unit.holding[address] = encode(0)
     await poll()
 
     mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
-    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(5_000_100.0)
+    mock_modbus_unit.holding[address] = encode(5_000_100)
     await poll()
     await async_wait_recording_done(hass)
 
@@ -479,7 +499,7 @@ async def test_meter_dropout_is_not_booked_as_consumption(
         do_adhoc_statistics(hass, start=period + offset)
         await async_wait_recording_done(hass)
 
-    entity_id = entity_id_of("sensor", "total_energy")
+    entity_id = entity_id_of("sensor", key)
     statistics = await hass.async_add_executor_job(
         statistics_during_period,
         hass,
