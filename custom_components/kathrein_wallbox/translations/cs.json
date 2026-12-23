@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Nastavit nabíjecí fáze",
-      "description": "Zvolte, zda nabíjecí stanice při řízení EMS nabíjí jednofázově (fáze 1), nebo třífázově.",
+      "description": "Zvolte, zda nabíjecí stanice při řízení EMS nabíjí jednofázově (fáze 1), nebo třífázově. Nastavený nabíjecí proud se při přepnutí pozastaví až na 5 sekund.",
       "fields": {
         "device_id": {
           "name": "Nabíjecí stanice",

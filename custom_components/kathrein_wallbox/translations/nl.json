@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Laadfasen instellen",
-      "description": "Kies of de wallbox onder EMS-regeling op één fase (fase 1) of op drie fasen laadt.",
+      "description": "Kies of de wallbox onder EMS-regeling op één fase (fase 1) of op drie fasen laadt. Een ingestelde laadstroom wordt tijdens het omschakelen maximaal 5 seconden gepauzeerd.",
       "fields": {
         "device_id": {
           "name": "Wallbox",

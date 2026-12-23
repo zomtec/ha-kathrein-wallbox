@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Ustaw fazy ładowania",
-      "description": "Wybierz, czy wallbox ma ładować jednofazowo (faza 1) czy trójfazowo przy sterowaniu EMS.",
+      "description": "Wybierz, czy wallbox ma ładować jednofazowo (faza 1) czy trójfazowo przy sterowaniu EMS. Ustawiony prąd ładowania jest podczas przełączania wstrzymywany na maksymalnie 5 sekund.",
       "fields": {
         "device_id": {
           "name": "Wallbox",

@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Configurar las fases de carga",
-      "description": "Elige si el wallbox carga en una fase (fase 1) o en tres fases bajo el control EMS.",
+      "description": "Elige si el wallbox carga en una fase (fase 1) o en tres fases bajo el control EMS. Una corriente de carga ajustada se pausa hasta 5 segundos durante la conmutación.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
