@@ -106,17 +106,18 @@ async def _async_validate_input(
     return identity.serial, identity.device_type or DEVICE_NAME
 
 
-async def _async_validate_or_error(
-    hass: HomeAssistant, user_input: dict[str, Any]
-) -> tuple[tuple[str, str] | None, str | None]:
-    """Validate the connection and return either the identity or a form error."""
+async def _async_validate_for_form(
+    hass: HomeAssistant, user_input: dict[str, Any], errors: dict[str, str]
+) -> tuple[str, str] | None:
+    """Return the device identity, or None after adding the matching form error."""
     try:
-        return await _async_validate_input(hass, user_input), None
+        return await _async_validate_input(hass, user_input)
     except InvalidWallbox:
-        return None, ERROR_UNSUPPORTED_DEVICE
+        errors["base"] = ERROR_UNSUPPORTED_DEVICE
     except (HomeAssistantError, ModbusError) as err:
         _LOGGER.warning("Unable to connect to the Kathrein Wallbox: %s", err)
-        return None, ERROR_CANNOT_CONNECT
+        errors["base"] = ERROR_CANNOT_CONNECT
+    return None
 
 
 async def _async_reports_serial(
@@ -158,22 +159,23 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return KathreinWallboxOptionsFlowHandler()
 
     async def _async_create_validated_entry(
-        self, user_input: dict[str, Any], *, raise_on_progress: bool = True
-    ) -> tuple[ConfigFlowResult | None, dict[str, str]]:
-        """Create the entry if the device validates, otherwise return form errors."""
+        self,
+        user_input: dict[str, Any],
+        errors: dict[str, str],
+        *,
+        raise_on_progress: bool = True,
+    ) -> ConfigFlowResult | None:
+        """Create the entry if the device validates, otherwise add form errors."""
         user_input = {**SETUP_DEFAULTS, **user_input}
-        identity, error = await _async_validate_or_error(self.hass, user_input)
+        identity = await _async_validate_for_form(self.hass, user_input, errors)
         if identity is None:
-            return None, {"base": error} if error is not None else {}
+            return None
         serial, device_type = identity
         await self.async_set_unique_id(serial, raise_on_progress=raise_on_progress)
         self._abort_if_unique_id_configured()
         options = {key: user_input[key] for key in DEFAULT_OPTIONS}
         data = {key: value for key, value in user_input.items() if key not in options}
-        return (
-            self.async_create_entry(title=device_type, data=data, options=options),
-            {},
-        )
+        return self.async_create_entry(title=device_type, data=data, options=options)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -182,8 +184,8 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             # Manual setup, e.g. through a proxy, takes over an open discovery.
-            result, errors = await self._async_create_validated_entry(
-                user_input, raise_on_progress=False
+            result = await self._async_create_validated_entry(
+                user_input, errors, raise_on_progress=False
             )
             if result is not None:
                 return result
@@ -223,8 +225,8 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Confirm a discovered Wallbox after reading it like a manual setup."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            result, errors = await self._async_create_validated_entry(
-                {CONF_HOST: self._discovered_host, **user_input}
+            result = await self._async_create_validated_entry(
+                {CONF_HOST: self._discovered_host, **user_input}, errors
             )
             if result is not None:
                 return result
@@ -247,18 +249,14 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             user_input = {**entry.data, **user_input}
-            identity, error = await _async_validate_or_error(self.hass, user_input)
+            identity = await _async_validate_for_form(self.hass, user_input, errors)
             if identity is not None:
-                serial, device_type = identity
+                serial, _ = identity
                 await self.async_set_unique_id(serial)
                 self._abort_if_unique_id_mismatch()
                 return self.async_update_reload_and_abort(
-                    entry,
-                    data_updates=user_input,
-                    title=device_type,
+                    entry, data_updates=user_input
                 )
-            if error is not None:
-                errors["base"] = error
 
         return self.async_show_form(
             step_id="reconfigure",
