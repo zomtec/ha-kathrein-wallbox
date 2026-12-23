@@ -32,6 +32,7 @@ VOLTAGE_L1_ADDRESS = 0x0030
 TOTAL_ENERGY_ADDRESS = 0x005C
 FREQUENCY_ADDRESS = 0x005E
 CHARGING_STATE_ADDRESS = 0x0060
+CHARGING_ENERGY_ADDRESS = 0x0069
 SESSION_ID = "36598160-9E55-4B09-1702-7ED324945443"
 
 METER_SENSOR_KEYS = {
@@ -421,7 +422,7 @@ async def test_meter_sensors_reject_implausible_values(
     ("voltage", "frequency", "energy", "expected"),
     [
         (230.0, 0.0, 0.0, "0.0"),
-        (0.0, 50.0, 1000.0, "1000.0"),
+        (0.0, 50.0, 1000.0, "1.0"),
         (0.0, 0.0, 0.0, STATE_UNKNOWN),
         (0.0, 0.0, 1000.0, STATE_UNKNOWN),
     ],
@@ -489,7 +490,55 @@ async def test_meter_dropout_is_not_booked_as_consumption(
         None,
         {"sum"},
     )
-    assert statistics[entity_id][-1]["sum"] == 100
+    assert statistics[entity_id][-1]["sum"] == pytest.approx(0.1)
+
+
+@pytest.mark.parametrize(
+    ("registered_unit", "unit", "precision", "total", "session"),
+    [
+        (None, "kWh", 2, "1234.567", "1.5"),
+        ("Wh", "Wh", 0, "1234567.0", "1500"),
+    ],
+    ids=["new_entity", "entity_registered_in_wh"],
+)
+async def test_energy_is_shown_in_kwh_for_new_entities_only(
+    hass,
+    entry,
+    serial,
+    mock_modbus_unit,
+    setup_integration,
+    entity_id_of,
+    registered_unit,
+    unit,
+    precision,
+    total,
+    session,
+) -> None:
+    """Show new energy sensors in kWh and leave registered ones in Wh."""
+    registry = er.async_get(hass)
+    if registered_unit:
+        for key in ("total_energy", "charging_energy"):
+            registry.async_get_or_create(
+                "sensor",
+                DOMAIN,
+                f"{serial}_{key}",
+                config_entry=entry,
+                original_device_class=SensorDeviceClass.ENERGY,
+                unit_of_measurement=registered_unit,
+            )
+    mock_modbus_unit.holding[VOLTAGE_L1_ADDRESS] = encode_float32(230.0)
+    mock_modbus_unit.holding[TOTAL_ENERGY_ADDRESS] = encode_float32(1_234_567.0)
+    mock_modbus_unit.holding[CHARGING_ENERGY_ADDRESS] = encode_uint32(1500)
+
+    await setup_integration()
+
+    for key, value in (("total_energy", total), ("charging_energy", session)):
+        entity_id = entity_id_of("sensor", key)
+        state = hass.states.get(entity_id)
+        assert state.state == value
+        assert state.attributes["unit_of_measurement"] == unit
+        options = registry.async_get(entity_id).options["sensor"]
+        assert options["suggested_display_precision"] == precision
 
 
 @pytest.mark.parametrize(
@@ -521,8 +570,8 @@ async def test_energy_sensors_become_unavailable_when_the_wallbox_is_unreachable
     mock_modbus_unit.holding[0x0069] = encode_uint32(1500)
     await setup_integration()
 
-    assert state_of("sensor", "total_energy") == "1000.0"
-    assert state_of("sensor", "charging_energy") == "1500"
+    assert state_of("sensor", "total_energy") == "1.0"
+    assert state_of("sensor", "charging_energy") == "1.5"
 
     mock_modbus_unit.fail_read(CHARGING_STATE_ADDRESS, IllegalDataAddressError())
     await poll()
@@ -533,8 +582,8 @@ async def test_energy_sensors_become_unavailable_when_the_wallbox_is_unreachable
     mock_modbus_unit.fail_read(CHARGING_STATE_ADDRESS, None)
     await poll()
 
-    assert state_of("sensor", "total_energy") == "1000.0"
-    assert state_of("sensor", "charging_energy") == "1500"
+    assert state_of("sensor", "total_energy") == "1.0"
+    assert state_of("sensor", "charging_energy") == "1.5"
 
 
 @pytest.mark.parametrize(
