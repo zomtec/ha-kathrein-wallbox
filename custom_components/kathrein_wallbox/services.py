@@ -39,8 +39,7 @@ EMS_CURRENT_AMPERES = probatio.Coerce(float)
 
 def _timeout_period_option(value: Any) -> Any:
     """Return a whole number of seconds as its selector option."""
-    # An exact type check: bool is an int, and False would otherwise mean 0.
-    return str(value) if type(value) is int else value
+    return str(value) if isinstance(value, int) else value
 
 
 @dataclass(frozen=True, kw_only=True)
