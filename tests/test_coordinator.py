@@ -595,6 +595,25 @@ async def test_keep_alive_waiting_during_unload_writes_nothing(
     assert _setpoint_writes(mock_modbus_unit) == []
 
 
+async def test_unload_during_read_back_does_not_restart_keep_alive(
+    hass, monkeypatch, entry, mock_modbus_unit, setup_integration, entity_id_of
+) -> None:
+    """Leave no keep-alive timer behind when unloading overtakes a read-back."""
+    # The test harness fails on any timer that is still scheduled at teardown.
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+    write = hass.async_create_task(
+        _async_set_current(hass, entity_id_of("number", "ems_charging_current"), 0)
+    )
+    await reading.wait()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    release.set()
+    await write
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
 async def test_keep_alive_survives_write_failure(
     hass, mock_modbus_unit, setup_integration, caplog
 ) -> None:

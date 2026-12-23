@@ -274,7 +274,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Run the keep-alive timer at a pace matching the current EMS timeout."""
         timeout_period = self.device.ems_control.timeout_period
         interval = None
-        if self.control_allowed and timeout_period:
+        # A read-back can finish after unload, which must not restart the timer.
+        if self.control_allowed and timeout_period and not self._shutdown_requested:
             interval = max(
                 KEEP_ALIVE_MIN_INTERVAL,
                 timedelta(seconds=timeout_period / KEEP_ALIVE_WRITES_PER_TIMEOUT),
