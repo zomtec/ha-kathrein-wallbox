@@ -1,11 +1,13 @@
 """Tests for coordinator polling and optional register blocks."""
 
+import asyncio
 import logging
 from datetime import timedelta
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from modbus_connection import (
     IllegalDataAddressError,
@@ -17,7 +19,11 @@ from modbus_connection.encode import encode_float32, encode_uint32
 from modbus_connection.mock import MockModbusUnit
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.kathrein_wallbox.const import CONF_METER_DETECTED, DOMAIN
+from custom_components.kathrein_wallbox.const import (
+    CONF_METER_DETECTED,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
 from custom_components.kathrein_wallbox.model import (
     SERIAL_ADDRESS,
     SERIAL_REGISTER_COUNT,
@@ -404,6 +410,145 @@ async def test_keep_alive_needs_control_allowed(
     await setup_integration()
 
     await _async_advance(hass, 31)
+
+    assert _setpoint_writes(mock_modbus_unit) == []
+
+
+async def _async_set_current(hass, entity_id: str, amperes: int) -> None:
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": entity_id, "value": amperes},
+        blocking=True,
+    )
+
+
+def _hold_next_ems_read(monkeypatch, unit) -> tuple[asyncio.Event, asyncio.Event]:
+    """Delay the answer to the next EMS read; return "reading" and "release"."""
+    reading, release = asyncio.Event(), asyncio.Event()
+    read = unit.read_holding_registers
+
+    async def _read(address: int, count: int) -> list[int]:
+        values = await read(address, count)
+        if address == EMS_CONTROL_ADDRESS and not reading.is_set():
+            reading.set()
+            await release.wait()
+        return values
+
+    monkeypatch.setattr(unit, "read_holding_registers", _read)
+    return reading, release
+
+
+@pytest.mark.parametrize("amperes", [0, 8])
+async def test_keep_alive_rewrites_written_setpoint_after_failed_read_back(
+    hass, mock_modbus_unit, setup_integration, entity_id_of, amperes
+) -> None:
+    """Keep the new setpoint, also a pause, when it cannot be read back."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    mock_modbus_unit.fail_read(EMS_CONTROL_ADDRESS, ModbusError("read rejected"))
+
+    await _async_set_current(
+        hass, entity_id_of("number", "ems_charging_current"), amperes
+    )
+    await _async_advance(hass, 31)
+
+    assert _setpoint_writes(mock_modbus_unit) == [[amperes * 1000]] * 2
+
+
+async def test_keep_alive_during_read_back_rewrites_written_setpoint(
+    hass, monkeypatch, mock_modbus_unit, setup_integration, entity_id_of
+) -> None:
+    """Keep the new setpoint when the timer fires before it was read back."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+
+    write = hass.async_create_task(
+        _async_set_current(hass, entity_id_of("number", "ems_charging_current"), 0)
+    )
+    await reading.wait()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    release.set()
+    await write
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _setpoint_writes(mock_modbus_unit) == [[0], [0]]
+
+
+async def test_poll_running_during_write_does_not_restore_old_setpoint(
+    hass, monkeypatch, mock_modbus_unit, setup_integration, entity_id_of
+) -> None:
+    """Ignore the old setpoint of a poll that started before the write."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+    async_fire_time_changed(hass, dt_util.utcnow() + DEFAULT_SCAN_INTERVAL)
+    await reading.wait()
+
+    write = hass.async_create_task(
+        _async_set_current(hass, entity_id_of("number", "ems_charging_current"), 0)
+    )
+    for _ in range(10):
+        await asyncio.sleep(0)
+    # The held answer is already taken, so only the read-back fails.
+    mock_modbus_unit.fail_read(EMS_CONTROL_ADDRESS, ModbusError("read rejected"))
+    release.set()
+    await write
+    await _async_advance(hass, 31)
+
+    assert _setpoint_writes(mock_modbus_unit)[-1] == [0]
+
+
+async def test_keep_alive_ignores_failed_setpoint_write(
+    hass, mock_modbus_unit, setup_integration, entity_id_of
+) -> None:
+    """Keep the old setpoint when the new one never reached the Wallbox."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    mock_modbus_unit.fail_write(
+        EMS_CHARGING_CURRENT_ADDRESS, ModbusError("write rejected")
+    )
+    with pytest.raises(HomeAssistantError):
+        await _async_set_current(
+            hass, entity_id_of("number", "ems_charging_current"), 0
+        )
+    mock_modbus_unit.fail_write(EMS_CHARGING_CURRENT_ADDRESS, None)
+
+    await _async_advance(hass, 31)
+
+    assert _setpoint_writes(mock_modbus_unit) == [[13000]]
+
+
+async def test_keep_alive_follows_setpoint_of_another_system(
+    hass, mock_modbus_unit, setup_integration, entity_id_of, poll
+) -> None:
+    """Rewrite a setpoint written by another system once it has been read."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    await _async_set_current(hass, entity_id_of("number", "ems_charging_current"), 8)
+    mock_modbus_unit.holding[EMS_CHARGING_CURRENT_ADDRESS] = 10000
+    await poll()
+
+    await _async_advance(hass, 31)
+
+    assert _setpoint_writes(mock_modbus_unit)[-1] == [10000]
+
+
+async def test_keep_alive_waiting_during_unload_writes_nothing(
+    hass, monkeypatch, entry, mock_modbus_unit, setup_integration
+) -> None:
+    """Drop a keep-alive that waited for a poll while the entry was unloaded."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+    async_fire_time_changed(hass, dt_util.utcnow() + DEFAULT_SCAN_INTERVAL)
+    await reading.wait()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert _setpoint_writes(mock_modbus_unit) == []
 
