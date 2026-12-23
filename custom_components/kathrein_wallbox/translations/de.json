@@ -321,10 +321,10 @@
         "name": "Geladene Energie"
       },
       "charging_tag": {
-        "name": "Autorisierungs-Tag"
+        "name": "Autorisierungs Tag"
       },
       "charging_session_id": {
-        "name": "Ladevorgangs-ID"
+        "name": "Ladevorgang ID"
       },
       "timeout_period": {
         "name": "EMS Timeout"
