@@ -6,6 +6,7 @@ from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from yarl import URL
@@ -19,6 +20,22 @@ type CoordinatorGetter[T] = Callable[[KathreinCoordinator], T]
 def wallbox_unique_id(serial: str, key: str) -> str:
     """Build the unique ID of a Wallbox entity from the serial number and key."""
     return f"{serial}_{key}"
+
+
+def wallbox_device_info(coordinator: KathreinCoordinator) -> DeviceInfo:
+    """Describe the Wallbox all entities belong to."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, coordinator.serial)},
+        manufacturer=MANUFACTURER,
+        model=coordinator.device.identity.device_type,
+        model_id=coordinator.device.identity.device_number,
+        serial_number=coordinator.serial,
+        name=DEVICE_NAME,
+        # A Modbus proxy does not serve the web interface, only the Wallbox does.
+        configuration_url=str(
+            URL.build(scheme="http", host=coordinator.config_entry.data[CONF_HOST])
+        ),
+    )
 
 
 class KathreinWallboxEntity(CoordinatorEntity[KathreinCoordinator]):
@@ -35,20 +52,8 @@ class KathreinWallboxEntity(CoordinatorEntity[KathreinCoordinator]):
         super().__init__(coordinator)
         # The optional component this entity reads; essential ones fail the poll.
         self._component = component
-        serial = coordinator.serial
-        self._attr_unique_id = wallbox_unique_id(serial, key)
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, serial)},
-            manufacturer=MANUFACTURER,
-            model=coordinator.device.identity.device_type,
-            model_id=coordinator.device.identity.device_number,
-            serial_number=serial,
-            name=DEVICE_NAME,
-            # A Modbus proxy does not serve the web interface, only the Wallbox does.
-            configuration_url=str(
-                URL.build(scheme="http", host=coordinator.config_entry.data[CONF_HOST])
-            ),
-        )
+        self._attr_unique_id = wallbox_unique_id(coordinator.serial, key)
+        self._attr_device_info = wallbox_device_info(coordinator)
 
     @property
     def available(self) -> bool:
@@ -59,17 +64,17 @@ class KathreinWallboxEntity(CoordinatorEntity[KathreinCoordinator]):
 
 
 @callback
-def async_setup_control_entity(
+def async_setup_optional_entity(
     hass: HomeAssistant,
     coordinator: KathreinCoordinator,
     async_add_entities: AddConfigEntryEntitiesCallback,
     platform: Platform,
     key: str,
-    create_entity: CoordinatorGetter[KathreinWallboxEntity],
+    create_entity: CoordinatorGetter[Entity],
     *,
     allowed: bool,
 ) -> None:
-    """Add a control entity while the settings allow it, otherwise remove its entry."""
+    """Add an entity while the settings allow it, otherwise remove its entry."""
     if allowed:
         async_add_entities([create_entity(coordinator)])
         return

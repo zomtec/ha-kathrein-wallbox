@@ -244,6 +244,7 @@
       "unsupported_device": "Das Gerät meldet eine nicht unterstützte Mapping Version oder keine Seriennummer.",
       "invalid_auth": "Die Weboberfläche hat das Passwort abgelehnt.",
       "web_cannot_connect": "Die Weboberfläche antwortet nicht wie erwartet. Prüfe, ob als Host die Wallbox selbst und kein Modbus Proxy eingetragen ist.",
+      "web_login_locked": "Die Weboberfläche nimmt derzeit keine Anmeldung an. Warte eine Weile, bevor du es erneut versuchst.",
       "web_other_wallbox": "Unter dem Host antwortet eine andere Wallbox als die eingerichtete. Prüfe die Adressen."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "Die Wallbox wurde nicht neu gestartet, weil ihre Weboberfläche das gespeicherte Passwort abgelehnt hat."
     },
+    "restart_login_locked": {
+      "message": "Die Wallbox wurde nicht neu gestartet, weil ihre Weboberfläche derzeit keine Anmeldung annimmt. Warte eine Weile, bevor du es erneut versuchst."
+    },
     "restart_other_wallbox": {
       "message": "Die Wallbox wurde nicht neu gestartet, weil unter dem Host eine andere Wallbox antwortet."
+    },
+    "web_login_rejected": {
+      "message": "Die Weboberfläche hat das gespeicherte Passwort abgelehnt."
+    },
+    "firmware_check_failed": {
+      "message": "Die Firmware Versionen konnten nicht aus der Weboberfläche der Wallbox gelesen werden."
     }
   },
   "entity": {

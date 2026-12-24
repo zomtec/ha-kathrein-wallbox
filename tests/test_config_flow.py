@@ -759,6 +759,7 @@ CREDENTIALS = {"password": "p&ss +%ä"}
 NEW_CREDENTIALS = {"password": "new-password"}
 ACCEPTED = '{"login": {"token": "secret-token"}}'
 REJECTED = '{"login": {"status": "parameter", "token": ""}}'
+LOCKED = '{"login": {"status": "locked", "token": ""}}'
 
 
 def _serve_login(aioclient_mock, credentials: dict, text: str = ACCEPTED, **kwargs):
@@ -818,6 +819,7 @@ async def test_user_flow_tests_and_stores_the_credentials(
     ("answer", "expected_error"),
     [
         ({"text": REJECTED}, "invalid_auth"),
+        ({"text": LOCKED}, "web_login_locked"),
         ({"text": "<html></html>"}, "web_cannot_connect"),
         ({"text": "[]"}, "web_cannot_connect"),
         ({"text": '{"login": {"token": null}}'}, "web_cannot_connect"),

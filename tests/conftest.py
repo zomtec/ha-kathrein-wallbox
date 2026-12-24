@@ -1,10 +1,11 @@
 """Shared test fixtures for the Kathrein Wallbox integration."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from unittest.mock import Mock
 
 import pytest
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -19,8 +20,11 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.kathrein_wallbox import model
 from custom_components.kathrein_wallbox.const import (
     CONF_ALLOW_CONTROL,
+    CONF_PROXY_HOST,
+    CONF_PROXY_PORT,
     CONF_UNIT_ID,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -32,6 +36,8 @@ from custom_components.kathrein_wallbox.model import (
 
 HOST = "192.0.2.10"
 SERIAL = "G0R1234567"
+# Entries of v2.0.0-pre also have a username, which is no longer used.
+CREDENTIALS = {"username": "old", CONF_PASSWORD: "web-secret"}
 
 
 class RecordingMockModbusUnit(MockModbusUnit):
@@ -88,6 +94,36 @@ def entry(
         options={CONF_ALLOW_CONTROL: allow_control},
     )
     entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+def host_unit(monkeypatch, serial) -> MockModbusUnit:
+    """Serve the unit that answers directly at the host, not through the proxy."""
+    unit = MockModbusUnit(MockModbusConnection(), 1)
+    unit.holding[SERIAL_ADDRESS] = encode_string(serial, length=SERIAL_REGISTER_COUNT)
+
+    @asynccontextmanager
+    async def temporary_unit(hass, params, unit_id) -> AsyncIterator[MockModbusUnit]:
+        assert (params.host, params.port) == (HOST, 502)
+        yield unit
+
+    monkeypatch.setattr(model, "async_get_temporary_unit", temporary_unit)
+    return unit
+
+
+@pytest.fixture
+def web_entry(hass, entry, host_unit):
+    """Store credentials in an entry that uses a Modbus proxy."""
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            **CREDENTIALS,
+            CONF_PROXY_HOST: "proxy.local",
+            CONF_PROXY_PORT: 1502,
+        },
+    )
     return entry
 
 

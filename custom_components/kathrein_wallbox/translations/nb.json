@@ -244,6 +244,7 @@
       "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer.",
       "invalid_auth": "Webgrensesnittet avviste passordet.",
       "web_cannot_connect": "Webgrensesnittet svarer ikke som forventet. Kontroller at verten er selve ladeboksen og ikke en Modbus-proxy.",
+      "web_login_locked": "Webgrensesnittet godtar for øyeblikket ingen pålogging. Vent en stund før du prøver igjen.",
       "web_other_wallbox": "En annen ladeboks enn den konfigurerte svarer på vertsadressen. Kontroller adressene."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet avviste det lagrede passordet."
     },
+    "restart_login_locked": {
+      "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet for øyeblikket ikke godtar noen pålogging. Vent en stund før du prøver igjen."
+    },
     "restart_other_wallbox": {
       "message": "Ladeboksen ble ikke startet på nytt fordi en annen ladeboks svarer på vertsadressen."
+    },
+    "web_login_rejected": {
+      "message": "Webgrensesnittet avviste det lagrede passordet."
+    },
+    "firmware_check_failed": {
+      "message": "Kunne ikke lese fastvareversjonene fra ladeboksens webgrensesnitt."
     }
   },
   "entity": {

@@ -244,6 +244,7 @@
       "unsupported_device": "Urządzenie zgłasza nieobsługiwaną wersję mapowania lub nie zgłasza numeru seryjnego.",
       "invalid_auth": "Interfejs WWW odrzucił hasło.",
       "web_cannot_connect": "Interfejs WWW nie odpowiada zgodnie z oczekiwaniami. Sprawdź, czy jako host podano sam wallbox, a nie proxy Modbus.",
+      "web_login_locked": "Interfejs WWW nie przyjmuje obecnie żadnego logowania. Odczekaj chwilę, zanim spróbujesz ponownie.",
       "web_other_wallbox": "Pod adresem hosta odpowiada inny wallbox niż skonfigurowany. Sprawdź adresy."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "Wallbox nie został uruchomiony ponownie, ponieważ jego interfejs WWW odrzucił zapisane hasło."
     },
+    "restart_login_locked": {
+      "message": "Wallbox nie został uruchomiony ponownie, ponieważ jego interfejs WWW nie przyjmuje obecnie żadnego logowania. Odczekaj chwilę, zanim spróbujesz ponownie."
+    },
     "restart_other_wallbox": {
       "message": "Wallbox nie został uruchomiony ponownie, ponieważ pod adresem hosta odpowiada inny wallbox."
+    },
+    "web_login_rejected": {
+      "message": "Interfejs WWW odrzucił zapisane hasło."
+    },
+    "firmware_check_failed": {
+      "message": "Nie udało się odczytać wersji oprogramowania układowego z interfejsu WWW wallboxa."
     }
   },
   "entity": {

@@ -244,6 +244,7 @@
       "unsupported_device": "Enheden rapporterer en ikke-understøttet mappingversion eller intet serienummer.",
       "invalid_auth": "Webgrænsefladen afviste adgangskoden.",
       "web_cannot_connect": "Webgrænsefladen svarer ikke som forventet. Kontrollér, at værten er selve ladeboksen og ikke en Modbus-proxy.",
+      "web_login_locked": "Webgrænsefladen accepterer i øjeblikket ingen login. Vent lidt, før du prøver igen.",
       "web_other_wallbox": "En anden ladeboks end den konfigurerede svarer på værtsadressen. Kontrollér adresserne."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "Ladeboksen blev ikke genstartet, fordi dens webgrænseflade afviste den gemte adgangskode."
     },
+    "restart_login_locked": {
+      "message": "Ladeboksen blev ikke genstartet, fordi dens webgrænseflade i øjeblikket ikke accepterer nogen login. Vent lidt, før du prøver igen."
+    },
     "restart_other_wallbox": {
       "message": "Ladeboksen blev ikke genstartet, fordi en anden ladeboks svarer på værtsadressen."
+    },
+    "web_login_rejected": {
+      "message": "Webgrænsefladen afviste den gemte adgangskode."
+    },
+    "firmware_check_failed": {
+      "message": "Firmwareversionerne kunne ikke læses fra ladeboksens webgrænseflade."
     }
   },
   "entity": {
