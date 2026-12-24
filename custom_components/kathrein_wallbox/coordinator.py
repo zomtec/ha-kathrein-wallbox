@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import update_coordinator
@@ -48,6 +49,13 @@ from .model import (
     WallboxDevice,
     finite,
 )
+from .web import (
+    WebError,
+    WebLoginRejected,
+    WebOtherWallbox,
+    async_restart,
+    async_sign_in,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,6 +85,12 @@ UNREACHABLE_ERRORS = (
     GatewayPathUnavailableError,
     GatewayTargetError,
 )
+
+# Translation keys of restart errors with a known cause.
+RESTART_ERROR_KEYS: dict[type[WebError], str] = {
+    WebLoginRejected: "restart_login_rejected",
+    WebOtherWallbox: "restart_other_wallbox",
+}
 
 ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
@@ -421,6 +435,22 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Wait until no phase switch is running."""
         async with self._phase_switch_lock:
             pass
+
+    async def async_restart_wallbox(self) -> None:
+        """Restart the Wallbox through its web interface."""
+        data = self.config_entry.data
+        # A restart during a phase switch would leave charging paused.
+        async with self._phase_switch_lock:
+            try:
+                token = await async_sign_in(self.hass, data, self.serial)
+                await async_restart(self.hass, data[CONF_HOST], token)
+            except WebError as err:
+                if isinstance(err, WebLoginRejected):
+                    self.config_entry.async_start_reauth(self.hass)
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key=RESTART_ERROR_KEYS.get(type(err), "restart_failed"),
+                ) from err
 
     def validate_control_allowed(self) -> None:
         """Reject writes unless the user allowed control by Home Assistant."""

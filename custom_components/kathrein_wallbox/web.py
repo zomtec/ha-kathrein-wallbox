@@ -1,27 +1,49 @@
 """Access to the web interface of the Wallbox."""
 
 import json
+import logging
+from collections.abc import Mapping
 from http import HTTPStatus
+from typing import Any
 
 from aiohttp import (
+    ClientConnectorError,
     ClientError,
     ClientHandlerType,
     ClientOSError,
+    ClientPayloadError,
     ClientRequest,
     ClientResponse,
     ClientTimeout,
     ServerDisconnectedError,
 )
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from modbus_connection import ModbusError
 from yarl import URL
 
+from .const import without_proxy
+from .model import async_read_identity
+
+_LOGGER = logging.getLogger(__name__)
+
 LOGIN_PATH = "/wallbox/login.php"
+RESTART_PATH = "/wallbox/test.php"
 REQUEST_TIMEOUT = ClientTimeout(total=10)
 
 
 class WebError(Exception):
     """Raised without details when the web interface gives no usable answer."""
+
+
+class WebAnswerLost(WebError):
+    """Raised when a request may have arrived but its answer did not."""
+
+
+class WebOtherWallbox(WebError):
+    """Raised when a different Wallbox answers at the host."""
 
 
 class WebLoginRejected(WebError):
@@ -34,9 +56,11 @@ async def _async_send_once(
     """Hide a lost connection from aiohttp, which would send the request again."""
     try:
         return await handler(request)
+    except ClientConnectorError:
+        error: type[WebError] = WebError
     except ClientOSError, ServerDisconnectedError:
-        pass
-    raise WebError
+        error = WebAnswerLost
+    raise error
 
 
 async def _async_get(
@@ -45,6 +69,7 @@ async def _async_get(
     """Return the text of a page of the web interface."""
     # The Wallbox has a self-signed certificate.
     session = async_get_clientsession(hass, verify_ssl=False)
+    error: type[WebError] = WebError
     try:
         url = URL.build(scheme="https", host=host, path=path, query=query)
         async with session.get(
@@ -55,10 +80,12 @@ async def _async_get(
         ) as response:
             if response.status == HTTPStatus.OK:
                 return await response.text()
-    except ClientError, TimeoutError, ValueError:
+    except ClientPayloadError, TimeoutError:
+        error = WebAnswerLost
+    except ClientError, ValueError:
         pass
     # Raised outside the handler, as the original error can contain URL and password.
-    raise WebError
+    raise error
 
 
 async def async_login(
@@ -82,3 +109,35 @@ async def async_login(
         case {"login": {"token": str(token)}}:
             return token
     raise WebError
+
+
+async def async_sign_in(
+    hass: HomeAssistant, data: Mapping[str, Any], serial: str
+) -> str:
+    """Sign in with the stored connection data if the host is the right Wallbox."""
+    try:
+        identity = await async_read_identity(hass, without_proxy(data))
+    except (HomeAssistantError, ModbusError) as err:
+        # Modbus may hang, or accept no second connection next to a proxy.
+        _LOGGER.debug("Unable to check the serial number at the host: %s", err)
+    else:
+        # Do not send the password to a different device than the one set up.
+        if identity.serial != serial:
+            raise WebOtherWallbox
+    return await async_login(
+        hass, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD]
+    )
+
+
+async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:
+    """Restart the Wallbox."""
+    try:
+        await _async_get(
+            hass,
+            host,
+            RESTART_PATH,
+            {"mode": "", "value": "", "action": "reboot", "user": token},
+        )
+    except WebAnswerLost:
+        # The Wallbox may go down before it answers.
+        _LOGGER.debug("The Wallbox did not answer the restart request")

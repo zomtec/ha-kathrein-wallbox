@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Impossibile leggere la wallbox: {error}"
+    },
+    "restart_failed": {
+      "message": "La wallbox non è stata riavviata perché la sua interfaccia web non risponde come previsto."
+    },
+    "restart_login_rejected": {
+      "message": "La wallbox non è stata riavviata perché la sua interfaccia web ha rifiutato le credenziali salvate."
+    },
+    "restart_other_wallbox": {
+      "message": "La wallbox non è stata riavviata perché all’indirizzo dell’host risponde una wallbox diversa."
     }
   },
   "entity": {

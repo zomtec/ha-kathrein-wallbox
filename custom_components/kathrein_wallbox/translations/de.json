@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Lesen der Wallbox nicht möglich: {error}"
+    },
+    "restart_failed": {
+      "message": "Die Wallbox wurde nicht neu gestartet, weil ihre Weboberfläche nicht wie erwartet antwortet."
+    },
+    "restart_login_rejected": {
+      "message": "Die Wallbox wurde nicht neu gestartet, weil ihre Weboberfläche die gespeicherten Zugangsdaten abgelehnt hat."
+    },
+    "restart_other_wallbox": {
+      "message": "Die Wallbox wurde nicht neu gestartet, weil unter dem Host eine andere Wallbox antwortet."
     }
   },
   "entity": {

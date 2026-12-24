@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Det gick inte att läsa från laddboxen: {error}"
+    },
+    "restart_failed": {
+      "message": "Laddboxen startades inte om eftersom dess webbgränssnitt inte svarar som förväntat."
+    },
+    "restart_login_rejected": {
+      "message": "Laddboxen startades inte om eftersom dess webbgränssnitt avvisade de sparade inloggningsuppgifterna."
+    },
+    "restart_other_wallbox": {
+      "message": "Laddboxen startades inte om eftersom en annan laddbox svarar på värdadressen."
     }
   },
   "entity": {
