@@ -44,8 +44,9 @@ REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 # The Wallbox may download the whole update before it answers.
 UPDATE_START_MAX_S = 600.0
 UPDATE_START_TIMEOUT = ClientTimeout(total=UPDATE_START_MAX_S, sock_connect=5)
-# Answers of the web interface to a request it did not carry out.
-REFUSED_STATUSES = ("network", "parameter", "token")
+# Answers of the web interface to a request it did not carry out; "storage" means the
+# Wallbox could not write the downloaded file, so the update did not start.
+REFUSED_STATUSES = ("network", "parameter", "storage", "token")
 
 
 class WebError(Exception):
