@@ -2,8 +2,8 @@
 
 import re
 from html import unescape
-from itertools import takewhile
 
+from awesomeversion import AwesomeVersion, AwesomeVersionCompareException
 from homeassistant.components.update import (
     UpdateDeviceClass,
     UpdateEntity,
@@ -53,11 +53,18 @@ async def async_setup_entry(
     )
 
 
+def _is_newer(version: str, installed_version: str) -> bool:
+    """Return whether a version is newer; one that cannot be compared is not."""
+    try:
+        return AwesomeVersion(version) > installed_version
+    except AwesomeVersionCompareException:
+        return False
+
+
 def _to_markdown(line: str) -> str:
     """Return a line as Markdown that shows its text literally, without links."""
-    if line.startswith(BULLET):
-        return BULLET + _to_markdown(line.removeprefix(BULLET))
-    return MARKDOWN_PUNCTUATION.sub(r"\\\1", line)
+    bullet = BULLET if line.startswith(BULLET) else ""
+    return bullet + MARKDOWN_PUNCTUATION.sub(r"\\\1", line.removeprefix(bullet))
 
 
 def format_changes(changes: str, installed_version: str) -> str | None:
@@ -76,8 +83,20 @@ def format_changes(changes: str, installed_version: str) -> str | None:
         if not sections:
             sections.append((None, []))
         sections[-1][1].append(_to_markdown(line))
-    newer = list(takewhile(lambda section: section[0] != installed_version, sections))
-    return "\n\n".join("\n".join(lines) for _, lines in newer or sections[:1]) or None
+    versions = {version for version, _ in sections if version}
+    shown = (
+        {version for version in versions if _is_newer(version, installed_version)}
+        or versions & {installed_version}
+        or versions
+    )
+    return (
+        "\n\n".join(
+            "\n".join(lines)
+            for version, lines in sections
+            if version is None or version in shown
+        )
+        or None
+    )
 
 
 class KathreinFirmwareEntity(
@@ -115,6 +134,10 @@ class KathreinFirmwareEntity(
     def latest_version(self) -> str | None:
         """Return the latest version the Wallbox has found."""
         return self.coordinator.data.latest_version if self.available else None
+
+    def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
+        """Offer no version that Home Assistant cannot compare."""
+        return _is_newer(latest_version, installed_version)
 
     async def async_release_notes(self) -> str | None:
         """Return the changes that come with the latest version."""

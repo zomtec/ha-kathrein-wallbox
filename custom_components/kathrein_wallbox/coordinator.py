@@ -454,8 +454,9 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
     async def async_restart_wallbox(self) -> None:
         """Restart the Wallbox through its web interface."""
         data = self.config_entry.data
-        # A restart during a phase switch would leave charging paused.
-        async with self._phase_switch_lock, self.web_lock:
+        # A restart during a phase switch would leave charging paused. Wait for the
+        # web interface first, so a slow one does not hold up a phase switch.
+        async with self.web_lock, self._phase_switch_lock:
             try:
                 token = await async_sign_in(self.hass, data, self.serial)
                 await async_restart(self.hass, data[CONF_HOST], token)

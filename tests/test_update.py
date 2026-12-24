@@ -9,7 +9,7 @@ import pytest
 from conftest import CREDENTIALS, HOST
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import SOURCE_REAUTH
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import CONF_PASSWORD, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from modbus_connection.encode import encode_string
@@ -45,7 +45,7 @@ def serve(aioclient_mock):
 
     def _serve(
         installed: str = "2.9.3",
-        latest: str = "2.10.0",
+        latest: str | None = "2.10.0",
         login: str = ACCEPTED,
         info: dict | None = None,
         search: dict | None = None,
@@ -98,9 +98,12 @@ def _pages(aioclient_mock) -> list[str]:
         ("2.9.3", "2.10.0", STATE_ON, "2.10.0"),
         ("2.10.0", "2.10.0", STATE_OFF, "2.10.0"),
         ("2.10.0", "", STATE_OFF, "2.10.0"),
+        ("2.10.0", None, STATE_OFF, "2.10.0"),
+        ("2.10.0", "2.10.0 ", STATE_OFF, "2.10.0"),
         ("2.10.0", "2.9.3", STATE_OFF, "2.9.3"),
+        ("2.10.0", "unknown", STATE_OFF, "unknown"),
     ],
-    ids=["newer", "same", "none", "older"],
+    ids=["newer", "same", "none", "null", "space", "older", "not-comparable"],
 )
 async def test_entity_shows_the_versions(
     hass,
@@ -167,10 +170,22 @@ async def test_release_notes_are_served(
         (CHANGES, "2.9.3", NOTES_2_10_0),
         (CHANGES, "2.10.0", NOTES_2_10_0),
         (CHANGES, "2.8.4", f"{NOTES_2_10_0}\n\n{NOTES_2_9_3}"),
+        (CHANGES, "2.9.4", NOTES_2_10_0),
+        (f"Hinweis<br>{CHANGES}", "2.10.0", f"Hinweis\n\n{NOTES_2_10_0}"),
+        ("Version 2.9.3", "2.10.0", r"## Version 2\.9\.3" + "\n"),
         ("Kleine Korrekturen", "2.9.3", "Kleine Korrekturen"),
         ("", "2.9.3", None),
     ],
-    ids=["one-newer", "up-to-date", "two-newer", "no-heading", "empty"],
+    ids=[
+        "one-newer",
+        "up-to-date",
+        "two-newer",
+        "installed-not-listed",
+        "introduction",
+        "only-older",
+        "no-heading",
+        "empty",
+    ],
 )
 def test_format_changes_selects_the_versions(changes, installed, expected) -> None:
     """Keep only the versions the user does not have yet."""
@@ -190,6 +205,11 @@ def test_format_changes_keeps_no_markup() -> None:
         "- \\[link\\]\\(https\\:\\/\\/example\\.com\\)\n"
         "\\# 5 \\< 6 A"
     )
+
+
+def test_format_changes_accepts_many_nested_bullets() -> None:
+    """Keep only the first bullet of a line, however many follow."""
+    assert format_changes("- " * 5000 + "A", "2.9.3") == "- " + r"\- " * 4999 + "A"
 
 
 @pytest.mark.parametrize(
@@ -253,6 +273,25 @@ async def test_rejected_password_is_not_tried_again(
     assert state_of("sensor", "charging_state") != STATE_UNAVAILABLE
 
 
+async def test_new_password_resumes_the_checks(
+    hass, serve, set_up_and_check, state_of, aioclient_mock
+) -> None:
+    """Check again right after the user entered the new password."""
+    serve(login=REJECTED)
+    await set_up_and_check()
+    [flow] = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    serve()
+
+    await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {CONF_PASSWORD: "new-password"}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _pages(aioclient_mock) == ["login.php", *CHECK]
+    assert state_of("update", "firmware") == STATE_ON
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
 async def test_locked_login_waits_for_the_next_day(
     hass, serve, set_up_and_check, pass_time, aioclient_mock
 ) -> None:
@@ -302,6 +341,9 @@ async def test_check_and_restart_do_not_overlap(
         )
         await asyncio.sleep(0.01)
         assert _pages(aioclient_mock) == CHECK
+        # A phase switch does not have to wait for the web interface.
+        async with asyncio.timeout(1):
+            await web_entry.runtime_data.async_wait_for_phase_switch()
 
     await task
     assert _pages(aioclient_mock) == [*CHECK, "login.php", "test.php"]

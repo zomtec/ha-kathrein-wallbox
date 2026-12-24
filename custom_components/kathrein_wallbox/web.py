@@ -182,12 +182,14 @@ async def async_read_firmware(
             "status": "ok",
             "tbl_version": {
                 "linuxVersion": str(installed),
-                "otiVersion": str(latest),
-                "otiInfo": str(changes),
+                "otiVersion": str() | None as latest,
+                "otiInfo": str() | None as changes,
             },
-        } if installed:
+        } if installed.strip():
             # The latest version is empty while the Wallbox knows of none.
-            return FirmwareInfo(installed, latest or installed, changes)
+            installed = installed.strip()
+            latest = (latest or "").strip() or installed
+            return FirmwareInfo(installed, latest, changes or "")
     raise WebError
 
 
