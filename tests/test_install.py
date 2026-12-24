@@ -288,7 +288,7 @@ async def test_other_wallbox_is_not_updated(web, install, host_unit) -> None:
     assert not web.requests
 
 
-@pytest.mark.parametrize("status", ["network", "parameter", "token"])
+@pytest.mark.parametrize("status", ["network", "parameter", "storage", "token"])
 async def test_refused_update_is_reported_at_once(web, install, status) -> None:
     """Do not wait for an update the Wallbox did not start."""
     web.start_answer = {"status": status}

@@ -292,9 +292,7 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 - The release notes are shown as the Wallbox provides them. On a KWB-AC35 they are in German.
 - To stop the daily check, disable the entity.
 
-### Installing an update (experimental)
-
-Installing has only been tested against a simulated web interface so far, because no firmware update has been available for the test device yet. It can be verified once there is a new update. To be on the safe side, use the web interface of the Wallbox instead.
+### Installing an update
 
 - The Wallbox downloads the update from the internet itself and restarts, so its other entities are unavailable for a while. Home Assistant shows the update as in progress, without a percentage, until the Wallbox reports the new version. This can take several minutes. Do not disconnect the Wallbox from power meanwhile.
 - The update is not started while the Wallbox is charging or its charging state is unknown. Stop charging first.
