@@ -42,13 +42,18 @@ CLIENT_PATH = "/wallbox/client.php"
 THIS_WALLBOX = "-1"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 # The Wallbox may download the whole update before it answers.
-UPDATE_START_TIMEOUT = ClientTimeout(total=600, sock_connect=5)
+UPDATE_START_MAX_S = 600.0
+UPDATE_START_TIMEOUT = ClientTimeout(total=UPDATE_START_MAX_S, sock_connect=5)
 # Answers of the web interface to a request it did not carry out.
 REFUSED_STATUSES = ("network", "parameter", "token")
 
 
 class WebError(Exception):
     """Raised without details when the web interface gives no usable answer."""
+
+
+class WebNotSent(WebError):
+    """Raised when no connection was made, so a request cannot have arrived."""
 
 
 class WebAnswerLost(WebError):
@@ -88,7 +93,7 @@ async def _async_send_once(
     try:
         return await handler(request)
     except ClientConnectorError:
-        error: type[WebError] = WebError
+        error: type[WebError] = WebNotSent
     except ClientOSError, ServerDisconnectedError:
         error = WebAnswerLost
     raise error
@@ -116,7 +121,7 @@ async def _async_get(
             if response.status == HTTPStatus.OK:
                 return await response.text(errors="replace")
     except ConnectionTimeoutError:
-        pass  # Nothing was sent, unlike with the other timeouts.
+        error = WebNotSent
     except ClientPayloadError, TimeoutError:
         error = WebAnswerLost
     except ClientError, ValueError:
@@ -243,8 +248,9 @@ async def async_is_in_mesh(hass: HomeAssistant, host: str, token: str) -> bool:
 async def async_start_update(hass: HomeAssistant, host: str, token: str) -> None:
     """Let the Wallbox download and install its latest version.
 
-    Raises only if the Wallbox refused. Without a clear answer the update may be
-    running, so the caller has to compare the versions and must not send it again.
+    Raises only if the Wallbox refused or was not reached. Without a clear answer the
+    update may be running, so the caller has to compare the versions and must not send
+    it again.
     """
     try:
         answer = await _async_get_json(
@@ -254,6 +260,8 @@ async def async_start_update(hass: HomeAssistant, host: str, token: str) -> None
             {"action": "update_online", "client": THIS_WALLBOX, "user": token},
             UPDATE_START_TIMEOUT,
         )
+    except WebNotSent:
+        raise
     except WebError:
         _LOGGER.debug("The Wallbox gave no usable answer to the update request")
         return

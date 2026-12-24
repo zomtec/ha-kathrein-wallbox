@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "L’aggiornamento non è stato avviato perché all’indirizzo dell’host risponde una wallbox diversa."
     },
+    "install_restarting": {
+      "message": "L’aggiornamento non è stato avviato perché la wallbox si sta ancora riavviando. Attendi qualche minuto prima di riprovare."
+    },
     "install_mesh": {
       "message": "L’aggiornamento non è stato avviato perché la wallbox è collegata ad altre in una rete mesh. Aggiornala tramite la sua interfaccia web."
     },

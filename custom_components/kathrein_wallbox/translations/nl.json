@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "De update is niet gestart omdat op het adres van de host een andere wallbox antwoordt."
     },
+    "install_restarting": {
+      "message": "De update is niet gestart omdat de wallbox nog opnieuw opstart. Wacht een paar minuten voordat je het opnieuw probeert."
+    },
     "install_mesh": {
       "message": "De update is niet gestart omdat de wallbox met andere in een mesh-netwerk is verbonden. Werk de wallbox bij via de webinterface."
     },

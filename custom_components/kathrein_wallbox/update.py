@@ -27,7 +27,8 @@ from .entity import (
     wallbox_unique_id,
 )
 
-PARALLEL_UPDATES = 1
+# With a limit, a second install call would wait and then start the update again.
+PARALLEL_UPDATES = 0
 
 FIRMWARE_KEY = "firmware"
 

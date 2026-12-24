@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "Opdateringen blev ikke startet, fordi en anden ladeboks svarer på værtsadressen."
     },
+    "install_restarting": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksen stadig er ved at genstarte. Vent et par minutter, før du prøver igen."
+    },
     "install_mesh": {
       "message": "Opdateringen blev ikke startet, fordi ladeboksen er forbundet med andre i et mesh-netværk. Opdater den via dens webgrænseflade."
     },

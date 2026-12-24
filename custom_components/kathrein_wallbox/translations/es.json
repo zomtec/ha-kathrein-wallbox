@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "La actualización no se ha iniciado porque en el host responde otra wallbox."
     },
+    "install_restarting": {
+      "message": "La actualización no se ha iniciado porque la wallbox todavía se está reiniciando. Espera unos minutos antes de volver a intentarlo."
+    },
     "install_mesh": {
       "message": "La actualización no se ha iniciado porque la wallbox está conectada con otras en una red mesh. Actualízala desde su interfaz web."
     },

@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "Aktualizacja nie została uruchomiona, ponieważ pod adresem hosta odpowiada inny wallbox."
     },
+    "install_restarting": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ wallbox jeszcze uruchamia się ponownie. Odczekaj kilka minut, zanim spróbujesz ponownie."
+    },
     "install_mesh": {
       "message": "Aktualizacja nie została uruchomiona, ponieważ wallbox jest połączony z innymi w sieci mesh. Zaktualizuj go przez jego interfejs WWW."
     },

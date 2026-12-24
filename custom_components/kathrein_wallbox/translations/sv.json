@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "Uppdateringen startades inte eftersom en annan laddbox svarar på värdadressen."
     },
+    "install_restarting": {
+      "message": "Uppdateringen startades inte eftersom laddboxen fortfarande startar om. Vänta några minuter innan du försöker igen."
+    },
     "install_mesh": {
       "message": "Uppdateringen startades inte eftersom laddboxen är ansluten till andra i ett mesh-nätverk. Uppdatera den via dess webbgränssnitt."
     },

@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "La mise à jour n’a pas été lancée, car une autre wallbox répond à l’adresse de l’hôte."
     },
+    "install_restarting": {
+      "message": "La mise à jour n’a pas été lancée, car la wallbox est encore en cours de redémarrage. Patientez quelques minutes avant de réessayer."
+    },
     "install_mesh": {
       "message": "La mise à jour n’a pas été lancée, car la wallbox est reliée à d’autres dans un réseau maillé. Mettez-la à jour depuis son interface web."
     },

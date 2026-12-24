@@ -2,21 +2,25 @@
 
 import asyncio
 import json
+from datetime import timedelta
 from http import HTTPStatus
 
 import pytest
-from conftest import HOST
+from aiohttp import ConnectionTimeoutError
+from conftest import HOST, SERIAL
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 from modbus_connection import ModbusError
 from modbus_connection.encode import encode_string
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
 from custom_components.kathrein_wallbox import coordinator
-from custom_components.kathrein_wallbox.const import DOMAIN
+from custom_components.kathrein_wallbox.const import CONF_UPDATE_REQUEST, DOMAIN
 from custom_components.kathrein_wallbox.model import (
     CHARGING_STATE_ADDRESS,
     EMS_RELAY_MATRIX_OPTIONS,
@@ -41,6 +45,7 @@ class FakeWebInterface:
         self.login_status = "ok"
         self.start_answer: object = {"status": "ok"}
         self.start_status = HTTPStatus.OK
+        self.start_error: Exception | None = None
         # Requests that stay unanswered after the start, while the Wallbox restarts.
         self.restart_requests = 2
         self.updates = True
@@ -77,6 +82,8 @@ class FakeWebInterface:
                 answer = {"status": "ok", "tbl_version": table}
             case "get_clients":
                 answer = self.clients
+            case "update_online" if self.start_error:
+                raise self.start_error
             case "update_online":
                 answer, status = self.start_answer, self.start_status
                 if self.on_start:
@@ -368,6 +375,161 @@ async def test_update_waits_for_a_phase_switch(web, web_entry, install) -> None:
         assert not web.requests
 
     await task
+    assert web.starts == [START]
+
+
+async def _start_without_result(web, install) -> asyncio.Task[None]:
+    started = asyncio.Event()
+
+    async def on_start() -> None:
+        started.set()
+
+    web.updates = False
+    web.on_start = on_start
+    task = asyncio.create_task(install())
+    await started.wait()
+    return task
+
+
+async def _pass_check_interval(hass) -> None:
+    delay = coordinator.INTERRUPTED_INSTALL_CHECK_INTERVAL + timedelta(seconds=2)
+    async_fire_time_changed(hass, dt_util.utcnow() + delay)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def _press_restart(hass, entity_id_of):
+    return hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": entity_id_of("button", "restart")},
+        blocking=True,
+    )
+
+
+async def test_second_click_does_not_start_a_second_update(
+    web, install, monkeypatch
+) -> None:
+    """Reject it at once instead of repeating the update after an unclear end."""
+    monkeypatch.setattr(coordinator, "INSTALL_MAX_WAIT_S", 0.1)
+    web.updates = False
+
+    results = await asyncio.gather(install(), install(), return_exceptions=True)
+
+    assert all(isinstance(result, HomeAssistantError) for result in results)
+    assert web.starts == [START]
+
+
+async def test_reload_during_the_update_does_not_allow_a_second_one(
+    hass, web, web_entry, install, state_of, entity_id_of
+) -> None:
+    """Remember the request beyond the entry's runtime and check the version soon."""
+    task = await _start_without_result(web, install)
+    web._silent = 0
+
+    assert await hass.config_entries.async_reload(web_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    with pytest.raises(HomeAssistantError) as raised:
+        await task
+    assert raised.value.translation_key == "install_not_confirmed"
+
+    for call in (install(), _press_restart(hass, entity_id_of)):
+        with pytest.raises(HomeAssistantError) as raised:
+            await call
+        assert raised.value.translation_key == "install_running"
+    assert len(web.starts) == 1
+    # Only the check before the reload may have searched.
+    assert "search_update_online_async" not in [
+        query["action"] for query in web.requests
+    ]
+
+    web.installed = web.latest
+    await _pass_check_interval(hass)
+
+    assert state_of("update", "firmware") == STATE_OFF
+    assert CONF_UPDATE_REQUEST not in web_entry.data
+    await _press_restart(hass, entity_id_of)
+    assert web.requests[-1]["action"] == "reboot"
+
+
+async def test_cancelled_call_does_not_allow_a_second_update(
+    hass, web, web_entry, install, state_of
+) -> None:
+    """Keep the lock and look for the version when the caller is gone."""
+    task = await _start_without_result(web, install)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    web._silent = 0
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await install()
+    assert raised.value.translation_key == "install_running"
+
+    web.installed = web.latest
+    await _pass_check_interval(hass)
+    assert state_of("update", "firmware") == STATE_OFF
+
+
+async def test_unknown_result_blocks_only_for_a_while(
+    hass, web, web_entry, install, monkeypatch
+) -> None:
+    """Allow another try once the first update cannot be running any more."""
+    web_entry.runtime_data.async_store_update_request("2.10.0")
+    await _assert_not_started(web, install, "install_running")
+
+    monkeypatch.setattr(coordinator, "INSTALL_MAX_RUN_S", 0)
+    await install()
+
+    assert web.starts == [START]
+
+
+async def test_restart_prevents_the_update_for_a_while(
+    hass, web, web_entry, install, entity_id_of
+) -> None:
+    """The web interface still answers for a while before the Wallbox goes down."""
+    await _press_restart(hass, entity_id_of)
+    await _assert_not_started(web, install, "install_restarting")
+
+    web_entry.runtime_data.restarting_until = 0.0
+    web.requests.clear()
+    web._token = 0
+    await install()
+    assert web.starts == [START]
+
+
+async def test_unreachable_wallbox_is_not_reported_as_requested(
+    hass, web, web_entry, install
+) -> None:
+    """Do not wait for an update whose request cannot have arrived."""
+    web.start_error = ConnectionTimeoutError()
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await install()
+
+    assert raised.value.translation_key == "install_failed"
+    assert CONF_UPDATE_REQUEST not in web_entry.data
+
+
+async def test_unreadable_serial_after_the_restart_does_not_end_the_wait(
+    web, install, host_unit
+) -> None:
+    """Modbus may answer before the Wallbox knows its serial number."""
+    empty = encode_string("", length=SERIAL_REGISTER_COUNT)
+
+    def know_the_serial_again() -> None:
+        host_unit.holding[SERIAL_ADDRESS] = encode_string(
+            SERIAL, length=SERIAL_REGISTER_COUNT
+        )
+
+    async def on_start() -> None:
+        web.restart_requests = 0
+        host_unit.holding[SERIAL_ADDRESS] = empty
+        asyncio.get_running_loop().call_later(0.05, know_the_serial_again)
+
+    web.on_start = on_start
+
+    await install()
+
     assert web.starts == [START]
 
 

@@ -334,6 +334,9 @@
     "install_other_wallbox": {
       "message": "Aktualizace nebyla spuštěna, protože na adrese hostitele odpovídá jiná nabíjecí stanice."
     },
+    "install_restarting": {
+      "message": "Aktualizace nebyla spuštěna, protože se nabíjecí stanice ještě restartuje. Než to zkusíte znovu, počkejte několik minut."
+    },
     "install_mesh": {
       "message": "Aktualizace nebyla spuštěna, protože je nabíjecí stanice propojena s dalšími v síti mesh. Aktualizujte ji přes její webové rozhraní."
     },
