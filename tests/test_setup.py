@@ -2,6 +2,7 @@
 
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from unittest.mock import patch
 
 from conftest import HOST, RecordingMockModbusUnit
 from homeassistant.config_entries import SOURCE_DHCP, ConfigEntryState
@@ -9,12 +10,18 @@ from homeassistant.const import CONF_HOST, CONF_SCAN_INTERVAL, STATE_UNAVAILABLE
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.util import dt as dt_util
+from modbus_connection import ModbusTcpParams
 from modbus_connection.encode import encode_string
 from modbus_connection.mock import MockModbusConnection
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.kathrein_wallbox import CONFIG_SCHEMA, config_flow
-from custom_components.kathrein_wallbox.const import DOMAIN, EXPECTED_MAPPING_VERSION
+from custom_components.kathrein_wallbox.const import (
+    CONF_PROXY_HOST,
+    CONF_PROXY_PORT,
+    DOMAIN,
+    EXPECTED_MAPPING_VERSION,
+)
 from custom_components.kathrein_wallbox.model import (
     MAPPING_VERSION_ADDRESS,
     SERIAL_ADDRESS,
@@ -125,3 +132,29 @@ async def test_swapped_address_is_refused_until_discovery_finds_the_wallbox(
     assert entry.state is ConfigEntryState.LOADED
     assert er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
     assert other_unit.writes == []
+
+
+async def test_setup_connects_to_the_wallbox_or_its_proxy(
+    hass, entry, mock_modbus_unit, setup_integration
+) -> None:
+    """Use the host for Modbus unless a proxy is configured."""
+    with patch(
+        "custom_components.kathrein_wallbox.async_get_unit",
+        return_value=mock_modbus_unit,
+    ) as get_unit:
+        await setup_integration()
+        assert get_unit.call_args.args[2] == ModbusTcpParams(host=HOST, port=502)
+
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_PROXY_HOST: "proxy.local",
+                CONF_PROXY_PORT: 1502,
+            },
+        )
+        await hass.config_entries.async_reload(entry.entry_id)
+
+    assert get_unit.call_args.args[2] == ModbusTcpParams(host="proxy.local", port=1502)
+    [device] = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert device.configuration_url == f"http://{HOST}"

@@ -74,6 +74,17 @@ def test_config_flow_fields_have_descriptions(step: str) -> None:
         assert form["data_description"][field]
 
 
+@pytest.mark.parametrize("step", ["user", "dhcp_confirm", "reconfigure"])
+def test_proxy_fields_have_descriptions(step: str) -> None:
+    """Explain the proxy fields in every form that offers them."""
+    advanced = STRINGS["config"]["step"][step]["sections"]["advanced"]
+
+    assert advanced["name"]
+    for field in ("proxy_host", "proxy_port"):
+        assert field in advanced["data"]
+        assert advanced["data_description"][field]
+
+
 @pytest.mark.parametrize(("section", "step"), [("config", "user"), ("options", "init")])
 def test_polling_interval_has_description(section: str, step: str) -> None:
     """Explain the polling interval in the setup and options forms."""

@@ -1,9 +1,12 @@
 """Constants for the Kathrein Wallbox integration."""
 
+from collections.abc import Mapping
 from datetime import timedelta
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_SCAN_INTERVAL, Platform
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL, Platform
+from modbus_connection import ModbusTcpParams
 
 DOMAIN = "kathrein_wallbox"
 MANUFACTURER = "KATHREIN Digital Systems GmbH"
@@ -35,6 +38,18 @@ PLATFORMS = (
 )
 
 CONF_UNIT_ID = "unit_id"
+# Optional Modbus proxy; the host always stays the address of the Wallbox.
+CONF_PROXY_HOST = "proxy_host"
+CONF_PROXY_PORT = "proxy_port"
+
+
+def get_modbus_params(data: Mapping[str, Any]) -> ModbusTcpParams:
+    """Return the Modbus address: the proxy if there is one, else the Wallbox."""
+    if CONF_PROXY_HOST in data:
+        return ModbusTcpParams(
+            host=data[CONF_PROXY_HOST], port=int(data[CONF_PROXY_PORT])
+        )
+    return ModbusTcpParams(host=data[CONF_HOST], port=int(data[CONF_PORT]))
 
 
 def get_scan_interval(entry: ConfigEntry) -> timedelta:

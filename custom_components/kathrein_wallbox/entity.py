@@ -44,7 +44,7 @@ class KathreinWallboxEntity(CoordinatorEntity[KathreinCoordinator]):
             model_id=coordinator.device.identity.device_number,
             serial_number=serial,
             name=DEVICE_NAME,
-            # The Wallbox web interface is served on the Modbus host.
+            # A Modbus proxy does not serve the web interface, only the Wallbox does.
             configuration_url=str(
                 URL.build(scheme="http", host=coordinator.config_entry.data[CONF_HOST])
             ),

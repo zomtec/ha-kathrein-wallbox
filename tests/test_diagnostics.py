@@ -15,6 +15,7 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
+from custom_components.kathrein_wallbox.const import CONF_PROXY_HOST
 from custom_components.kathrein_wallbox.diagnostics import _redact_text
 
 
@@ -160,3 +161,16 @@ def test_redact_host_and_addresses(entry, hass, host, text) -> None:
     assert "**REDACTED**" in redacted
     for private in ("garage", "10.0.0.7", "fe80", "db8"):
         assert private not in redacted.lower()
+
+
+def test_redact_proxy_host_that_contains_the_wallbox_host(entry, hass) -> None:
+    """Redact both host names completely, even if one is part of the other."""
+    hass.config_entries.async_update_entry(
+        entry,
+        data={**entry.data, CONF_HOST: "garage", CONF_PROXY_HOST: "garage-evcc"},
+    )
+
+    assert (
+        _redact_text(entry, "garage-evcc:1502 garage:502")
+        == "**REDACTED**:1502 **REDACTED**:502"
+    )

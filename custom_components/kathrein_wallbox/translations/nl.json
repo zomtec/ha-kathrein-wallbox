@@ -117,11 +117,24 @@
           "allow_control": "Regeling door Home Assistant toestaan"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk.",
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502.",
+          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Vul een Modbus-proxy in onder \"Geavanceerd\".",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
           "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Geavanceerd",
+            "data": {
+              "proxy_host": "Host van de Modbus-proxy",
+              "proxy_port": "Poort van de Modbus-proxy"
+            },
+            "data_description": {
+              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          }
         }
       },
       "dhcp_confirm": {
@@ -134,10 +147,23 @@
           "allow_control": "Regeling door Home Assistant toestaan"
         },
         "data_description": {
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502.",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
           "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Geavanceerd",
+            "data": {
+              "proxy_host": "Host van de Modbus-proxy",
+              "proxy_port": "Poort van de Modbus-proxy"
+            },
+            "data_description": {
+              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          }
         }
       },
       "reconfigure": {
@@ -148,14 +174,28 @@
           "unit_id": "Modbus-unit-ID"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk.",
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502.",
+          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Vul een Modbus-proxy in onder \"Geavanceerd\".",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Geavanceerd",
+            "data": {
+              "proxy_host": "Host van de Modbus-proxy",
+              "proxy_port": "Poort van de Modbus-proxy"
+            },
+            "data_description": {
+              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          }
         }
       }
     },
     "error": {
       "cannot_connect": "Kan geen verbinding maken. Controleer het adres en of de Modbus-server in de webinterface van de wallbox onder \"Settings > Modbus TCP control\" is ingeschakeld.",
+      "incomplete_proxy": "Vul zowel de host als de poort van de Modbus-proxy in, of laat beide leeg.",
       "unsupported_device": "Het apparaat meldt een niet-ondersteunde mappingversie of geen serienummer."
     },
     "abort": {

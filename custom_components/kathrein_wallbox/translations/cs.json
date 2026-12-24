@@ -117,11 +117,24 @@
           "allow_control": "Povolit řízení z Home Assistantu"
         },
         "data_description": {
-          "host": "IP adresa nebo název hostitele nabíjecí stanice ve vaší místní síti.",
-          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502.",
+          "host": "IP adresa nebo název hostitele nabíjecí stanice ve vaší místní síti. Proxy Modbus zadejte místo toho v části \"Pokročilé\".",
+          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502. S proxy Modbus se nepoužívá.",
           "unit_id": "ID jednotky Modbus nabíjecí stanice. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0.",
           "scan_interval": "Jak často Home Assistant čte data z nabíjecí stanice, v sekundách: 5 až 300 s. Výchozí hodnota je 15 s.",
           "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc. Nastavení lze později změnit v možnostech integrace."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Pokročilé",
+            "data": {
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus"
+            },
+            "data_description": {
+              "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+            }
+          }
         }
       },
       "dhcp_confirm": {
@@ -134,10 +147,23 @@
           "allow_control": "Povolit řízení z Home Assistantu"
         },
         "data_description": {
-          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502.",
+          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502. S proxy Modbus se nepoužívá.",
           "unit_id": "ID jednotky Modbus nabíjecí stanice. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0.",
           "scan_interval": "Jak často Home Assistant čte data z nabíjecí stanice, v sekundách: 5 až 300 s. Výchozí hodnota je 15 s.",
           "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc. Nastavení lze později změnit v možnostech integrace."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Pokročilé",
+            "data": {
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus"
+            },
+            "data_description": {
+              "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+            }
+          }
         }
       },
       "reconfigure": {
@@ -148,14 +174,28 @@
           "unit_id": "ID jednotky Modbus"
         },
         "data_description": {
-          "host": "IP adresa nebo název hostitele nabíjecí stanice ve vaší místní síti.",
-          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502.",
+          "host": "IP adresa nebo název hostitele nabíjecí stanice ve vaší místní síti. Proxy Modbus zadejte místo toho v části \"Pokročilé\".",
+          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502. S proxy Modbus se nepoužívá.",
           "unit_id": "ID jednotky Modbus nabíjecí stanice. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Pokročilé",
+            "data": {
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus"
+            },
+            "data_description": {
+              "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+            }
+          }
         }
       }
     },
     "error": {
       "cannot_connect": "Připojení se nezdařilo. Zkontrolujte adresu a zda je server Modbus povolen ve webovém rozhraní wallboxu v nabídce \"Settings > Modbus TCP control\".",
+      "incomplete_proxy": "Zadejte hostitele i port proxy Modbus, nebo ponechte obě pole prázdná.",
       "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo."
     },
     "abort": {

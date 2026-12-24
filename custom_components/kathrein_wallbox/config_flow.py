@@ -10,13 +10,16 @@ from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
-from modbus_connection import ModbusError, ModbusTcpParams
+from modbus_connection import ModbusError
 
 from .const import (
     CONF_ALLOW_CONTROL,
+    CONF_PROXY_HOST,
+    CONF_PROXY_PORT,
     CONF_UNIT_ID,
     DEFAULT_ALLOW_CONTROL,
     DEFAULT_PORT,
@@ -32,13 +35,17 @@ from .const import (
     MIN_SCAN_INTERVAL_SECONDS,
     MIN_UNIT_ID,
     get_allow_control,
+    get_modbus_params,
     get_scan_interval,
 )
 from .model import WallboxIdentity
 
 _LOGGER = logging.getLogger(__name__)
 
+CONF_ADVANCED = "advanced"
+PROXY_KEYS = (CONF_PROXY_HOST, CONF_PROXY_PORT)
 ERROR_CANNOT_CONNECT = "cannot_connect"
+ERROR_INCOMPLETE_PROXY = "incomplete_proxy"
 ERROR_UNSUPPORTED_DEVICE = "unsupported_device"
 # The Wallbox registers in DHCP as "KWB" followed by its serial number.
 DHCP_HOSTNAME_PREFIX = "kwb"
@@ -69,6 +76,22 @@ MODBUS_SCHEMA = probatio.Schema(
 CONNECTION_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str}).extend(
     MODBUS_SCHEMA.schema
 )
+# Unlike the other fields, a cleared proxy field removes the stored value.
+ADVANCED_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_ADVANCED): section(
+            probatio.Schema(
+                {
+                    probatio.Optional(CONF_PROXY_HOST): str,
+                    probatio.Optional(CONF_PROXY_PORT): _number_selector(
+                        MIN_PORT, MAX_PORT
+                    ),
+                }
+            ),
+            {"collapsed": True},
+        )
+    }
+)
 OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Optional(CONF_SCAN_INTERVAL): _number_selector(
@@ -92,11 +115,25 @@ class InvalidWallbox(Exception):
     """Raised when the device does not report a supported mapping."""
 
 
+def _without_proxy(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the connection data that reaches the Wallbox directly."""
+    return {key: value for key, value in data.items() if key not in PROXY_KEYS}
+
+
+def _flatten_advanced(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Move the filled advanced fields to the top level."""
+    advanced = user_input[CONF_ADVANCED]
+    return {
+        **{key: value for key, value in user_input.items() if key != CONF_ADVANCED},
+        **{key: value for key, value in advanced.items() if value},
+    }
+
+
 async def _async_validate_input(
     hass: HomeAssistant, user_input: dict[str, Any]
 ) -> tuple[str, str]:
     """Check the mapping version and retrieve the device identity."""
-    params = ModbusTcpParams(host=user_input[CONF_HOST], port=user_input[CONF_PORT])
+    params = get_modbus_params(user_input)
     async with async_get_temporary_unit(hass, params, user_input[CONF_UNIT_ID]) as unit:
         identity = WallboxIdentity(unit)
         await identity.async_update()
@@ -110,6 +147,9 @@ async def _async_validate_for_form(
     hass: HomeAssistant, user_input: dict[str, Any], errors: dict[str, str]
 ) -> tuple[str, str] | None:
     """Return the device identity, or None after adding the matching form error."""
+    if (CONF_PROXY_HOST in user_input) != (CONF_PROXY_PORT in user_input):
+        errors["base"] = ERROR_INCOMPLETE_PROXY
+        return None
     try:
         return await _async_validate_input(hass, user_input)
     except InvalidWallbox:
@@ -136,12 +176,12 @@ async def _async_wallbox_moved(
     hass: HomeAssistant, entry: ConfigEntry, serial: str, ip: str
 ) -> bool:
     """Return whether the Wallbox no longer answers at its stored host but at the IP."""
-    # The stored host may be a Modbus proxy, so only replace an address that failed.
-    if entry.data[CONF_HOST] == ip or await _async_reports_serial(
-        hass, entry.data, serial
-    ):
+    # Entries without a proxy field may still have a Modbus proxy as host, so only
+    # replace an address that failed.
+    direct = _without_proxy(entry.data)
+    if direct[CONF_HOST] == ip or await _async_reports_serial(hass, direct, serial):
         return False
-    return await _async_reports_serial(hass, {**entry.data, CONF_HOST: ip}, serial)
+    return await _async_reports_serial(hass, {**direct, CONF_HOST: ip}, serial)
 
 
 class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -166,7 +206,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         raise_on_progress: bool = True,
     ) -> ConfigFlowResult | None:
         """Create the entry if the device validates, otherwise add form errors."""
-        user_input = {**SETUP_DEFAULTS, **user_input}
+        user_input = {**SETUP_DEFAULTS, **_flatten_advanced(user_input)}
         identity = await _async_validate_for_form(self.hass, user_input, errors)
         if identity is None:
             return None
@@ -193,7 +233,10 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema), SETUP_DEFAULTS
+                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(
+                    ADVANCED_SCHEMA.schema
+                ),
+                SETUP_DEFAULTS,
             ),
             errors=errors,
         )
@@ -234,7 +277,10 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="dhcp_confirm",
             data_schema=self.add_suggested_values_to_schema(
-                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema), SETUP_DEFAULTS
+                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(
+                    ADVANCED_SCHEMA.schema
+                ),
+                SETUP_DEFAULTS,
             ),
             description_placeholders={CONF_HOST: self._discovered_host},
             errors=errors,
@@ -248,20 +294,19 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            user_input = {**entry.data, **user_input}
-            identity = await _async_validate_for_form(self.hass, user_input, errors)
+            data = {**_without_proxy(entry.data), **_flatten_advanced(user_input)}
+            identity = await _async_validate_for_form(self.hass, data, errors)
             if identity is not None:
                 serial, _ = identity
                 await self.async_set_unique_id(serial)
                 self._abort_if_unique_id_mismatch()
-                return self.async_update_reload_and_abort(
-                    entry, data_updates=user_input
-                )
+                return self.async_update_reload_and_abort(entry, data=data)
 
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA, entry.data
+                CONNECTION_SCHEMA.extend(ADVANCED_SCHEMA.schema),
+                {**entry.data, CONF_ADVANCED: entry.data},
             ),
             errors=errors,
         )
