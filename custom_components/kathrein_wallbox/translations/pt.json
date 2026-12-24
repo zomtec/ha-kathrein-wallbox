@@ -244,6 +244,7 @@
       "unsupported_device": "O dispositivo comunica uma versão do mapa não suportada ou nenhum número de série.",
       "invalid_auth": "A interface web rejeitou a palavra-passe.",
       "web_cannot_connect": "A interface web não responde como esperado. Verifique se o anfitrião é a própria wallbox e não um proxy Modbus.",
+      "web_login_locked": "De momento, a interface web não aceita nenhum início de sessão. Aguarde um pouco antes de tentar novamente.",
       "web_other_wallbox": "No endereço do anfitrião responde uma wallbox diferente da configurada. Verifique os endereços."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "A wallbox não foi reiniciada porque a sua interface web rejeitou a palavra-passe guardada."
     },
+    "restart_login_locked": {
+      "message": "A wallbox não foi reiniciada porque, de momento, a sua interface web não aceita nenhum início de sessão. Aguarde um pouco antes de tentar novamente."
+    },
     "restart_other_wallbox": {
       "message": "A wallbox não foi reiniciada porque no endereço do anfitrião responde outra wallbox."
+    },
+    "web_login_rejected": {
+      "message": "A interface web rejeitou a palavra-passe guardada."
+    },
+    "firmware_check_failed": {
+      "message": "Não foi possível ler as versões do firmware na interface web da wallbox."
     }
   },
   "entity": {

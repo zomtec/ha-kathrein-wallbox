@@ -177,9 +177,10 @@ def test_redact_proxy_host_that_contains_the_wallbox_host(entry, hass) -> None:
 
 
 async def test_diagnostics_omit_the_web_interface_password(
-    hass, hass_client, entry, setup_integration
+    hass, hass_client, entry, host_unit, setup_integration, aioclient_mock
 ) -> None:
     """Keep the password out of the diagnostics."""
+    aioclient_mock.get(f"https://{HOST}/wallbox/login.php", exc=TimeoutError())
     hass.config_entries.async_update_entry(
         entry,
         data={**entry.data, CONF_PASSWORD: "web-secret"},

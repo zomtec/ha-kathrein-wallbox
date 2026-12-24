@@ -36,6 +36,7 @@ PLATFORMS = (
     Platform.BUTTON,
     Platform.NUMBER,
     Platform.SELECT,
+    Platform.UPDATE,
 )
 
 CONF_UNIT_ID = "unit_id"

@@ -244,6 +244,7 @@
       "unsupported_device": "L’appareil signale une version de mappage non prise en charge ou aucun numéro de série.",
       "invalid_auth": "L’interface web a refusé le mot de passe.",
       "web_cannot_connect": "L’interface web ne répond pas comme prévu. Vérifiez que l’hôte est bien la wallbox elle-même et non un proxy Modbus.",
+      "web_login_locked": "L’interface web n’accepte actuellement aucune connexion. Patientez un moment avant de réessayer.",
       "web_other_wallbox": "La wallbox qui répond à l’adresse de l’hôte n’est pas celle qui est configurée. Vérifiez les adresses."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "La wallbox n’a pas été redémarrée, car son interface web a refusé le mot de passe enregistré."
     },
+    "restart_login_locked": {
+      "message": "La wallbox n’a pas été redémarrée, car son interface web n’accepte actuellement aucune connexion. Patientez un moment avant de réessayer."
+    },
     "restart_other_wallbox": {
       "message": "La wallbox n’a pas été redémarrée, car une autre wallbox répond à l’adresse de l’hôte."
+    },
+    "web_login_rejected": {
+      "message": "L’interface web a refusé le mot de passe enregistré."
+    },
+    "firmware_check_failed": {
+      "message": "Impossible de lire les versions du micrologiciel dans l’interface web de la wallbox."
     }
   },
   "entity": {

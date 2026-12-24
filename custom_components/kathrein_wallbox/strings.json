@@ -244,6 +244,7 @@
       "unsupported_device": "The device reports an unsupported mapping version or no serial number.",
       "invalid_auth": "The web interface rejected the password.",
       "web_cannot_connect": "The web interface does not answer as expected. Check that the host is the Wallbox itself and not a Modbus proxy.",
+      "web_login_locked": "The web interface currently accepts no login. Wait a while before you try again.",
       "web_other_wallbox": "A different Wallbox answers at the host than the one set up here. Check the addresses."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "The Wallbox was not restarted because its web interface rejected the stored password."
     },
+    "restart_login_locked": {
+      "message": "The Wallbox was not restarted because its web interface currently accepts no login. Wait a while before you try again."
+    },
     "restart_other_wallbox": {
       "message": "The Wallbox was not restarted because a different Wallbox answers at the host."
+    },
+    "web_login_rejected": {
+      "message": "The web interface rejected the stored password."
+    },
+    "firmware_check_failed": {
+      "message": "Unable to read the firmware versions from the web interface of the Wallbox."
     }
   },
   "entity": {

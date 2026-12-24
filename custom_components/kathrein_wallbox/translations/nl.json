@@ -244,6 +244,7 @@
       "unsupported_device": "Het apparaat meldt een niet-ondersteunde mappingversie of geen serienummer.",
       "invalid_auth": "De webinterface heeft het wachtwoord geweigerd.",
       "web_cannot_connect": "De webinterface antwoordt niet zoals verwacht. Controleer of de host de wallbox zelf is en geen Modbus-proxy.",
+      "web_login_locked": "De webinterface accepteert momenteel geen aanmelding. Wacht even voordat je het opnieuw probeert.",
       "web_other_wallbox": "Op het adres van de host antwoordt een andere wallbox dan de ingestelde. Controleer de adressen."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "De wallbox is niet herstart omdat de webinterface het opgeslagen wachtwoord heeft geweigerd."
     },
+    "restart_login_locked": {
+      "message": "De wallbox is niet herstart omdat de webinterface momenteel geen aanmelding accepteert. Wacht even voordat je het opnieuw probeert."
+    },
     "restart_other_wallbox": {
       "message": "De wallbox is niet herstart omdat op het adres van de host een andere wallbox antwoordt."
+    },
+    "web_login_rejected": {
+      "message": "De webinterface heeft het opgeslagen wachtwoord geweigerd."
+    },
+    "firmware_check_failed": {
+      "message": "De firmwareversies konden niet uit de webinterface van de wallbox worden gelezen."
     }
   },
   "entity": {

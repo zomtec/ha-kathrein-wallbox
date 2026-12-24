@@ -43,7 +43,13 @@ from .const import (
     without_proxy,
 )
 from .model import async_read_identity
-from .web import WebError, WebLoginRejected, WebOtherWallbox, async_sign_in
+from .web import (
+    WebError,
+    WebLoginLocked,
+    WebLoginRejected,
+    WebOtherWallbox,
+    async_sign_in,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +63,7 @@ ERROR_INCOMPLETE_PROXY = "incomplete_proxy"
 ERROR_INVALID_AUTH = "invalid_auth"
 ERROR_UNSUPPORTED_DEVICE = "unsupported_device"
 ERROR_WEB_CANNOT_CONNECT = "web_cannot_connect"
+ERROR_WEB_LOGIN_LOCKED = "web_login_locked"
 ERROR_WEB_OTHER_WALLBOX = "web_other_wallbox"
 # The Wallbox registers in DHCP as "KWB" followed by its serial number.
 DHCP_HOSTNAME_PREFIX = "kwb"
@@ -189,6 +196,8 @@ async def _async_validate_web_access(
         errors["base"] = ERROR_WEB_OTHER_WALLBOX
     except WebLoginRejected:
         errors["base"] = ERROR_INVALID_AUTH
+    except WebLoginLocked:
+        errors["base"] = ERROR_WEB_LOGIN_LOCKED
     except WebError:
         errors["base"] = ERROR_WEB_CANNOT_CONNECT
     return not errors

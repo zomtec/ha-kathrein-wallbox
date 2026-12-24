@@ -244,6 +244,7 @@
       "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo.",
       "invalid_auth": "Webové rozhraní odmítlo heslo.",
       "web_cannot_connect": "Webové rozhraní neodpovídá podle očekávání. Zkontrolujte, zda je jako hostitel zadána samotná nabíjecí stanice, a ne proxy Modbus.",
+      "web_login_locked": "Webové rozhraní momentálně nepřijímá žádné přihlášení. Než to zkusíte znovu, chvíli počkejte.",
       "web_other_wallbox": "Na adrese hostitele odpovídá jiná nabíjecí stanice než ta nastavená. Zkontrolujte adresy."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "Nabíjecí stanice nebyla restartována, protože její webové rozhraní odmítlo uložené heslo."
     },
+    "restart_login_locked": {
+      "message": "Nabíjecí stanice nebyla restartována, protože její webové rozhraní momentálně nepřijímá žádné přihlášení. Než to zkusíte znovu, chvíli počkejte."
+    },
     "restart_other_wallbox": {
       "message": "Nabíjecí stanice nebyla restartována, protože na adrese hostitele odpovídá jiná nabíjecí stanice."
+    },
+    "web_login_rejected": {
+      "message": "Webové rozhraní odmítlo uložené heslo."
+    },
+    "firmware_check_failed": {
+      "message": "Verze firmwaru se nepodařilo načíst z webového rozhraní nabíjecí stanice."
     }
   },
   "entity": {

@@ -1,26 +1,18 @@
 """Tests for the restart button."""
 
 import asyncio
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from http import HTTPStatus
 
 import pytest
-from conftest import HOST
+from conftest import CREDENTIALS, HOST
 from homeassistant.config_entries import SOURCE_REAUTH
-from homeassistant.const import CONF_PASSWORD, STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, Platform
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from modbus_connection import ModbusError
 from modbus_connection.encode import encode_string
-from modbus_connection.mock import MockModbusConnection, MockModbusUnit
 
-from custom_components.kathrein_wallbox import model
-from custom_components.kathrein_wallbox.const import (
-    CONF_PROXY_HOST,
-    CONF_PROXY_PORT,
-    DOMAIN,
-)
+from custom_components.kathrein_wallbox.const import DOMAIN, PLATFORMS
 from custom_components.kathrein_wallbox.model import (
     SERIAL_ADDRESS,
     SERIAL_REGISTER_COUNT,
@@ -30,8 +22,7 @@ LOGIN_URL = f"https://{HOST}/wallbox/login.php"
 RESTART_URL = f"https://{HOST}/wallbox/test.php"
 ACCEPTED = '{"login": {"token": "secret-token"}}'
 REJECTED = '{"login": {"status": "parameter", "token": ""}}'
-# Entries of v2.0.0-pre also have a username, which is no longer used.
-CREDENTIALS = {"username": "old", CONF_PASSWORD: "web-secret"}
+LOCKED = '{"login": {"status": "locked", "token": ""}}'
 
 
 @pytest.fixture
@@ -40,34 +31,11 @@ def allow_control() -> bool:
     return False
 
 
-@pytest.fixture
-def host_unit(monkeypatch, serial) -> MockModbusUnit:
-    """Serve the unit that answers directly at the host, not through the proxy."""
-    unit = MockModbusUnit(MockModbusConnection(), 1)
-    unit.holding[SERIAL_ADDRESS] = encode_string(serial, length=SERIAL_REGISTER_COUNT)
-
-    @asynccontextmanager
-    async def temporary_unit(hass, params, unit_id) -> AsyncIterator[MockModbusUnit]:
-        assert (params.host, params.port) == (HOST, 502)
-        yield unit
-
-    monkeypatch.setattr(model, "async_get_temporary_unit", temporary_unit)
-    return unit
-
-
-@pytest.fixture
-def web_entry(hass, entry, host_unit):
-    """Store credentials in an entry that uses a Modbus proxy."""
-    hass.config_entries.async_update_entry(
-        entry,
-        data={
-            **entry.data,
-            **CREDENTIALS,
-            CONF_PROXY_HOST: "proxy.local",
-            CONF_PROXY_PORT: 1502,
-        },
-    )
-    return entry
+@pytest.fixture(autouse=True)
+def without_firmware_check(monkeypatch) -> None:
+    """Leave the web interface to the button."""
+    platforms = tuple(name for name in PLATFORMS if name != Platform.UPDATE)
+    monkeypatch.setattr("custom_components.kathrein_wallbox.PLATFORMS", platforms)
 
 
 @pytest.fixture
@@ -188,6 +156,21 @@ async def test_press_asks_for_new_credentials_after_a_rejected_login(
     [flow] = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert flow["context"]["source"] == SOURCE_REAUTH
     assert state_of("sensor", "charging_state") != STATE_UNAVAILABLE
+
+
+async def test_press_does_not_blame_the_password_for_a_locked_login(
+    hass, web_entry, setup_integration, press, aioclient_mock
+) -> None:
+    """Report the lock without asking for a new password."""
+    aioclient_mock.get(LOGIN_URL, text=LOCKED)
+    await setup_integration()
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await press()
+    await hass.async_block_till_done()
+
+    assert raised.value.translation_key == "restart_login_locked"
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
 
 
 @pytest.mark.parametrize("failing_url", [LOGIN_URL, RESTART_URL])

@@ -6,10 +6,14 @@ from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
@@ -50,10 +54,14 @@ from .model import (
     finite,
 )
 from .web import (
+    FirmwareInfo,
     WebError,
+    WebLoginLocked,
     WebLoginRejected,
     WebOtherWallbox,
+    async_read_firmware,
     async_restart,
+    async_search_firmware,
     async_sign_in,
 )
 
@@ -74,6 +82,10 @@ RESTORE_RETRY_WINDOW_S = 10.0
 # The Wallbox reports released current and power only a while after the restore.
 PHASE_SWITCH_SETTLE_S = 8.0
 
+# Every check signs in to the web interface, so check rarely.
+FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
+FIRMWARE_CHECK_RETRY_S = 3600.0
+
 # Drop with minimum HA 2026.12: logged at info instead of error level.
 UPDATE_FAILED_UNREACHABLE: type[UpdateFailed] = getattr(
     update_coordinator, "UpdateFailedUnreachable", UpdateFailed
@@ -88,6 +100,7 @@ UNREACHABLE_ERRORS = (
 
 # Translation keys of restart errors with a known cause.
 RESTART_ERROR_KEYS: dict[type[WebError], str] = {
+    WebLoginLocked: "restart_login_locked",
     WebLoginRejected: "restart_login_rejected",
     WebOtherWallbox: "restart_other_wallbox",
 }
@@ -157,6 +170,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         # While a switch pauses charging: the setpoint to write once it is done.
         self._held_setpoint: float | None = None
         self._cancel_settle_read: CALLBACK_TYPE | None = None
+        # Held from sign-in to the last request, as a new login may end the old one.
+        self.web_lock = asyncio.Lock()
 
     async def _async_setup(self) -> None:
         """Read the device identity and check its serial before the first poll."""
@@ -440,7 +455,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Restart the Wallbox through its web interface."""
         data = self.config_entry.data
         # A restart during a phase switch would leave charging paused.
-        async with self._phase_switch_lock:
+        async with self._phase_switch_lock, self.web_lock:
             try:
                 token = await async_sign_in(self.hass, data, self.serial)
                 await async_restart(self.hass, data[CONF_HOST], token)
@@ -545,6 +560,51 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         if self._keep_alive_failed:
             _LOGGER.info("EMS keep-alive write succeeded again")
         self._keep_alive_failed = False
+
+
+class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
+    """Check the firmware versions through the web interface, apart from Modbus."""
+
+    config_entry: KathreinConfigEntry
+
+    def __init__(self, hass: HomeAssistant, wallbox: KathreinCoordinator) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=wallbox.config_entry,
+            name=f"{DEVICE_NAME} firmware",
+            update_interval=FIRMWARE_CHECK_INTERVAL,
+        )
+        self.wallbox = wallbox
+
+    async def _async_update_data(self) -> FirmwareInfo:
+        """Read the versions and start the search whose result the next check reads."""
+        entry = self.config_entry
+        host = entry.data[CONF_HOST]
+        try:
+            # Do not try a rejected password again while the user is asked for it.
+            if any(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):
+                raise WebLoginRejected
+            async with self.wallbox.web_lock:
+                token = await async_sign_in(self.hass, entry.data, self.wallbox.serial)
+                firmware = await async_read_firmware(self.hass, host, token)
+                with suppress(WebError):
+                    await async_search_firmware(self.hass, host, token)
+        except WebLoginRejected as err:
+            # Starts reauthentication and stops further checks until a reload.
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="web_login_rejected"
+            ) from err
+        except WebError as err:
+            # More logins could prolong a lock, so wait for the next regular check.
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="firmware_check_failed",
+                retry_after=(
+                    None if isinstance(err, WebLoginLocked) else FIRMWARE_CHECK_RETRY_S
+                ),
+            ) from err
+        return firmware
 
 
 type KathreinConfigEntry = ConfigEntry[KathreinCoordinator]

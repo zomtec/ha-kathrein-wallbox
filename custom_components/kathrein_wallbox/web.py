@@ -3,6 +3,7 @@
 import json
 import logging
 from collections.abc import Mapping
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 
@@ -34,6 +35,8 @@ LOGIN_PATH = "/wallbox/login.php"
 # The web interface asks only for a password, but the request needs an account.
 LOGIN_ACCOUNT = "operator"
 RESTART_PATH = "/wallbox/test.php"
+INFO_PATH = "/wallbox/info.php"
+UPDATE_PATH = "/wallbox/update.php"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 
 
@@ -51,6 +54,20 @@ class WebOtherWallbox(WebError):
 
 class WebLoginRejected(WebError):
     """Raised when the web interface does not accept the password."""
+
+
+class WebLoginLocked(WebError):
+    """Raised when the web interface temporarily accepts no login at all."""
+
+
+@dataclass(frozen=True, slots=True)
+class FirmwareInfo:
+    """Firmware versions known to the Wallbox."""
+
+    installed_version: str
+    latest_version: str
+    # HTML with the changes of the latest and older versions, newest first.
+    changes: str
 
 
 async def _async_send_once(
@@ -93,19 +110,28 @@ async def _async_get(
     raise error
 
 
+async def _async_get_json(
+    hass: HomeAssistant, host: str, path: str, query: dict[str, str]
+) -> Any:
+    """Return the decoded JSON of a page, which is not marked as JSON."""
+    text = await _async_get(hass, host, path, query)
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
 async def async_login(hass: HomeAssistant, host: str, password: str) -> str:
     """Sign in and return the token for further requests."""
-    text = await _async_get(
+    answer = await _async_get_json(
         hass,
         host,
         LOGIN_PATH,
         {"action": "login", "account": LOGIN_ACCOUNT, "pass": password},
     )
-    try:
-        answer = json.loads(text)
-    except ValueError:
-        answer = None
     match answer:
+        case {"login": {"status": "locked"}}:
+            raise WebLoginLocked
         # A rejected login is answered with status 200 and an empty token.
         case {"login": {"token": ""}}:
             raise WebLoginRejected
@@ -142,3 +168,34 @@ async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:
     except WebAnswerLost:
         # The Wallbox may go down before it answers.
         _LOGGER.debug("The Wallbox did not answer the restart request")
+
+
+async def async_read_firmware(
+    hass: HomeAssistant, host: str, token: str
+) -> FirmwareInfo:
+    """Read the installed version and the latest one the Wallbox has found."""
+    answer = await _async_get_json(
+        hass, host, INFO_PATH, {"action": "get_version", "client": "-1", "user": token}
+    )
+    match answer:
+        case {
+            "status": "ok",
+            "tbl_version": {
+                "linuxVersion": str(installed),
+                "otiVersion": str(latest),
+                "otiInfo": str(changes),
+            },
+        } if installed:
+            # The latest version is empty while the Wallbox knows of none.
+            return FirmwareInfo(installed, latest or installed, changes)
+    raise WebError
+
+
+async def async_search_firmware(hass: HomeAssistant, host: str, token: str) -> None:
+    """Let the Wallbox look for a new version online, without installing it."""
+    await _async_get(
+        hass,
+        host,
+        UPDATE_PATH,
+        {"action": "search_update_online_async", "user": token},
+    )

@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
-from .entity import KathreinWallboxEntity, async_setup_control_entity
+from .entity import KathreinWallboxEntity, async_setup_optional_entity
 
 PARALLEL_UPDATES = 1
 
@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the restart button if a web interface password is stored."""
-    async_setup_control_entity(
+    async_setup_optional_entity(
         hass,
         entry.runtime_data,
         async_add_entities,

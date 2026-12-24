@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
-from .entity import KathreinWallboxEntity, async_setup_control_entity
+from .entity import KathreinWallboxEntity, async_setup_optional_entity
 from .model import (
     EMS_CHARGING_PAUSED_A,
     EMS_MAX_CHARGING_CURRENT_A,
@@ -40,7 +40,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up the EMS charging current control."""
     coordinator = entry.runtime_data
-    async_setup_control_entity(
+    async_setup_optional_entity(
         hass,
         coordinator,
         async_add_entities,

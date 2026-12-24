@@ -1,0 +1,122 @@
+"""Update platform showing the firmware of the Kathrein Wallbox."""
+
+import re
+from html import unescape
+from itertools import takewhile
+
+from homeassistant.components.update import (
+    UpdateDeviceClass,
+    UpdateEntity,
+    UpdateEntityFeature,
+)
+from homeassistant.const import CONF_PASSWORD, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .coordinator import (
+    KathreinConfigEntry,
+    KathreinCoordinator,
+    KathreinFirmwareCoordinator,
+)
+from .entity import (
+    async_setup_optional_entity,
+    wallbox_device_info,
+    wallbox_unique_id,
+)
+
+PARALLEL_UPDATES = 1
+
+FIRMWARE_KEY = "firmware"
+
+LINE_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+HTML_TAG = re.compile(r"</?[a-z!][^<>]*>", re.IGNORECASE)
+VERSION_HEADING = re.compile(r"Version\s+(\d+(?:\.\d+)+)\b")
+MARKDOWN_PUNCTUATION = re.compile(r"([!-/:-@\[-`{-~])")
+BULLET = "- "
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: KathreinConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the firmware entity if a web interface password is stored."""
+    async_setup_optional_entity(
+        hass,
+        entry.runtime_data,
+        async_add_entities,
+        Platform.UPDATE,
+        FIRMWARE_KEY,
+        KathreinFirmwareEntity,
+        allowed=CONF_PASSWORD in entry.data,
+    )
+
+
+def _to_markdown(line: str) -> str:
+    """Return a line as Markdown that shows its text literally, without links."""
+    if line.startswith(BULLET):
+        return BULLET + _to_markdown(line.removeprefix(BULLET))
+    return MARKDOWN_PUNCTUATION.sub(r"\\\1", line)
+
+
+def format_changes(changes: str, installed_version: str) -> str | None:
+    """Return the changes since the installed version, or its own if it is the latest.
+
+    The text comes from the Wallbox and is not trusted, so no HTML is kept.
+    """
+    text = unescape(HTML_TAG.sub("", LINE_BREAK.sub("\n", changes)))
+    # Version and Markdown lines of each section, newest version first.
+    sections: list[tuple[str | None, list[str]]] = []
+    for line in filter(None, map(str.strip, text.splitlines())):
+        heading = VERSION_HEADING.match(line)
+        if heading:
+            sections.append((heading[1], [f"## {_to_markdown(line)}\n"]))
+            continue
+        if not sections:
+            sections.append((None, []))
+        sections[-1][1].append(_to_markdown(line))
+    newer = list(takewhile(lambda section: section[0] != installed_version, sections))
+    return "\n\n".join("\n".join(lines) for _, lines in newer or sections[:1]) or None
+
+
+class KathreinFirmwareEntity(
+    CoordinatorEntity[KathreinFirmwareCoordinator], UpdateEntity
+):
+    """Show the installed and the latest firmware version."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = UpdateDeviceClass.FIRMWARE
+    _attr_supported_features = UpdateEntityFeature.RELEASE_NOTES
+
+    def __init__(self, wallbox: KathreinCoordinator) -> None:
+        super().__init__(KathreinFirmwareCoordinator(wallbox.hass, wallbox))
+        self._attr_unique_id = wallbox_unique_id(wallbox.serial, FIRMWARE_KEY)
+        self._attr_device_info = wallbox_device_info(wallbox)
+
+    async def async_added_to_hass(self) -> None:
+        """Start the first check without making the setup wait for it."""
+        await super().async_added_to_hass()
+        self.coordinator.config_entry.async_create_background_task(
+            self.hass, self.coordinator.async_refresh(), "Firmware check"
+        )
+
+    @property
+    def available(self) -> bool:
+        """Report unavailable until the first check and after a failed one."""
+        return super().available and self.coordinator.data is not None
+
+    @property
+    def installed_version(self) -> str | None:
+        """Return the version running on the Wallbox."""
+        return self.coordinator.data.installed_version if self.available else None
+
+    @property
+    def latest_version(self) -> str | None:
+        """Return the latest version the Wallbox has found."""
+        return self.coordinator.data.latest_version if self.available else None
+
+    async def async_release_notes(self) -> str | None:
+        """Return the changes that come with the latest version."""
+        firmware = self.coordinator.data
+        return format_changes(firmware.changes, firmware.installed_version)

@@ -70,11 +70,12 @@ Entries that already have the proxy as host keep working. To get the correct lin
 
 ### Web interface password
 
-Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Password for the Wallbox web interface (optional)**, during setup or in **Reconfigure**. It is optional; everything else works without it.
+Some functions, such as restarting the Wallbox and showing firmware updates, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Password for the Wallbox web interface (optional)**, during setup or in **Reconfigure**. It is optional; everything else works without it.
 
 - The integration tests the password when you save it. Before that, it compares the serial number at the configured host, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
 - Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.
 - The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the password only in a network you trust.
+- The integration signs in when you save the password, for every restart, and once a day for the [firmware check](#firmware-updates).
 - If the Wallbox rejects the stored password later, Home Assistant asks for the new one. Modbus keeps working.
 - To delete the password, turn on **Remove password** in **Reconfigure**.
 
@@ -97,6 +98,7 @@ On every start, the integration also compares the serial number with the one of 
 | EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). |
 | EMS diagnostics | `EMS control` binary sensor showing whether EMS control is active, whether turned on by Home Assistant or by another energy manager. |
 | Restart | `Restart` button. Created only when a [web interface password](#web-interface-password) is stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
+| Firmware | `Firmware` update entity with the installed and the latest version and the release notes. Created only when a [web interface password](#web-interface-password) is stored. See [Firmware updates](#firmware-updates). |
 | Meter diagnostics | A binary sensor indicating whether a meter was detected. Once detected, it stays on. |
 
 Detail entities are disabled by default and can be enabled from the entity registry: per-phase voltage, current and active power, grid frequency, PP and CP states, relay states, EMS readbacks, EVSE fault flags, authorization tag and charging session ID. Enable the fault flags if you want automations for them. Disabling an EMS readback does not affect the [EMS keep-alive](#ems-keep-alive).
@@ -277,6 +279,17 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 - The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at the configured host. If the connection drops after the request, that counts as a restart.
 - A running phase switch is finished first.
 - The button stays available while Modbus fails. If Home Assistant itself is started or the integration is reloaded during such a failure, the button is missing until Modbus answers again.
+
+## Firmware updates
+
+The `Firmware` update entity shows the installed firmware, the latest version the Wallbox knows of, and the changes since the installed version. It exists once a [web interface password](#web-interface-password) is stored. The entity does not install anything; to update, use the web interface of the Wallbox.
+
+- The integration checks when it is loaded and then once a day, through the web interface and separately from Modbus. A failed check makes only this entity unavailable and is repeated after an hour.
+- With each check, the Wallbox is asked to search for a new version online, which needs an internet connection. The result shows up with the next check, so a new version can appear a day later.
+- To check right away, for example after an update, call the `homeassistant.update_entity` action for this entity.
+- If the Wallbox rejects the password, Home Assistant asks for the new one and the checks stop until then or until the integration is reloaded.
+- The release notes are shown as the Wallbox provides them. On a KWB-AC35 they are in German.
+- To stop the daily check, disable the entity.
 
 ## Troubleshooting
 

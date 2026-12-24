@@ -244,6 +244,7 @@
       "unsupported_device": "Il dispositivo comunica una versione della mappatura non supportata o nessun numero di serie.",
       "invalid_auth": "L’interfaccia web ha rifiutato la password.",
       "web_cannot_connect": "L’interfaccia web non risponde come previsto. Verifica che l’host sia la wallbox stessa e non un proxy Modbus.",
+      "web_login_locked": "Al momento l’interfaccia web non accetta alcun accesso. Attendi un po’ prima di riprovare.",
       "web_other_wallbox": "All’indirizzo dell’host risponde una wallbox diversa da quella configurata. Verifica gli indirizzi."
     },
     "abort": {
@@ -312,8 +313,17 @@
     "restart_login_rejected": {
       "message": "La wallbox non è stata riavviata perché la sua interfaccia web ha rifiutato la password salvata."
     },
+    "restart_login_locked": {
+      "message": "La wallbox non è stata riavviata perché al momento la sua interfaccia web non accetta alcun accesso. Attendi un po’ prima di riprovare."
+    },
     "restart_other_wallbox": {
       "message": "La wallbox non è stata riavviata perché all’indirizzo dell’host risponde una wallbox diversa."
+    },
+    "web_login_rejected": {
+      "message": "L’interfaccia web ha rifiutato la password salvata."
+    },
+    "firmware_check_failed": {
+      "message": "Impossibile leggere le versioni del firmware dall’interfaccia web della wallbox."
     }
   },
   "entity": {
