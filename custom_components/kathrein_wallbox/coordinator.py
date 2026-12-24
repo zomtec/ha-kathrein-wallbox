@@ -9,12 +9,20 @@ from datetime import datetime, timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
 )
-from modbus_connection import ModbusError, ModbusUnit
+from modbus_connection import (
+    GatewayPathUnavailableError,
+    GatewayTargetError,
+    ModbusConnectionError,
+    ModbusError,
+    ModbusTimeoutError,
+    ModbusUnit,
+)
 from modbus_connection.model import UpdateReport
 
 from .const import (
@@ -56,6 +64,18 @@ PHASE_SWITCH_IDLE_CURRENT_A = 1.0
 RESTORE_RETRY_INTERVAL_S = 1.0
 RESTORE_RETRY_WINDOW_S = 10.0
 
+# Drop with minimum HA 2026.12: logged at info instead of error level.
+UPDATE_FAILED_UNREACHABLE: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
+# Errors that mean no answer from the Wallbox, directly or through a gateway.
+UNREACHABLE_ERRORS = (
+    ModbusConnectionError,
+    ModbusTimeoutError,
+    GatewayPathUnavailableError,
+    GatewayTargetError,
+)
+
 ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
 OPTIONAL_COMPONENT_SUBJECTS = {
@@ -66,9 +86,12 @@ OPTIONAL_COMPONENT_SUBJECTS = {
 }
 
 
-def _update_failed(err: ModbusError) -> UpdateFailed:
+def _update_failed(err: ModbusError, *, answered: bool = False) -> UpdateFailed:
     """Wrap a Modbus error as a translated coordinator update failure."""
-    return UpdateFailed(
+    failure = UpdateFailed
+    if isinstance(err, UNREACHABLE_ERRORS) and not answered:
+        failure = UPDATE_FAILED_UNREACHABLE
+    return failure(
         translation_domain=DOMAIN,
         translation_key="update_failed",
         translation_placeholders={"error": str(err)},
@@ -148,7 +171,9 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 self._setpoint = self.device.ems_control.charging_current
         if report.failed:
             self._identity_outdated = True
-            raise _update_failed(next(iter(report.failed.values())))
+            error = next(iter(report.failed.values()))
+            # A Wallbox that answered another block is not unreachable.
+            raise _update_failed(error, answered=bool(report.updated))
 
         self._async_schedule_keep_alive()
 

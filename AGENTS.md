@@ -93,6 +93,20 @@ Orientation: the Home Assistant
   state transitions once (e.g. "became unavailable"), not on every poll.
 - **Storage:** never persist secrets or personal data in logs, diagnostics, or tests.
 
+### Temporary compatibility code
+
+The integration uses newer Home Assistant features only where the running release has
+them. **Whenever the minimum version in `hacs.json` is raised, check this list; remove
+everything with Home Assistant 2027.6 at the latest:**
+
+- From 2026.11, in `__init__.py`: pass `config_entry_id=entry.entry_id` to
+  `ir.async_create_issue` and delete `_issue_entry_link`, `CAN_LINK_ISSUES` and
+  `async_remove_entry`.
+- From 2026.12, in `coordinator.py`: use `UpdateFailedUnreachable` directly and delete
+  `UPDATE_FAILED_UNREACHABLE`.
+- Then delete this section and the tests in `tests/test_compat.py` that cover only the
+  older releases, moving the remaining ones next to the related tests.
+
 ## 4. Modbus and domain rules
 
 - Register addresses, types, scaling, and units live in `model.py` only. Platforms and
