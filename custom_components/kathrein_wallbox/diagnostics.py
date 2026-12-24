@@ -11,6 +11,7 @@ from modbus_connection import ModbusConnectionError, ModbusError, ModbusTimeoutE
 
 from .const import (
     CONF_METER_DETECTED,
+    CONF_PROXY_HOST,
     get_allow_control,
     get_scan_interval,
 )
@@ -47,10 +48,12 @@ type Registers = dict[str, dict[int, int | bool]]
 
 
 def _redact_text(entry: KathreinConfigEntry, text: str) -> str:
-    """Remove the configured host, the serial number and IP addresses from a text."""
-    for secret in (entry.data.get(CONF_HOST), entry.unique_id):
-        if secret:
-            text = re.sub(re.escape(secret), REDACTED, text, flags=re.IGNORECASE)
+    """Remove the configured hosts, the serial number and IP addresses from a text."""
+    hosts = [entry.data.get(CONF_HOST), entry.data.get(CONF_PROXY_HOST)]
+    secrets = [secret for secret in (*hosts, entry.unique_id) if secret]
+    # Longest first, as one host name can be part of the other.
+    for secret in sorted(secrets, key=len, reverse=True):
+        text = re.sub(re.escape(secret), REDACTED, text, flags=re.IGNORECASE)
     return IP_ADDRESS_PATTERN.sub(REDACTED, text)
 
 

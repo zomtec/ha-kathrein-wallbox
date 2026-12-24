@@ -3,11 +3,9 @@
 from typing import Any
 
 from homeassistant.components.modbus import async_get_unit
-from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
-from modbus_connection import ModbusTcpParams
 
 from .const import (
     CONF_UNIT_ID,
@@ -15,6 +13,7 @@ from .const import (
     EXPECTED_MAPPING_VERSION,
     ISSUES_URL,
     PLATFORMS,
+    get_modbus_params,
 )
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .model import WallboxIdentity
@@ -107,10 +106,7 @@ def _async_check_mapping_version(
 
 async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> bool:
     """Set up a Wallbox config entry."""
-    params = ModbusTcpParams(
-        host=entry.data[CONF_HOST],
-        port=int(entry.data[CONF_PORT]),
-    )
+    params = get_modbus_params(entry.data)
     unit = async_get_unit(hass, entry, params, int(entry.data[CONF_UNIT_ID]))
     coordinator = KathreinCoordinator(hass, entry, unit)
     await coordinator.async_config_entry_first_refresh()
