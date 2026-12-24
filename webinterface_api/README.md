@@ -59,10 +59,9 @@ GET /wallbox/login.php?action=login&account=<ACCOUNT>&pass=<PASSWORD>
 | Account | Selection on the login page |
 |---|---|
 | `operator` | User (default). The only account tested. |
-| `admin` | Installer |
+| `admin` | Installer. Has its own password; the request is otherwise the same. |
 
-It is unknown whether the Wallbox itself restricts commands by account. The web interface
-only shows different settings.
+See [Differences between the accounts](#differences-between-the-accounts).
 
 The status of this response is inside `login`, unlike in all other responses:
 
@@ -74,7 +73,7 @@ The status of this response is inside `login`, unlike in all other responses:
 |---|---|
 | `ok` | Signed in, `login.token` contains the token |
 | `parameter` | Seen with a wrong password; the token is empty |
-| `locked` | Sign-in is locked. When and for how long is unknown. |
+| `locked` | Sign-in is locked, according to the web interface for 5 minutes. After how many attempts is unknown. |
 
 A rejected sign-in also returns **HTTP 200**, so check that `login.token` is not empty. Do
 not repeat a rejected sign-in automatically, because the Wallbox can lock it.
@@ -168,6 +167,29 @@ else
 fi
 ```
 
+### Differences between the accounts
+
+Read only from the JavaScript, not tested. The installer has no commands of its own beyond
+those in [commands.md](commands.md); the web interface only shows different menus. It is
+unknown whether the Wallbox itself restricts commands by account.
+
+| Page | User (`operator`) | Installer (`admin`) | Commands |
+|---|---|---|---|
+| `/SetGeneral`: electricity price | yes | no | `sync_price` |
+| `/SetGeneral`: charging current | limit of the user, up to `maxCurrentInstall` | limit of the installation, up to `maxCurrent` | `sync_max_current` / `sync_electrical` |
+| `/SetGeneral`: factory reset | no | yes | `reset_client` |
+| `/SetCountry`: country settings for Austria (OVE R37) | no | yes | `sync_tor` |
+| `/SetPara14`: section 14a EnWG through relays | no | yes | `sync_io_ports`, `sync_p14` |
+| `/SetPara14eebus`: section 14a EnWG through EEBUS | no | yes | `sync_eebus`, `scan_eebus_devices`, `get_eebus_settings`, `get_eebus_devices` |
+| `/Statistic`: charging statistics | yes | no | `load_remote_statistic`, `get_remote_statistic`, and others |
+| `/SetPublic`: public overview page | yes | no | `sync_public_access` and others |
+| `/SetEasycheck`: central card reader | yes | no | [checkin.php](commands.md#checkinphp) |
+| `/SetService`: mail and reports | yes | no | `sync_mail_settings`, `sync_report`, and others |
+
+Both accounts see the cards, the event log, and the settings for solar charging, Modbus,
+network, mesh, load management, OCPP, and firmware updates, some of them only if the
+Wallbox supports them. The page `/SetBackup` exists but is not linked in any menu.
+
 ### What the web interface does after signing in
 
 1. `client.php?action=update_clients_async`
@@ -181,5 +203,5 @@ None of this was necessary for `get_version`, `search_update_online_async`, and 
 
 - No command to change the login password or to restore a backup was found.
 - No WebSocket or other push channel was found; the web interface polls.
-- Unknown: lifetime of the token, rules for `locked`, permissions per account.
+- Unknown: lifetime of the token, number of attempts until `locked`, permissions per account.
 - Unknown: which Wallbox of a mesh `-1` addresses.

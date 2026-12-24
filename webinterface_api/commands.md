@@ -56,7 +56,7 @@ Without the note **Tested**, a command was only read from the JavaScript and nev
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `get_settings` | `client` (sometimes omitted) | `tbl_settings`: `maxCurrentInstall`, `maxCurrentOperator`, `minCurrent`, `noOfPhasesInstall`, `freeCharging`, `stopChargingWithTag`, `outletConfig`, `ignoreMidError`, `mid`, `midError`, `l1WiredTo` to `l3WiredTo`, `torEnabled`, `torReconnectSec`, `torUVPerCent`, `torUVSec` | Reads |
+| `get_settings` | `client` (sometimes omitted) | `tbl_settings`: `maxCurrent`, `maxCurrentInstall`, `maxCurrentOperator`, `minCurrent`, `noOfPhasesInstall`, `freeCharging`, `stopChargingWithTag`, `outletConfig`, `ignoreMidError`, `mid`, `midError`, `l1WiredTo` to `l3WiredTo`, `torEnabled`, `torReconnectSec`, `torUVPerCent`, `torUVSec`, `ocpp`, `lte`, `publicAccess` | Reads |
 | `get_price` | `client` | `tbl_price`: list; `price` is divided by 1,000,000 | Reads |
 | `get_selfconsumption` | `client` | `tbl_selfconsumption`: `enabled`, `invers`, `storage`, `minPower`, `smartmeter`, `ip`, `port`, `unitID`, `phases`, `threshhold`, `hysteresis`, `adjustmentSec`, `adjustmentTyp` | Reads |
 | `get_smartmeter` | `client` | `tbl_smartmeter`, the supported meters: `id`, `name`, `supplier`, `alphaOrder` | Reads |
@@ -128,7 +128,7 @@ The integration does not use these commands; it controls charging through Modbus
 | `update_group` | new group: `id=-1`, `idx`, `priority`, `name`, `info`; existing group: `id`, `name`, `info`, `viewId` | `status` | Changes |
 | `delete_group` | `id` | `status` | Changes: deletes the group |
 | `reboot` | `id` | `status` | **Critical: restarts the Wallbox. Tested** with `id=-1`. |
-| `reset_client` | `id` | `status` | **Critical: factory reset** |
+| `reset_client` | `id` | `status` | **Critical: factory reset.** Shown only to the installer. According to the web interface, the Wallbox must then be set up again with the app easyInstall. |
 
 Values of `wallboxStatus` known to the web interface: `auth_ok`, `booting`, `connected`,
 `error`, `idle`, `loading`, `loading_done`, `loading_paused`, `loading_planned`,
@@ -143,13 +143,13 @@ All commands change something and answer with `status`. `test_mail`, `sync_repor
 
 | Command | Parameters | Effect |
 |---|---|---|
-| `sync_max_current` | `client`, `freeCharging`, `maxCurrentOperator` in A, at least 6 | Changes the limit set by the user |
-| `sync_electrical` | `client`, `freeCharging`, `maxCurrentInstall` in A, at least 6 | **Critical:** changes the limit of the electrical installation. Sent only for the installer. |
+| `sync_max_current` | `client`, `freeCharging`, `maxCurrentOperator` in A, from `minCurrent` to `maxCurrentInstall` | Changes the limit set by the user. Sent only for the user. |
+| `sync_electrical` | `client`, `freeCharging`, `maxCurrentInstall` in A, from `minCurrent` to `maxCurrent` | **Critical:** changes the limit of the electrical installation. Sent only for the installer. |
 | `sync_deauth` | `client`, `stopChargingWithTag` | Changes |
 | `sync_ignore_mid_error` | `client`, `ignoreMidError` | Changes |
 | `sync_outlet` | `client`, `mode` | Changes |
-| `sync_price` | `client`, `table`: JSON list with `info`, `price`, `start`, `stop` | Changes |
-| `sync_tor` | `client`, `tor_enabled`, `tor_reconnectsec` (up to 300), `tor_uvpercent` (0 to 100), `tor_uvsec` (0 to 100) | **Critical:** changes the grid monitoring |
+| `sync_price` | `client`, `table`: JSON list with `info`, `price`, `start`, `stop` | Changes. Shown only to the user. |
+| `sync_tor` | `client`, `tor_enabled`, `tor_reconnectsec` (up to 300), `tor_uvpercent` (0 to 100), `tor_uvsec` (0 to 100) | **Critical:** changes the country settings for Austria (OVE R37): reconnection delay in seconds, undervoltage threshold in percent, and its duration in seconds. Shown only to the installer. |
 | `sync_consumption` | `client`, `active`, `smartmeter`, `invers`, `port`, `ip`, `phases`, `storage` (`available` or `non`), `unit_id`, `threshhold` (sic), `minPower` | Changes solar charging |
 
 ### Network and external control
@@ -162,9 +162,9 @@ All commands change something and answer with `status`. `test_mail`, `sync_repor
 | `sync_modbus` | `client`, `enabled`, `auth_mode` | Changes. Turning it off stops this integration. |
 | `sync_ocpp` | `client`, `active`, `uri`, `chargepoint`, `security`, `pass`, `reverse` | Changes |
 | `sync_ocpp_dlm` | `client`, `active`, `uri`, `chargepoint`, `security`, `pass` | Changes |
-| `sync_io_ports` | `client`, `in1` | Changes (section 14a EnWG) |
-| `sync_p14` | `client`, `p14Clients`: JSON `{"clients": [...]}` | Changes (section 14a EnWG) |
-| `sync_eebus` | `client`, `enabled`, `remote_ski` | Changes (section 14a EnWG through EEBUS) |
+| `sync_io_ports` | `client`, `in1` | Changes (section 14a EnWG through relays). Shown only to the installer. |
+| `sync_p14` | `client`, `p14Clients`: JSON `{"clients": [...]}` | Changes (section 14a EnWG through relays). Shown only to the installer. |
+| `sync_eebus` | `client`, `enabled`, `remote_ski` | Changes (section 14a EnWG through EEBUS). Shown only to the installer. |
 
 ### Mail, reports, and public overview page
 
