@@ -10,15 +10,17 @@ Unofficial description of the HTTP requests that the web interface of the Wallbo
 
 | | |
 |---|---|
-| Source | JavaScript of the web interface, read on 2026-12-24 |
+| Source | The web interface JavaScript (read 2026-12-24) and the PHP server source of the firmware 2.10.0 (`ACxx` device, `apiVersion` 4.7, `dbVersion` 25), read 2026-12-25 |
 | Device | KWB-AC35, firmware 2.10.0, `apiVersion` 4.7 |
-| Official documentation | None known. A firmware update can change everything described here. |
+| Official documentation | None known for the HTTP API. A firmware update can change everything described here. The Modbus register map is documented officially, see [`../modbus_register/`](../modbus_register/). |
 
-**Most commands were only read from the JavaScript and never sent**, including nearly all
-that change something. Their parameters and the response fields listed are those the web
-interface uses; the Wallbox may support more. Whether a command only reads or changes
-something follows from its name and use. Only these were really run on the KWB-AC35, and
-they are marked **Tested** in [commands.md](commands.md):
+The commands, their parameters, their access levels and the `status` values below were read
+from the PHP server source of the firmware; the access levels in particular are taken
+straight from the server's `checkAccess` logic. What the firmware does with each command,
+and the exact response fields, still follow the code rather than a live test, so treat
+anything not marked **Tested** as derived from the source, not confirmed on hardware. Only
+these were really run on the KWB-AC35, and they are marked **Tested** in
+[commands.md](commands.md):
 
 | Request | Result |
 |---|---|
@@ -75,11 +77,15 @@ The status of this response is inside `login`, unlike in all other responses:
 | `login.status` | Meaning |
 |---|---|
 | `ok` | Signed in, `login.token` contains the token |
-| `parameter` | Seen with a wrong password; the token is empty |
-| `locked` | Sign-in is locked, according to the web interface for 5 minutes. After how many attempts is unknown. |
+| `parameter` | Wrong password; the token is empty |
+| `locked` | The account is locked for 5 minutes. The server locks an account after 5 failed sign-ins and clears the counter on a successful one. |
 
 A rejected sign-in also returns **HTTP 200**, so check that `login.token` is not empty. Do
-not repeat a rejected sign-in automatically, because the Wallbox can lock it.
+not repeat a rejected sign-in automatically: five wrong tries lock the account for five
+minutes, so a retry loop can lock the operator out.
+
+The login page also offers signing in with an RFID card (`login_rfid`) and a phone pairing
+(`login_smart`); both create a restricted `user` token and are not covered further here.
 
 ### 2. Use the token
 
@@ -132,10 +138,17 @@ can contain HTML entities.
 | `token` | Back to the login page; the token is probably invalid or expired |
 | `network` | Treated as success for the card synchronization and the update search |
 | `pending` | Still running, for example while an RFID card is being learned |
-| `parameter` | Ends the wait for an RFID card. Seen with a wrong password at login and for commands the account may not use. |
+| `parameter` | Ends the wait for an RFID card. Also returned for a command the account may not use (the server then adds `"command not allowed to user <level>"` to the debug field), and seen with a wrong password at login. |
 
-If `status` is `token`, sign in again. How long a token stays valid is unknown.
-Signing in again did not end a session that was open in a browser.
+A command the account may not use returns `parameter` when the token is valid but the level
+is too low, and `token` when there is no valid session at all. So `token` means "sign in
+again", while `parameter` on a command the account is not allowed to use will not change
+after signing in again.
+
+The server deletes a token once its last use is more than **30 minutes** ago, and every
+accepted request refreshes that time. A token therefore stays valid as long as it is used at
+least every 30 minutes. If `status` is `token`, sign in again. Signing in again did not end a
+session that was open in a browser.
 
 ### 5. Sign out
 
@@ -172,18 +185,56 @@ fi
 
 ### Differences between the accounts
 
-The login response does not contain a role, but **the Wallbox itself checks the account**, at
-least for reading. In the test, the installer could read nothing additional, but less than
-the user. These 8 commands return `ok` for `operator` and the status `parameter` without
-data for `admin`:
+The login response does not contain a role, but **the Wallbox itself checks the account** on
+every command, for reading and for writing. The server stores a level with each account and
+checks it in its `checkAccess` logic. The levels, from low to high, are `user`, `keyaccount`,
+`operator`, `admin`, `supplier`, and a `reset` level used only when resetting passwords. The
+two accounts of the login page map to `operator` (the default "User") and `admin` (the
+"Installer"); `user` is the level of an RFID or phone login, and `supplier`/`reset` are
+factory levels not reachable with a normal password.
 
-- `info.php`: `get_schedule`, `get_price`, `get_puplic_access`, `get_mail_settings`,
-  `get_reports`, `get_backup_config`
-- `checkin.php`: `get_checkin_settings`
-- `user.php`: `user_reload`
+The eight reading commands that were refused for `admin` in the test
+(`get_schedule`, `get_price`, `get_puplic_access`, `get_mail_settings`, `get_reports`,
+`get_backup_config`, `get_checkin_settings`, `user_reload`) match the source exactly. The
+tables below list every command whose access differs between the two login accounts, read
+from the server source. A command the account may not use returns `parameter`, not `token`.
 
-Commands that change something were not tested. It is unknown whether the Wallbox refuses
-the installer commands, such as `sync_electrical` or `reset_client`, for `operator`.
+**Only `operator` (not `admin`):**
+
+| File | Commands |
+|---|---|
+| `charging.php` | `schedule_charging`, `abort_charging`, `change_mode_charging` |
+| `info.php` | `get_price`, `get_statistic`, `load_remote_statistic`, `get_remote_statistic`, `get_remote_statistic_csv`, `get_statistic_calibration`, `get_schedule`, `get_wifi_pass`, `get_puplic_access`, `get_reload_status`, `get_calibration_key`, `get_backup_config`, `get_mail_settings`, `get_reports` |
+| `settings.php` | `sync_max_current`, `sync_deauth`, `enable_public_access`, `sync_public_access`, `sync_public_access_delete`, `sync_public_file`, `sync_sound_file`, `test_mail`, `sync_mail_settings`, `sync_report`, `send_report`, `delete_report` |
+| `login.php` | `add_account` |
+| `pairing.php` | `pair_smart` |
+| `user.php` | all (`list_user`, `user_export`, `user_reload`, `user_reload_async`, `user_update`, `user_delete`, `user_update_clients`) |
+| `checkin.php` | all |
+
+**Only `admin` (not `operator`):**
+
+| File | Commands |
+|---|---|
+| `settings.php` | `sync_electrical`, `sync_setup`, `sync_p14`, `sync_protocol`, `sync_tor` |
+
+**Neither `operator` nor `admin` (factory levels `supplier`/`reset` only):**
+
+| File | Commands |
+|---|---|
+| `info.php` | `get_temperature_settings` |
+| `settings.php` | `sync_temperature_settings` |
+| `pairing.php` | `update_pairing_key` |
+| `test.php` | all (`led`, `audio`, `usb`, `system`, `reset`, `pairing`, `config`, `command_return`, `modbus`, `backup`, `account`) |
+| `reset.php` | `reset_passwords` |
+
+Every other command is allowed for both `operator` and `admin`. `get_serial`, `login`,
+`logout`, `login_rfid`, and `login_smart` need no account at all. `public.php` uses the
+public-page token.
+
+Note where the server is more permissive than the web interface: `reset_client` (factory
+reset) and `sync_io_ports` are allowed for **both** accounts in the source, even though the
+menus below show them only to the installer. Do not rely on the menu to keep an account away
+from a command.
 
 The menus of the web interface also differ. This was read only from the JavaScript; no
 command was found that is missing in [commands.md](commands.md):
@@ -216,8 +267,14 @@ None of this was necessary for `get_version`, `search_update_online_async`, and 
 
 ## Not found or unknown
 
-- No command to change the login password or to restore a backup was found.
+- `login.php?action=update_pass` changes a password, but the server hardcodes it to the
+  `keyaccount` and notes "by now only key-user account can change pass", so it cannot change
+  the `operator` or `admin` password. `add_account` adds a `keyaccount`. No command to change
+  the `operator`/`admin` password was found.
+- Restoring a database backup exists as `update.php?action=load_backup`; the web interface
+  does not use it, and it was not tested.
 - No WebSocket or other push channel was found; the web interface polls.
-- Unknown: lifetime of the token, number of attempts until `locked`, permissions per
-  account for commands that change something.
-- Unknown: which Wallbox of a mesh `-1` addresses.
+- Token lifetime, attempts until `locked`, and the per-account permissions are now read from
+  the source (see above): 30 minutes of inactivity, five failed sign-ins, and the access
+  tables.
+- Unknown: which Wallbox of a mesh `-1` addresses (not resolvable from the local source).
