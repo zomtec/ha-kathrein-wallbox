@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Set charging phases",
-      "description": "Choose whether the wallbox charges on one phase (phase 1) or on three phases under EMS control. A set charging current is paused for up to 5 seconds while switching.",
+      "description": "Choose whether the Wallbox charges on one phase (phase 1) or on three phases under EMS control. A set charging current is paused for up to 5 seconds while switching.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
@@ -110,38 +110,40 @@
       "user": {
         "title": "Connect to a Kathrein Wallbox",
         "data": {
-          "host": "Host",
-          "port": "Port",
+          "host": "Wallbox host or IP address",
+          "port": "Modbus port of the Wallbox",
           "unit_id": "Modbus unit ID",
           "scan_interval": "Polling interval (seconds)",
           "allow_control": "Allow control by Home Assistant"
         },
         "data_description": {
-          "host": "IP address or hostname of the Wallbox in your local network. A Modbus proxy has its own section below.",
-          "port": "Modbus TCP port of the Wallbox. The default is 502. Not used with a Modbus proxy.",
+          "host": "IP address or hostname of the Wallbox itself in your local network. Do not enter a Modbus proxy here; it has its own section below.",
+          "port": "Modbus TCP port of the Wallbox. The default is 502. With a Modbus proxy, it is only used to check that the host is the right Wallbox.",
           "unit_id": "Modbus unit ID of the Wallbox. The Wallbox currently ignores it; keep the recommended value 0.",
           "scan_interval": "How often Home Assistant reads the Wallbox, in seconds: 5 to 300 s. The default is 15 s.",
           "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc. You can change this later in the integration options."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus proxy",
+            "name": "Modbus proxy (optional)",
+            "description": "Leave this section empty if Home Assistant connects directly to the Wallbox. A proxy is only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy.",
             "data": {
               "proxy_host": "Modbus proxy host",
               "proxy_port": "Modbus proxy port"
             },
             "data_description": {
-              "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
+              "proxy_host": "IP address or hostname of the system that provides the proxy, for example evcc. The unit ID above also applies to the proxy. Leave empty to connect directly.",
               "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
             }
           },
           "web_interface": {
-            "name": "Password for the Wallbox web interface",
+            "name": "Password for the Wallbox web interface (optional)",
+            "description": "Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Without the password, everything else works as usual.",
             "data": {
               "password": "Password"
             },
             "data_description": {
-              "password": "Password you use to sign in to the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
+              "password": "Password you use to sign in to the web interface of the Wallbox in a browser. It is not a password for the proxy or for Home Assistant. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
             }
           }
         }
@@ -150,36 +152,38 @@
         "title": "Set up discovered Kathrein Wallbox",
         "description": "Home Assistant found a Kathrein Wallbox at {host}. Check the Modbus settings and confirm to add it.",
         "data": {
-          "port": "Port",
+          "port": "Modbus port of the Wallbox",
           "unit_id": "Modbus unit ID",
           "scan_interval": "Polling interval (seconds)",
           "allow_control": "Allow control by Home Assistant"
         },
         "data_description": {
-          "port": "Modbus TCP port of the Wallbox. The default is 502. Not used with a Modbus proxy.",
+          "port": "Modbus TCP port of the Wallbox. The default is 502. With a Modbus proxy, it is only used to check that the host is the right Wallbox.",
           "unit_id": "Modbus unit ID of the Wallbox. The Wallbox currently ignores it; keep the recommended value 0.",
           "scan_interval": "How often Home Assistant reads the Wallbox, in seconds: 5 to 300 s. The default is 15 s.",
           "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc. You can change this later in the integration options."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus proxy",
+            "name": "Modbus proxy (optional)",
+            "description": "Leave this section empty if Home Assistant connects directly to the Wallbox. A proxy is only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy.",
             "data": {
               "proxy_host": "Modbus proxy host",
               "proxy_port": "Modbus proxy port"
             },
             "data_description": {
-              "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
+              "proxy_host": "IP address or hostname of the system that provides the proxy, for example evcc. The unit ID above also applies to the proxy. Leave empty to connect directly.",
               "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
             }
           },
           "web_interface": {
-            "name": "Password for the Wallbox web interface",
+            "name": "Password for the Wallbox web interface (optional)",
+            "description": "Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Without the password, everything else works as usual.",
             "data": {
               "password": "Password"
             },
             "data_description": {
-              "password": "Password you use to sign in to the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
+              "password": "Password you use to sign in to the web interface of the Wallbox in a browser. It is not a password for the proxy or for Home Assistant. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Update Kathrein Wallbox connection",
         "data": {
-          "host": "Host",
-          "port": "Port",
+          "host": "Wallbox host or IP address",
+          "port": "Modbus port of the Wallbox",
           "unit_id": "Modbus unit ID"
         },
         "data_description": {
-          "host": "IP address or hostname of the Wallbox in your local network. A Modbus proxy has its own section below.",
-          "port": "Modbus TCP port of the Wallbox. The default is 502. Not used with a Modbus proxy.",
+          "host": "IP address or hostname of the Wallbox itself in your local network. Do not enter a Modbus proxy here; it has its own section below.",
+          "port": "Modbus TCP port of the Wallbox. The default is 502. With a Modbus proxy, it is only used to check that the host is the right Wallbox.",
           "unit_id": "Modbus unit ID of the Wallbox. The Wallbox currently ignores it; keep the recommended value 0."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus proxy",
+            "name": "Modbus proxy (optional)",
+            "description": "Leave this section empty if Home Assistant connects directly to the Wallbox. A proxy is only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy.",
             "data": {
               "proxy_host": "Modbus proxy host",
               "proxy_port": "Modbus proxy port"
             },
             "data_description": {
-              "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
+              "proxy_host": "IP address or hostname of the system that provides the proxy, for example evcc. The unit ID above also applies to the proxy. Leave empty to connect directly.",
               "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
             }
           },
           "web_interface": {
-            "name": "Password for the Wallbox web interface",
+            "name": "Password for the Wallbox web interface (optional)",
+            "description": "Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Without the password, everything else works as usual.",
             "data": {
               "password": "Password",
               "remove_password": "Remove password"
             },
             "data_description": {
-              "password": "Password you use to sign in to the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Home Assistant stores it unencrypted in its configuration, which is also part of backups. Leave empty to keep the stored password.",
+              "password": "Password you use to sign in to the web interface of the Wallbox in a browser. It is not a password for the proxy or for Home Assistant. Home Assistant stores it unencrypted in its configuration, which is also part of backups. Leave empty to keep the stored password.",
               "remove_password": "Deletes the stored password. Modbus is not affected."
             }
           }
@@ -228,7 +234,7 @@
           "password": "Password"
         },
         "data_description": {
-          "password": "Password you use to sign in to the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
+          "password": "Password you use to sign in to the web interface of the Wallbox in a browser. It is not a password for the proxy or for Home Assistant. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
         }
       }
     },
@@ -258,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "How often Home Assistant reads the Wallbox, in seconds: 5 to 300 s. The default is 15 s.",
-          "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc. You can change this later in the integration options."
+          "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc."
         }
       }
     }

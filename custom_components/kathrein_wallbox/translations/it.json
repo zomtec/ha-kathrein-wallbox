@@ -110,38 +110,40 @@
       "user": {
         "title": "Connetti una wallbox Kathrein",
         "data": {
-          "host": "Host / indirizzo IP",
-          "port": "Porta",
+          "host": "Host o indirizzo IP della wallbox",
+          "port": "Porta Modbus della wallbox",
           "unit_id": "ID unità Modbus",
           "scan_interval": "Intervallo di polling (secondi)",
           "allow_control": "Consenti il controllo da Home Assistant"
         },
         "data_description": {
-          "host": "Indirizzo IP o nome host della wallbox nella rete locale. Un proxy Modbus ha una propria sezione più in basso.",
-          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Non utilizzata con un proxy Modbus.",
+          "host": "Indirizzo IP o nome host della wallbox stessa nella rete locale. Non inserire qui un proxy Modbus: ha una propria sezione più in basso.",
+          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Con un proxy Modbus serve solo a verificare che all’indirizzo dell’host risponda la wallbox corretta.",
           "unit_id": "ID unità Modbus della wallbox. Attualmente la wallbox lo ignora; mantieni il valore consigliato 0.",
           "scan_interval": "Ogni quanto Home Assistant interroga la wallbox, in secondi: da 5 a 300 s. Il valore predefinito è 15 s.",
           "allow_control": "Consente a Home Assistant di modificare la corrente di carica e le fasi della wallbox tramite entità e azioni. Se sulla wallbox è impostato un timeout EMS, Home Assistant ripete regolarmente i setpoint affinché la wallbox non torni ai valori di ripristino. Disattivato per impostazione predefinita affinché Home Assistant non interferisca con un altro gestore energetico come evcc. Puoi modificarlo in seguito nelle opzioni dell’integrazione."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (facoltativo)",
+            "description": "Lascia vuota questa sezione se Home Assistant si connette direttamente alla wallbox. Un proxy serve solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Porta del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
+              "proxy_host": "Indirizzo IP o nome host del sistema che fornisce il proxy, ad esempio evcc. L’ID unità indicato sopra vale anche per il proxy. Lascia vuoto per connetterti direttamente.",
               "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
             }
           },
           "web_interface": {
-            "name": "Password dell’interfaccia web della wallbox",
+            "name": "Password dell’interfaccia web della wallbox (facoltativa)",
+            "description": "Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Senza la password tutto il resto funziona normalmente.",
             "data": {
               "password": "Password"
             },
             "data_description": {
-              "password": "Password con cui accedi all’interfaccia web della wallbox. Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
+              "password": "Password con cui accedi dal browser all’interfaccia web della wallbox. Non è una password per il proxy né per Home Assistant. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
             }
           }
         }
@@ -150,36 +152,38 @@
         "title": "Configura la wallbox Kathrein rilevata",
         "description": "Home Assistant ha rilevato una wallbox Kathrein all’indirizzo {host}. Controlla le impostazioni Modbus e conferma per aggiungerla.",
         "data": {
-          "port": "Porta",
+          "port": "Porta Modbus della wallbox",
           "unit_id": "ID unità Modbus",
           "scan_interval": "Intervallo di polling (secondi)",
           "allow_control": "Consenti il controllo da Home Assistant"
         },
         "data_description": {
-          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Non utilizzata con un proxy Modbus.",
+          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Con un proxy Modbus serve solo a verificare che all’indirizzo dell’host risponda la wallbox corretta.",
           "unit_id": "ID unità Modbus della wallbox. Attualmente la wallbox lo ignora; mantieni il valore consigliato 0.",
           "scan_interval": "Ogni quanto Home Assistant interroga la wallbox, in secondi: da 5 a 300 s. Il valore predefinito è 15 s.",
           "allow_control": "Consente a Home Assistant di modificare la corrente di carica e le fasi della wallbox tramite entità e azioni. Se sulla wallbox è impostato un timeout EMS, Home Assistant ripete regolarmente i setpoint affinché la wallbox non torni ai valori di ripristino. Disattivato per impostazione predefinita affinché Home Assistant non interferisca con un altro gestore energetico come evcc. Puoi modificarlo in seguito nelle opzioni dell’integrazione."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (facoltativo)",
+            "description": "Lascia vuota questa sezione se Home Assistant si connette direttamente alla wallbox. Un proxy serve solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Porta del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
+              "proxy_host": "Indirizzo IP o nome host del sistema che fornisce il proxy, ad esempio evcc. L’ID unità indicato sopra vale anche per il proxy. Lascia vuoto per connetterti direttamente.",
               "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
             }
           },
           "web_interface": {
-            "name": "Password dell’interfaccia web della wallbox",
+            "name": "Password dell’interfaccia web della wallbox (facoltativa)",
+            "description": "Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Senza la password tutto il resto funziona normalmente.",
             "data": {
               "password": "Password"
             },
             "data_description": {
-              "password": "Password con cui accedi all’interfaccia web della wallbox. Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
+              "password": "Password con cui accedi dal browser all’interfaccia web della wallbox. Non è una password per il proxy né per Home Assistant. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Modifica la connessione della wallbox Kathrein",
         "data": {
-          "host": "Host / indirizzo IP",
-          "port": "Porta",
+          "host": "Host o indirizzo IP della wallbox",
+          "port": "Porta Modbus della wallbox",
           "unit_id": "ID unità Modbus"
         },
         "data_description": {
-          "host": "Indirizzo IP o nome host della wallbox nella rete locale. Un proxy Modbus ha una propria sezione più in basso.",
-          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Non utilizzata con un proxy Modbus.",
+          "host": "Indirizzo IP o nome host della wallbox stessa nella rete locale. Non inserire qui un proxy Modbus: ha una propria sezione più in basso.",
+          "port": "Porta Modbus TCP della wallbox. Il valore predefinito è 502. Con un proxy Modbus serve solo a verificare che all’indirizzo dell’host risponda la wallbox corretta.",
           "unit_id": "ID unità Modbus della wallbox. Attualmente la wallbox lo ignora; mantieni il valore consigliato 0."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (facoltativo)",
+            "description": "Lascia vuota questa sezione se Home Assistant si connette direttamente alla wallbox. Un proxy serve solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Porta del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
+              "proxy_host": "Indirizzo IP o nome host del sistema che fornisce il proxy, ad esempio evcc. L’ID unità indicato sopra vale anche per il proxy. Lascia vuoto per connetterti direttamente.",
               "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
             }
           },
           "web_interface": {
-            "name": "Password dell’interfaccia web della wallbox",
+            "name": "Password dell’interfaccia web della wallbox (facoltativa)",
+            "description": "Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Senza la password tutto il resto funziona normalmente.",
             "data": {
               "password": "Password",
               "remove_password": "Rimuovi la password"
             },
             "data_description": {
-              "password": "Password con cui accedi all’interfaccia web della wallbox. Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup. Lascia vuoto per mantenere la password salvata.",
+              "password": "Password con cui accedi dal browser all’interfaccia web della wallbox. Non è una password per il proxy né per Home Assistant. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup. Lascia vuoto per mantenere la password salvata.",
               "remove_password": "Elimina la password salvata. Modbus non è interessato."
             }
           }
@@ -228,7 +234,7 @@
           "password": "Password"
         },
         "data_description": {
-          "password": "Password con cui accedi all’interfaccia web della wallbox. Necessaria solo per le funzioni che Modbus non offre, come il riavvio della wallbox. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
+          "password": "Password con cui accedi dal browser all’interfaccia web della wallbox. Non è una password per il proxy né per Home Assistant. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
         }
       }
     },
@@ -258,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Ogni quanto Home Assistant interroga la wallbox, in secondi: da 5 a 300 s. Il valore predefinito è 15 s.",
-          "allow_control": "Consente a Home Assistant di modificare la corrente di carica e le fasi della wallbox tramite entità e azioni. Se sulla wallbox è impostato un timeout EMS, Home Assistant ripete regolarmente i setpoint affinché la wallbox non torni ai valori di ripristino. Disattivato per impostazione predefinita affinché Home Assistant non interferisca con un altro gestore energetico come evcc. Puoi modificarlo in seguito nelle opzioni dell’integrazione."
+          "allow_control": "Consente a Home Assistant di modificare la corrente di carica e le fasi della wallbox tramite entità e azioni. Se sulla wallbox è impostato un timeout EMS, Home Assistant ripete regolarmente i setpoint affinché la wallbox non torni ai valori di ripristino. Disattivato per impostazione predefinita affinché Home Assistant non interferisca con un altro gestore energetico come evcc."
         }
       }
     }
@@ -295,7 +301,7 @@
       "message": "La wallbox non ha fornito un numero di serie."
     },
     "wrong_wallbox": {
-      "message": "All'indirizzo configurato risponde un'altra wallbox. Se questa wallbox ha un nuovo indirizzo, usa Riconfigura."
+      "message": "All’indirizzo configurato risponde un’altra wallbox. Se questa wallbox ha un nuovo indirizzo, usa Riconfigura."
     },
     "update_failed": {
       "message": "Impossibile leggere la wallbox: {error}"

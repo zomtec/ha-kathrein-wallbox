@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Configurar las fases de carga",
-      "description": "Elige si el wallbox carga en una fase (fase 1) o en tres fases bajo el control EMS. Una corriente de carga ajustada se pausa hasta 5 segundos durante la conmutación.",
+      "description": "Elige si la wallbox carga en una fase (fase 1) o en tres fases bajo el control EMS. Una corriente de carga ajustada se pausa hasta 5 segundos durante la conmutación.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
@@ -110,38 +110,40 @@
       "user": {
         "title": "Conectar una wallbox Kathrein",
         "data": {
-          "host": "Host / dirección IP",
-          "port": "Puerto",
+          "host": "Host o dirección IP de la wallbox",
+          "port": "Puerto Modbus de la wallbox",
           "unit_id": "ID de unidad Modbus",
           "scan_interval": "Intervalo de consulta (segundos)",
           "allow_control": "Permitir el control desde Home Assistant"
         },
         "data_description": {
-          "host": "Dirección IP o nombre de host de la wallbox en tu red local. El proxy Modbus tiene su propia sección más abajo.",
-          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. No se utiliza con un proxy Modbus.",
+          "host": "Dirección IP o nombre de host de la propia wallbox en tu red local. No introduzcas aquí un proxy Modbus: tiene su propia sección más abajo.",
+          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. Con un proxy Modbus solo se utiliza para comprobar que en el host responde la wallbox correcta.",
           "unit_id": "ID de unidad Modbus de la wallbox. Actualmente la wallbox lo ignora; mantén el valor recomendado 0.",
           "scan_interval": "Con qué frecuencia Home Assistant consulta la wallbox, en segundos: de 5 a 300 s. El valor predeterminado es 15 s.",
-          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc. Puede cambiarlo más tarde en las opciones de la integración."
+          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc. Puedes cambiarlo más tarde en las opciones de la integración."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (opcional)",
+            "description": "Deja esta sección vacía si Home Assistant se conecta directamente a la wallbox. Solo se necesita un proxy si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Puerto del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Solo es necesario si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy y utiliza el ID de unidad indicado arriba. Déjalo vacío para conectar directamente.",
+              "proxy_host": "Dirección IP o nombre de host del sistema que proporciona el proxy, por ejemplo evcc. El ID de unidad indicado arriba también se aplica al proxy. Déjalo vacío para conectar directamente.",
               "proxy_port": "Puerto Modbus TCP del proxy. Obligatorio si se indica un host de proxy."
             }
           },
           "web_interface": {
-            "name": "Contraseña de la interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox (opcional)",
+            "description": "Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Sin la contraseña, todo lo demás funciona con normalidad.",
             "data": {
               "password": "Contraseña"
             },
             "data_description": {
-              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox. Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
+              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox desde un navegador. No es una contraseña del proxy ni de Home Assistant. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
             }
           }
         }
@@ -150,36 +152,38 @@
         "title": "Configurar la wallbox Kathrein encontrada",
         "description": "Home Assistant ha encontrado una wallbox Kathrein en {host}. Revisa los ajustes de Modbus y confirma para añadirla.",
         "data": {
-          "port": "Puerto",
+          "port": "Puerto Modbus de la wallbox",
           "unit_id": "ID de unidad Modbus",
           "scan_interval": "Intervalo de consulta (segundos)",
           "allow_control": "Permitir el control desde Home Assistant"
         },
         "data_description": {
-          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. No se utiliza con un proxy Modbus.",
+          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. Con un proxy Modbus solo se utiliza para comprobar que en el host responde la wallbox correcta.",
           "unit_id": "ID de unidad Modbus de la wallbox. Actualmente la wallbox lo ignora; mantén el valor recomendado 0.",
           "scan_interval": "Con qué frecuencia Home Assistant consulta la wallbox, en segundos: de 5 a 300 s. El valor predeterminado es 15 s.",
-          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc. Puede cambiarlo más tarde en las opciones de la integración."
+          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc. Puedes cambiarlo más tarde en las opciones de la integración."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (opcional)",
+            "description": "Deja esta sección vacía si Home Assistant se conecta directamente a la wallbox. Solo se necesita un proxy si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Puerto del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Solo es necesario si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy y utiliza el ID de unidad indicado arriba. Déjalo vacío para conectar directamente.",
+              "proxy_host": "Dirección IP o nombre de host del sistema que proporciona el proxy, por ejemplo evcc. El ID de unidad indicado arriba también se aplica al proxy. Déjalo vacío para conectar directamente.",
               "proxy_port": "Puerto Modbus TCP del proxy. Obligatorio si se indica un host de proxy."
             }
           },
           "web_interface": {
-            "name": "Contraseña de la interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox (opcional)",
+            "description": "Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Sin la contraseña, todo lo demás funciona con normalidad.",
             "data": {
               "password": "Contraseña"
             },
             "data_description": {
-              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox. Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
+              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox desde un navegador. No es una contraseña del proxy ni de Home Assistant. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Actualizar la conexión de la wallbox Kathrein",
         "data": {
-          "host": "Host / dirección IP",
-          "port": "Puerto",
+          "host": "Host o dirección IP de la wallbox",
+          "port": "Puerto Modbus de la wallbox",
           "unit_id": "ID de unidad Modbus"
         },
         "data_description": {
-          "host": "Dirección IP o nombre de host de la wallbox en tu red local. El proxy Modbus tiene su propia sección más abajo.",
-          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. No se utiliza con un proxy Modbus.",
+          "host": "Dirección IP o nombre de host de la propia wallbox en tu red local. No introduzcas aquí un proxy Modbus: tiene su propia sección más abajo.",
+          "port": "Puerto Modbus TCP de la wallbox. El valor predeterminado es 502. Con un proxy Modbus solo se utiliza para comprobar que en el host responde la wallbox correcta.",
           "unit_id": "ID de unidad Modbus de la wallbox. Actualmente la wallbox lo ignora; mantén el valor recomendado 0."
         },
         "sections": {
           "proxy": {
-            "name": "Proxy Modbus",
+            "name": "Proxy Modbus (opcional)",
+            "description": "Deja esta sección vacía si Home Assistant se conecta directamente a la wallbox. Solo se necesita un proxy si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy.",
             "data": {
               "proxy_host": "Host del proxy Modbus",
               "proxy_port": "Puerto del proxy Modbus"
             },
             "data_description": {
-              "proxy_host": "Solo es necesario si otro sistema, como evcc, proporciona la conexión Modbus. Home Assistant lee y controla entonces la wallbox únicamente a través de este proxy y utiliza el ID de unidad indicado arriba. Déjalo vacío para conectar directamente.",
+              "proxy_host": "Dirección IP o nombre de host del sistema que proporciona el proxy, por ejemplo evcc. El ID de unidad indicado arriba también se aplica al proxy. Déjalo vacío para conectar directamente.",
               "proxy_port": "Puerto Modbus TCP del proxy. Obligatorio si se indica un host de proxy."
             }
           },
           "web_interface": {
-            "name": "Contraseña de la interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox (opcional)",
+            "description": "Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Sin la contraseña, todo lo demás funciona con normalidad.",
             "data": {
               "password": "Contraseña",
               "remove_password": "Eliminar la contraseña"
             },
             "data_description": {
-              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox. Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad. Déjalo vacío para conservar la contraseña guardada.",
+              "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox desde un navegador. No es una contraseña del proxy ni de Home Assistant. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad. Déjalo vacío para conservar la contraseña guardada.",
               "remove_password": "Borra la contraseña guardada. Modbus no se ve afectado."
             }
           }
@@ -228,12 +234,12 @@
           "password": "Contraseña"
         },
         "data_description": {
-          "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox. Solo es necesaria para funciones que Modbus no ofrece, como reiniciar la wallbox. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
+          "password": "Contraseña con la que inicias sesión en la interfaz web de la wallbox desde un navegador. No es una contraseña del proxy ni de Home Assistant. Home Assistant la guarda sin cifrar en su configuración, que también forma parte de las copias de seguridad."
         }
       }
     },
     "error": {
-      "cannot_connect": "No se puede conectar. Comprueba la dirección y que el servidor Modbus esté habilitado en la interfaz web del wallbox, en \"Settings > Modbus TCP control\".",
+      "cannot_connect": "No se puede conectar. Comprueba la dirección y que el servidor Modbus esté habilitado en la interfaz web de la wallbox, en \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Introduce tanto el host como el puerto del proxy Modbus, o deja ambos vacíos.",
       "unsupported_device": "El dispositivo comunica una versión del mapa no compatible o ningún número de serie.",
       "invalid_auth": "La interfaz web ha rechazado la contraseña.",
@@ -258,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Con qué frecuencia Home Assistant consulta la wallbox, en segundos: de 5 a 300 s. El valor predeterminado es 15 s.",
-          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc. Puede cambiarlo más tarde en las opciones de la integración."
+          "allow_control": "Permite que Home Assistant cambie la corriente de carga y las fases de la wallbox mediante entidades y acciones. Si la wallbox tiene configurado un tiempo de espera EMS, Home Assistant repite los valores de consigna periódicamente para que la wallbox no vuelva a sus valores de respaldo. Desactivado de forma predeterminada para que Home Assistant no interfiera con otro gestor de energía como evcc."
         }
       }
     }
@@ -271,10 +277,10 @@
       "message": "La wallbox {title} no está activa."
     },
     "ems_control_disabled": {
-      "message": "El control EMS está desactivado. Active el control EMS antes de cambiar las consignas EMS."
+      "message": "El control EMS está desactivado. Activa el control EMS antes de cambiar las consignas EMS."
     },
     "control_not_allowed": {
-      "message": "El control desde Home Assistant no está permitido. Permítalo primero en las opciones de la integración."
+      "message": "El control desde Home Assistant no está permitido. Permítelo primero en las opciones de la integración."
     },
     "current_below_minimum": {
       "message": "La corriente de carga EMS debe ser 0 A (pausar la carga) o de al menos {min_current} A."
@@ -521,12 +527,12 @@
   },
   "issues": {
     "invalid_phase_rotation": {
-      "title": "Secuencia de fases no válida en el wallbox",
-      "description": "El wallbox {title} indica la asignación de fases {line_mapping}, que es una secuencia de fases no válida (campo giratorio antihorario). Haga que un electricista cualificado revise la conexión a la red y la asignación de fases configurada durante la instalación. La secuencia de fases solo se vuelve a comprobar al recargar la integración o reiniciar Home Assistant."
+      "title": "Secuencia de fases no válida en la wallbox",
+      "description": "La wallbox {title} indica la asignación de fases {line_mapping}, que es una secuencia de fases no válida (campo giratorio antihorario). Haz que un electricista cualificado revise la conexión a la red y la asignación de fases configurada durante la instalación. La secuencia de fases solo se vuelve a comprobar al recargar la integración o reiniciar Home Assistant."
     },
     "unsupported_mapping_version": {
-      "title": "Versión del mapa de registros no compatible en el wallbox",
-      "description": "El wallbox {title} comunica la versión {mapping_version} del mapa de registros, pero esta integración es compatible con la versión {supported_version}. Esto puede ocurrir después de una actualización del firmware. La lectura y el control continúan, pero los valores pueden ser erróneos y las órdenes pueden llegar al registro equivocado, así que compruébalos. [Abre una incidencia]({issues_url}) e indica la versión comunicada."
+      "title": "Versión del mapa de registros no compatible en la wallbox",
+      "description": "La wallbox {title} comunica la versión {mapping_version} del mapa de registros, pero esta integración es compatible con la versión {supported_version}. Esto puede ocurrir después de una actualización del firmware. La lectura y el control continúan, pero los valores pueden ser erróneos y las órdenes pueden llegar al registro equivocado, así que compruébalos. [Abre una incidencia]({issues_url}) e indica la versión comunicada."
     }
   }
 }

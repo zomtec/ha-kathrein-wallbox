@@ -110,38 +110,40 @@
       "user": {
         "title": "Tilslut en Kathrein-ladeboks",
         "data": {
-          "host": "Vært / IP-adresse",
-          "port": "Port",
+          "host": "Ladeboksens vært eller IP-adresse",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id",
           "scan_interval": "Forespørgselsinterval (sekunder)",
           "allow_control": "Tillad styring fra Home Assistant"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller værtsnavn på dit lokale netværk. En Modbus-proxy har sit eget afsnit nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0.",
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
             }
           }
         }
@@ -150,36 +152,38 @@
         "title": "Opsæt fundet Kathrein-ladeboks",
         "description": "Home Assistant har fundet en Kathrein-ladeboks på {host}. Kontrollér Modbus-indstillingerne, og bekræft for at tilføje den.",
         "data": {
-          "port": "Port",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id",
           "scan_interval": "Forespørgselsinterval (sekunder)",
           "allow_control": "Tillad styring fra Home Assistant"
         },
         "data_description": {
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0.",
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Opdatér forbindelsen til Kathrein-ladeboksen",
         "data": {
-          "host": "Vært / IP-adresse",
-          "port": "Port",
+          "host": "Ladeboksens vært eller IP-adresse",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller værtsnavn på dit lokale netværk. En Modbus-proxy har sit eget afsnit nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode",
               "remove_password": "Fjern adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier. Lad feltet være tomt for at beholde den gemte adgangskode.",
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier. Lad feltet være tomt for at beholde den gemte adgangskode.",
               "remove_password": "Sletter den gemte adgangskode. Modbus påvirkes ikke."
             }
           }
@@ -228,12 +234,12 @@
           "password": "Adgangskode"
         },
         "data_description": {
-          "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+          "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
         }
       }
     },
     "error": {
-      "cannot_connect": "Kunne ikke oprette forbindelse. Kontrollér adressen, og at Modbus-serveren er aktiveret i wallboxens webgrænseflade under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Kunne ikke oprette forbindelse. Kontrollér adressen, og at Modbus-serveren er aktiveret i ladeboksens webgrænseflade under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Angiv både vært og port for Modbus-proxyen, eller lad begge felter være tomme.",
       "unsupported_device": "Enheden rapporterer en ikke-understøttet mappingversion eller intet serienummer.",
       "invalid_auth": "Webgrænsefladen afviste adgangskoden.",
@@ -258,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc."
         }
       }
     }
@@ -521,12 +527,12 @@
   },
   "issues": {
     "invalid_phase_rotation": {
-      "title": "Ugyldig fasefølge på wallboxen",
-      "description": "Wallboxen {title} melder fasetilordningen {line_mapping}, som er en ugyldig fasefølge (venstredrejende felt). Få nettilslutningen og den fasetilordning, der blev indstillet ved installationen, kontrolleret af en autoriseret elinstallatør. Fasefølgen kontrolleres først igen, når integrationen genindlæses, eller Home Assistant genstartes."
+      "title": "Ugyldig fasefølge på ladeboksen",
+      "description": "Ladeboksen {title} melder fasetilordningen {line_mapping}, som er en ugyldig fasefølge (venstredrejende felt). Få nettilslutningen og den fasetilordning, der blev indstillet ved installationen, kontrolleret af en autoriseret elinstallatør. Fasefølgen kontrolleres først igen, når integrationen genindlæses, eller Home Assistant genstartes."
     },
     "unsupported_mapping_version": {
-      "title": "Ikke-understøttet version af registermapping på wallboxen",
-      "description": "Wallboxen {title} rapporterer registermapping version {mapping_version}, men denne integration understøtter version {supported_version}. Det kan ske efter en firmwareopdatering. Aflæsning og styring fortsætter, men værdierne kan være forkerte, og kommandoer kan ende i det forkerte register, så kontrollér dem. [Opret venligst et issue]({issues_url}), og angiv den rapporterede version."
+      "title": "Ikke-understøttet version af registermapping på ladeboksen",
+      "description": "Ladeboksen {title} rapporterer registermapping version {mapping_version}, men denne integration understøtter version {supported_version}. Det kan ske efter en firmwareopdatering. Aflæsning og styring fortsætter, men værdierne kan være forkerte, og kommandoer kan ende i det forkerte register, så kontrollér dem. [Opret venligst et issue]({issues_url}), og angiv den rapporterede version."
     }
   }
 }
