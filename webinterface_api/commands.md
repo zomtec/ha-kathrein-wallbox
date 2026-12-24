@@ -14,11 +14,13 @@ parameters listed. `user` is not repeated in the tables. `POST` commands are mar
 - **Critical:** restarts, resets, or updates the Wallbox, or can make it unreachable or
   affect its electrical limits.
 
-Without the note **Tested**, a command was only read from the JavaScript and never sent. For
-tested reading commands, the response lists the fields the KWB-AC35 really returned; for all
-others, only the fields the web interface uses. The meaning of most fields is not documented.
+Without the note **Tested**, a command was read from the firmware's PHP server source and
+not run on hardware. For tested reading commands, the response lists the fields the KWB-AC35
+really returned; for all others, the fields the web interface uses. The meaning of most
+fields is not documented.
 **Refused for the installer** means that the account `admin` gets the status `parameter` and
-no data.
+no data; which account may use which command is listed in full in
+[README.md](README.md#differences-between-the-accounts), read from the server source.
 **Sensitive** marks responses that must not be published.
 
 | File | Commands | Topic |
