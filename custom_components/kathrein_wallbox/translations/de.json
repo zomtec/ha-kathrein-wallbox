@@ -49,7 +49,7 @@
     },
     "set_charging_current": {
       "name": "Ladestrom Vorgabe einstellen",
-      "description": "Den von der EMS angeforderten Ladestrom einstellen.",
+      "description": "Den vom EMS angeforderten Ladestrom einstellen.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
@@ -118,7 +118,7 @@
         },
         "data_description": {
           "host": "IP-Adresse oder Hostname der Wallbox selbst in deinem lokalen Netzwerk. Trage hier keinen Modbus Proxy ein, dafür gibt es unten einen eigenen Bereich.",
-          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Wird mit einem Modbus Proxy nicht verwendet.",
+          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Mit einem Modbus Proxy dient er nur zur Prüfung, ob unter dem Host die richtige Wallbox antwortet.",
           "unit_id": "Modbus Unit ID der Wallbox. Die Wallbox ignoriert sie derzeit; behalte den empfohlenen Wert 0 bei.",
           "scan_interval": "Wie oft Home Assistant die Wallbox abfragt, in Sekunden: 5 bis 300 s. Standard ist 15 s.",
           "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt. Die Einstellung kann später in den Optionen der Integration geändert werden."
@@ -158,7 +158,7 @@
           "allow_control": "Steuerung durch Home Assistant erlauben"
         },
         "data_description": {
-          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Wird mit einem Modbus Proxy nicht verwendet.",
+          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Mit einem Modbus Proxy dient er nur zur Prüfung, ob unter dem Host die richtige Wallbox antwortet.",
           "unit_id": "Modbus Unit ID der Wallbox. Die Wallbox ignoriert sie derzeit; behalte den empfohlenen Wert 0 bei.",
           "scan_interval": "Wie oft Home Assistant die Wallbox abfragt, in Sekunden: 5 bis 300 s. Standard ist 15 s.",
           "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt. Die Einstellung kann später in den Optionen der Integration geändert werden."
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "IP-Adresse oder Hostname der Wallbox selbst in deinem lokalen Netzwerk. Trage hier keinen Modbus Proxy ein, dafür gibt es unten einen eigenen Bereich.",
-          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Wird mit einem Modbus Proxy nicht verwendet.",
+          "port": "Modbus TCP Port der Wallbox. Standard ist 502. Mit einem Modbus Proxy dient er nur zur Prüfung, ob unter dem Host die richtige Wallbox antwortet.",
           "unit_id": "Modbus Unit ID der Wallbox. Die Wallbox ignoriert sie derzeit; behalte den empfohlenen Wert 0 bei."
         },
         "sections": {
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Wie oft Home Assistant die Wallbox abfragt, in Sekunden: 5 bis 300 s. Standard ist 15 s.",
-          "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt. Die Einstellung kann später in den Optionen der Integration geändert werden."
+          "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt."
         }
       }
     }
@@ -378,7 +378,7 @@
           "charging_active": "Ladevorgang aktiv",
           "charging_paused": "Ladevorgang pausiert",
           "charging_completed": "Ladevorgang abgeschlossen",
-          "rfid_pairing": "RFID-Kopplung",
+          "rfid_pairing": "RFID Kopplung",
           "error": "Fehler"
         }
       },

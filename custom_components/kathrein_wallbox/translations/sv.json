@@ -118,7 +118,7 @@
         },
         "data_description": {
           "host": "IP-adress eller värdnamn för själva laddboxen i ditt lokala nätverk. Ange inte en Modbus-proxy här; den har ett eget avsnitt nedan.",
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Används inte med en Modbus-proxy.",
+          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
           "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0.",
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
@@ -158,7 +158,7 @@
           "allow_control": "Tillåt styrning från Home Assistant"
         },
         "data_description": {
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Används inte med en Modbus-proxy.",
+          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
           "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0.",
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "IP-adress eller värdnamn för själva laddboxen i ditt lokala nätverk. Ange inte en Modbus-proxy här; den har ett eget avsnitt nedan.",
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Används inte med en Modbus-proxy.",
+          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
           "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0."
         },
         "sections": {
@@ -239,7 +239,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i wallboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i laddboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Ange både värd och port för Modbus-proxyn, eller lämna båda tomma.",
       "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer.",
       "invalid_auth": "Webbgränssnittet avvisade lösenordet.",
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
-          "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
+          "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc."
         }
       }
     }

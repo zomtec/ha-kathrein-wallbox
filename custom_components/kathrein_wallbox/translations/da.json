@@ -118,10 +118,10 @@
         },
         "data_description": {
           "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0.",
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
         },
         "sections": {
           "proxy": {
@@ -158,10 +158,10 @@
           "allow_control": "Tillad styring fra Home Assistant"
         },
         "data_description": {
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0.",
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
         },
         "sections": {
           "proxy": {
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy bruges den kun til at kontrollere, at den rigtige ladeboks svarer på værtsadressen.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0."
         },
         "sections": {
@@ -239,7 +239,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Kunne ikke oprette forbindelse. Kontrollér adressen, og at Modbus-serveren er aktiveret i wallboxens webgrænseflade under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Kunne ikke oprette forbindelse. Kontrollér adressen, og at Modbus-serveren er aktiveret i ladeboksens webgrænseflade under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Angiv både vært og port for Modbus-proxyen, eller lad begge felter være tomme.",
       "unsupported_device": "Enheden rapporterer en ikke-understøttet mappingversion eller intet serienummer.",
       "invalid_auth": "Webgrænsefladen afviste adgangskoden.",
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant setpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc. Du kan ændre dette senere i integrationens indstillinger."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc."
         }
       }
     }
@@ -527,12 +527,12 @@
   },
   "issues": {
     "invalid_phase_rotation": {
-      "title": "Ugyldig fasefølge på wallboxen",
-      "description": "Wallboxen {title} melder fasetilordningen {line_mapping}, som er en ugyldig fasefølge (venstredrejende felt). Få nettilslutningen og den fasetilordning, der blev indstillet ved installationen, kontrolleret af en autoriseret elinstallatør. Fasefølgen kontrolleres først igen, når integrationen genindlæses, eller Home Assistant genstartes."
+      "title": "Ugyldig fasefølge på ladeboksen",
+      "description": "Ladeboksen {title} melder fasetilordningen {line_mapping}, som er en ugyldig fasefølge (venstredrejende felt). Få nettilslutningen og den fasetilordning, der blev indstillet ved installationen, kontrolleret af en autoriseret elinstallatør. Fasefølgen kontrolleres først igen, når integrationen genindlæses, eller Home Assistant genstartes."
     },
     "unsupported_mapping_version": {
-      "title": "Ikke-understøttet version af registermapping på wallboxen",
-      "description": "Wallboxen {title} rapporterer registermapping version {mapping_version}, men denne integration understøtter version {supported_version}. Det kan ske efter en firmwareopdatering. Aflæsning og styring fortsætter, men værdierne kan være forkerte, og kommandoer kan ende i det forkerte register, så kontrollér dem. [Opret venligst et issue]({issues_url}), og angiv den rapporterede version."
+      "title": "Ikke-understøttet version af registermapping på ladeboksen",
+      "description": "Ladeboksen {title} rapporterer registermapping version {mapping_version}, men denne integration understøtter version {supported_version}. Det kan ske efter en firmwareopdatering. Aflæsning og styring fortsætter, men værdierne kan være forkerte, og kommandoer kan ende i det forkerte register, så kontrollér dem. [Opret venligst et issue]({issues_url}), og angiv den rapporterede version."
     }
   }
 }

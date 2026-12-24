@@ -118,7 +118,7 @@
         },
         "data_description": {
           "host": "Endereço IP ou nome do anfitrião da própria wallbox na sua rede local. Não introduza aqui um proxy Modbus; este tem a sua própria secção abaixo.",
-          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Não é utilizada com um proxy Modbus.",
+          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Com um proxy Modbus, serve apenas para verificar se a wallbox correta responde no endereço do anfitrião.",
           "unit_id": "ID da unidade Modbus da wallbox. Atualmente a wallbox ignora-o; mantenha o valor recomendado 0.",
           "scan_interval": "Com que frequência o Home Assistant consulta a wallbox, em segundos: de 5 a 300 s. O valor predefinido é 15 s.",
           "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc. Pode alterar esta definição mais tarde nas opções da integração."
@@ -158,7 +158,7 @@
           "allow_control": "Permitir o controlo pelo Home Assistant"
         },
         "data_description": {
-          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Não é utilizada com um proxy Modbus.",
+          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Com um proxy Modbus, serve apenas para verificar se a wallbox correta responde no endereço do anfitrião.",
           "unit_id": "ID da unidade Modbus da wallbox. Atualmente a wallbox ignora-o; mantenha o valor recomendado 0.",
           "scan_interval": "Com que frequência o Home Assistant consulta a wallbox, em segundos: de 5 a 300 s. O valor predefinido é 15 s.",
           "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc. Pode alterar esta definição mais tarde nas opções da integração."
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "Endereço IP ou nome do anfitrião da própria wallbox na sua rede local. Não introduza aqui um proxy Modbus; este tem a sua própria secção abaixo.",
-          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Não é utilizada com um proxy Modbus.",
+          "port": "Porta Modbus TCP da wallbox. O valor predefinido é 502. Com um proxy Modbus, serve apenas para verificar se a wallbox correta responde no endereço do anfitrião.",
           "unit_id": "ID da unidade Modbus da wallbox. Atualmente a wallbox ignora-o; mantenha o valor recomendado 0."
         },
         "sections": {
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Com que frequência o Home Assistant consulta a wallbox, em segundos: de 5 a 300 s. O valor predefinido é 15 s.",
-          "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc. Pode alterar esta definição mais tarde nas opções da integração."
+          "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc."
         }
       }
     }

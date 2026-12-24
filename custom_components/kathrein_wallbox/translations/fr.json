@@ -35,7 +35,7 @@
     },
     "set_relay_matrix": {
       "name": "Définir les phases de charge",
-      "description": "Choisir si la wallbox charge sur une phase (phase 1) ou sur trois phases sous la commande EMS. Un courant de charge réglé est mis en pause jusqu'à 5 secondes pendant la commutation.",
+      "description": "Choisir si la wallbox charge sur une phase (phase 1) ou sur trois phases sous la commande EMS. Un courant de charge réglé est mis en pause jusqu’à 5 secondes pendant la commutation.",
       "fields": {
         "device_id": {
           "name": "Wallbox",
@@ -118,7 +118,7 @@
         },
         "data_description": {
           "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas de proxy Modbus ici ; il a sa propre section ci-dessous.",
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Non utilisé avec un proxy Modbus.",
+          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
           "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0.",
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
           "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc. Vous pourrez modifier ce réglage plus tard dans les options de l’intégration."
@@ -158,7 +158,7 @@
           "allow_control": "Autoriser la commande par Home Assistant"
         },
         "data_description": {
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Non utilisé avec un proxy Modbus.",
+          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
           "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0.",
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
           "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc. Vous pourrez modifier ce réglage plus tard dans les options de l’intégration."
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas de proxy Modbus ici ; il a sa propre section ci-dessous.",
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Non utilisé avec un proxy Modbus.",
+          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
           "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0."
         },
         "sections": {
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
-          "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc. Vous pourrez modifier ce réglage plus tard dans les options de l’intégration."
+          "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc."
         }
       }
     }

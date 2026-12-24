@@ -114,14 +114,14 @@
           "port": "Port Modbus wallboxa",
           "unit_id": "Identyfikator jednostki Modbus",
           "scan_interval": "Interwał odpytywania (sekundy)",
-          "allow_control": "Zezwól na sterowanie z Home Assistant"
+          "allow_control": "Zezwól na sterowanie z Home Assistanta"
         },
         "data_description": {
           "host": "Adres IP lub nazwa hosta samego wallboxa w sieci lokalnej. Nie podawaj tutaj proxy Modbus; ma ono własną sekcję poniżej.",
-          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Nieużywany z proxy Modbus.",
+          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Z proxy Modbus służy tylko do sprawdzenia, czy pod adresem hosta odpowiada właściwy wallbox.",
           "unit_id": "Identyfikator jednostki Modbus wallboxa. Wallbox obecnie go ignoruje; pozostaw zalecaną wartość 0.",
           "scan_interval": "Jak często Home Assistant odpytuje wallbox, w sekundach: od 5 do 300 s. Wartość domyślna to 15 s.",
-          "allow_control": "Pozwala Home Assistant zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc. Ustawienie można później zmienić w opcjach integracji."
+          "allow_control": "Pozwala Home Assistantowi zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc. Ustawienie można później zmienić w opcjach integracji."
         },
         "sections": {
           "proxy": {
@@ -155,13 +155,13 @@
           "port": "Port Modbus wallboxa",
           "unit_id": "Identyfikator jednostki Modbus",
           "scan_interval": "Interwał odpytywania (sekundy)",
-          "allow_control": "Zezwól na sterowanie z Home Assistant"
+          "allow_control": "Zezwól na sterowanie z Home Assistanta"
         },
         "data_description": {
-          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Nieużywany z proxy Modbus.",
+          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Z proxy Modbus służy tylko do sprawdzenia, czy pod adresem hosta odpowiada właściwy wallbox.",
           "unit_id": "Identyfikator jednostki Modbus wallboxa. Wallbox obecnie go ignoruje; pozostaw zalecaną wartość 0.",
           "scan_interval": "Jak często Home Assistant odpytuje wallbox, w sekundach: od 5 do 300 s. Wartość domyślna to 15 s.",
-          "allow_control": "Pozwala Home Assistant zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc. Ustawienie można później zmienić w opcjach integracji."
+          "allow_control": "Pozwala Home Assistantowi zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc. Ustawienie można później zmienić w opcjach integracji."
         },
         "sections": {
           "proxy": {
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "Adres IP lub nazwa hosta samego wallboxa w sieci lokalnej. Nie podawaj tutaj proxy Modbus; ma ono własną sekcję poniżej.",
-          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Nieużywany z proxy Modbus.",
+          "port": "Port Modbus TCP wallboxa. Wartość domyślna to 502. Z proxy Modbus służy tylko do sprawdzenia, czy pod adresem hosta odpowiada właściwy wallbox.",
           "unit_id": "Identyfikator jednostki Modbus wallboxa. Wallbox obecnie go ignoruje; pozostaw zalecaną wartość 0."
         },
         "sections": {
@@ -260,11 +260,11 @@
         "title": "Ustawienia odpytywania i sterowania",
         "data": {
           "scan_interval": "Interwał odpytywania (sekundy)",
-          "allow_control": "Zezwól na sterowanie z Home Assistant"
+          "allow_control": "Zezwól na sterowanie z Home Assistanta"
         },
         "data_description": {
           "scan_interval": "Jak często Home Assistant odpytuje wallbox, w sekundach: od 5 do 300 s. Wartość domyślna to 15 s.",
-          "allow_control": "Pozwala Home Assistant zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc. Ustawienie można później zmienić w opcjach integracji."
+          "allow_control": "Pozwala Home Assistantowi zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc."
         }
       }
     }
@@ -280,7 +280,7 @@
       "message": "Sterowanie EMS jest wyłączone. Włącz sterowanie EMS przed zmianą wartości zadanych EMS."
     },
     "control_not_allowed": {
-      "message": "Sterowanie z Home Assistant jest niedozwolone. Najpierw zezwól na nie w opcjach integracji."
+      "message": "Sterowanie z Home Assistanta jest niedozwolone. Najpierw zezwól na nie w opcjach integracji."
     },
     "current_below_minimum": {
       "message": "Prąd ładowania EMS musi wynosić 0 A (wstrzymanie ładowania) lub co najmniej {min_current} A."
@@ -528,7 +528,7 @@
   "issues": {
     "invalid_phase_rotation": {
       "title": "Nieprawidłowa kolejność faz w wallboxie",
-      "description": "Wallbox {title} zgłasza przyporządkowanie faz {line_mapping}, co oznacza nieprawidłową kolejność faz (lewoskrętne pole wirujące). Zleć sprawdzenie przyłącza sieciowego i przyporządkowania faz ustawionego podczas instalacji wykwalifikowanemu elektrykowi. Kolejność faz zostanie ponownie sprawdzona dopiero po ponownym załadowaniu integracji lub ponownym uruchomieniu Home Assistant."
+      "description": "Wallbox {title} zgłasza przyporządkowanie faz {line_mapping}, co oznacza nieprawidłową kolejność faz (lewoskrętne pole wirujące). Zleć sprawdzenie przyłącza sieciowego i przyporządkowania faz ustawionego podczas instalacji wykwalifikowanemu elektrykowi. Kolejność faz zostanie ponownie sprawdzona dopiero po ponownym załadowaniu integracji lub ponownym uruchomieniu Home Assistanta."
     },
     "unsupported_mapping_version": {
       "title": "Nieobsługiwana wersja mapowania rejestrów w wallboxie",

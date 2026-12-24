@@ -118,7 +118,7 @@
         },
         "data_description": {
           "host": "IP-adresse eller vertsnavn for selve ladeboksen i det lokale nettverket. Ikke angi en Modbus-proxy her; den har sin egen del nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Brukes ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
           "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0.",
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
@@ -158,7 +158,7 @@
           "allow_control": "Tillat styring fra Home Assistant"
         },
         "data_description": {
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Brukes ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
           "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0.",
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "IP-adresse eller vertsnavn for selve ladeboksen i det lokale nettverket. Ikke angi en Modbus-proxy her; den har sin egen del nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Brukes ikke med en Modbus-proxy.",
+          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
           "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0."
         },
         "sections": {
@@ -239,7 +239,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i wallboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i ladeboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Angi både vert og port for Modbus-proxyen, eller la begge feltene stå tomme.",
       "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer.",
       "invalid_auth": "Webgrensesnittet avviste passordet.",
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
+          "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc."
         }
       }
     }
@@ -527,12 +527,12 @@
   },
   "issues": {
     "invalid_phase_rotation": {
-      "title": "Ugyldig faserekkefølge på wallboxen",
-      "description": "Wallboxen {title} melder fasetilordningen {line_mapping}, som er en ugyldig faserekkefølge (venstredreiende felt). Få nettilkoblingen og fasetilordningen som ble satt ved installasjonen, kontrollert av en autorisert elektroinstallatør. Faserekkefølgen kontrolleres først igjen når integrasjonen lastes inn på nytt eller Home Assistant startes på nytt."
+      "title": "Ugyldig faserekkefølge på ladeboksen",
+      "description": "Ladeboksen {title} melder fasetilordningen {line_mapping}, som er en ugyldig faserekkefølge (venstredreiende felt). Få nettilkoblingen og fasetilordningen som ble satt ved installasjonen, kontrollert av en autorisert elektroinstallatør. Faserekkefølgen kontrolleres først igjen når integrasjonen lastes inn på nytt eller Home Assistant startes på nytt."
     },
     "unsupported_mapping_version": {
-      "title": "Ustøttet versjon av registermapping på wallboxen",
-      "description": "Wallboxen {title} rapporterer registermapping versjon {mapping_version}, men denne integrasjonen støtter versjon {supported_version}. Dette kan skje etter en fastvareoppdatering. Avlesing og styring fortsetter, men verdiene kan være feil, og kommandoer kan havne i feil register, så kontroller dem. [Opprett en issue]({issues_url}) og oppgi den rapporterte versjonen."
+      "title": "Ustøttet versjon av registermapping på ladeboksen",
+      "description": "Ladeboksen {title} rapporterer registermapping versjon {mapping_version}, men denne integrasjonen støtter versjon {supported_version}. Dette kan skje etter en fastvareoppdatering. Avlesing og styring fortsetter, men verdiene kan være feil, og kommandoer kan havne i feil register, så kontroller dem. [Opprett en issue]({issues_url}) og oppgi den rapporterte versjonen."
     }
   }
 }

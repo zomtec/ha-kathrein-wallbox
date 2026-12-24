@@ -118,10 +118,10 @@
         },
         "data_description": {
           "host": "IP-adres of hostnaam van de wallbox zelf in je lokale netwerk. Vul hier geen Modbus-proxy in; daarvoor is er hieronder een eigen gedeelte.",
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Met een Modbus-proxy wordt deze alleen gebruikt om te controleren of op het adres van de host de juiste wallbox antwoordt.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
-          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
+          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. Je kunt dit later wijzigen in de opties van de integratie."
         },
         "sections": {
           "proxy": {
@@ -158,10 +158,10 @@
           "allow_control": "Regeling door Home Assistant toestaan"
         },
         "data_description": {
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Met een Modbus-proxy wordt deze alleen gebruikt om te controleren of op het adres van de host de juiste wallbox antwoordt.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
-          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
+          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. Je kunt dit later wijzigen in de opties van de integratie."
         },
         "sections": {
           "proxy": {
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "host": "IP-adres of hostnaam van de wallbox zelf in je lokale netwerk. Vul hier geen Modbus-proxy in; daarvoor is er hieronder een eigen gedeelte.",
-          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
+          "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Met een Modbus-proxy wordt deze alleen gebruikt om te controleren of op het adres van de host de juiste wallbox antwoordt.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0."
         },
         "sections": {
@@ -264,7 +264,7 @@
         },
         "data_description": {
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
-          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
+          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit."
         }
       }
     }
@@ -277,7 +277,7 @@
       "message": "De wallbox {title} is niet actief."
     },
     "ems_control_disabled": {
-      "message": "EMS-regeling staat uit. Schakel EMS-regeling in voordat u EMS-setpoints wijzigt."
+      "message": "EMS-regeling staat uit. Schakel EMS-regeling in voordat je EMS-setpoints wijzigt."
     },
     "control_not_allowed": {
       "message": "Regeling door Home Assistant is niet toegestaan. Sta dit eerst toe in de opties van de integratie."
