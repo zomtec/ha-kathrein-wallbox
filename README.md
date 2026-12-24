@@ -75,7 +75,7 @@ Some functions, such as restarting the Wallbox and showing firmware updates, are
 - The integration tests the password when you save it. Before that, it compares the serial number at the configured host, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
 - Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.
 - The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the password only in a network you trust.
-- The integration signs in when you save the password, for every restart, and once a day for the [firmware check](#firmware-updates).
+- The integration signs in when you save the password, for every restart, and twice a day for the [firmware check](#firmware-updates).
 - If the Wallbox rejects the stored password later, Home Assistant asks for the new one. Modbus keeps working.
 - To delete the password, turn on **Remove password** in **Reconfigure**.
 
@@ -286,8 +286,8 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 The `Firmware` update entity shows the installed firmware, the latest version the Wallbox knows of, and the changes since the installed version. It exists once a [web interface password](#web-interface-password) is stored. You can start the update from the entity.
 
 - The integration checks when it is loaded and then once a day, through the web interface and separately from Modbus. A failed check makes only this entity unavailable and is repeated after an hour.
-- With each check, the Wallbox is asked to search for a new version online, which needs an internet connection. The result shows up with the next check, so a new version can appear a day later.
-- To check right away, for example after an update, call the `homeassistant.update_entity` action for this entity.
+- With each check, the Wallbox is asked to search for a new version online, which needs an internet connection. The integration reads the result 5 minutes later.
+- To check right away, for example after an update, call the `homeassistant.update_entity` action for this entity. This also starts a search, so a new version can appear 5 minutes later.
 - If the Wallbox rejects the password, Home Assistant asks for the new one and the checks stop until then or until the integration is reloaded.
 - The release notes are shown as the Wallbox provides them. On a KWB-AC35 they are in German.
 - To stop the daily check, disable the entity.
