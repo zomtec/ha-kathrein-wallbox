@@ -122,7 +122,7 @@ The integration does not use these commands; it controls charging through Modbus
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
 | `client_info` | mostly none, on some pages `id` or `client` | `tbl_clientsettings`: `id`, `groupId`, `idx`, `ip`, `hostname`, `serial`, `name`, `info`, `gpsLong`, `gpsLat`, `wallboxStatus`, `chargingMode`, `mac`, `article`, `groupVersion`, `p14Master`. The web interface also uses `ocpp`, which was not returned. | Reads. **Tested.** **Sensitive:** serial number, MAC address, and GPS position. |
-| `get_clients` | `tbl_clients`: `id`, `groupId`, `idx`, `ip`, `port`, `hostname`, `p14Master`, `name`, `info`, `serial`, `wallboxStatus`, `chargingMode`, `chargingUser`, `wallboxTyp` | Reads. **Tested.** **Sensitive:** serial numbers. |
+| `get_clients` | | `tbl_clients`: `id`, `groupId`, `idx`, `ip`, `port`, `hostname`, `p14Master`, `name`, `info`, `serial`, `wallboxStatus`, `chargingMode`, `chargingUser`, `wallboxTyp` | Reads. **Tested.** **Sensitive:** serial numbers. |
 | `get_groups` | | `tbl_groups`: `id`, `version`, `idx`, `name`, `info`, `priority`, `viewId` | Reads. **Tested.** |
 | `reload_clients` | | `tbl_clients` | Reads, polled by the web interface. **Sensitive.** |
 | `reload_clients_async` | | `tbl_clients` | Reads, polled by the web interface. **Sensitive.** |
