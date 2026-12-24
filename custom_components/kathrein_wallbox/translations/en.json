@@ -128,11 +128,15 @@
             "name": "Advanced",
             "data": {
               "proxy_host": "Modbus proxy host",
-              "proxy_port": "Modbus proxy port"
+              "proxy_port": "Modbus proxy port",
+              "username": "Web interface username",
+              "password": "Web interface password"
             },
             "data_description": {
               "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
-              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
+              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set.",
+              "username": "Username for the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox.",
+              "password": "Password for the web interface. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Advanced",
             "data": {
               "proxy_host": "Modbus proxy host",
-              "proxy_port": "Modbus proxy port"
+              "proxy_port": "Modbus proxy port",
+              "username": "Web interface username",
+              "password": "Web interface password"
             },
             "data_description": {
               "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
-              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
+              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set.",
+              "username": "Username for the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox.",
+              "password": "Password for the web interface. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Advanced",
             "data": {
               "proxy_host": "Modbus proxy host",
-              "proxy_port": "Modbus proxy port"
+              "proxy_port": "Modbus proxy port",
+              "username": "Web interface username",
+              "password": "Web interface password",
+              "remove_credentials": "Remove web interface credentials"
             },
             "data_description": {
               "proxy_host": "Only needed if another system, such as evcc, provides the Modbus connection. Home Assistant then reads and controls the Wallbox only through this proxy, using the unit ID above. Leave empty to connect directly.",
-              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set."
+              "proxy_port": "Modbus TCP port of the proxy. Required if a proxy host is set.",
+              "username": "Username for the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox.",
+              "password": "Password for the web interface. Home Assistant stores it unencrypted in its configuration, which is also part of backups. Leave empty to keep the stored password.",
+              "remove_credentials": "Deletes the stored username and password. Modbus is not affected."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to the web interface again",
+        "description": "The web interface of {title} no longer accepts the stored credentials. Reading and control through Modbus continue.",
+        "data": {
+          "username": "Web interface username",
+          "password": "Web interface password"
+        },
+        "data_description": {
+          "username": "Username for the web interface of the Wallbox. Only needed for functions that Modbus does not offer, such as restarting the Wallbox.",
+          "password": "Password for the web interface. Home Assistant stores it unencrypted in its configuration, which is also part of backups."
         }
       }
     },
     "error": {
       "cannot_connect": "Unable to connect. Check the address and ensure the Modbus server is enabled in the Wallbox web interface under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Enter both the host and the port of the Modbus proxy, or leave both empty.",
-      "unsupported_device": "The device reports an unsupported mapping version or no serial number."
+      "unsupported_device": "The device reports an unsupported mapping version or no serial number.",
+      "incomplete_credentials": "Enter both the username and the password of the web interface, or leave both empty.",
+      "invalid_auth": "The web interface rejected the username or password.",
+      "web_cannot_connect": "The web interface does not answer as expected. Check that the host is the Wallbox itself and not a Modbus proxy.",
+      "web_other_wallbox": "A different Wallbox answers at the host than the one reached through the Modbus proxy. Check both addresses."
     },
     "abort": {
       "already_configured": "This Wallbox is already configured.",
       "already_in_progress": "Setup of this Wallbox is already in progress.",
       "reconfigure_successful": "The connection settings were updated.",
-      "unique_id_mismatch": "The device at this address is a different Wallbox than the one being reconfigured."
+      "unique_id_mismatch": "The device at this address is a different Wallbox than the one being reconfigured.",
+      "reauth_successful": "The credentials were updated."
     }
   },
   "options": {

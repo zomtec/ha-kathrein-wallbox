@@ -128,11 +128,15 @@
             "name": "Zaawansowane",
             "data": {
               "proxy_host": "Host proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Nazwa użytkownika interfejsu WWW",
+              "password": "Hasło interfejsu WWW"
             },
             "data_description": {
               "proxy_host": "Potrzebne tylko wtedy, gdy połączenie Modbus udostępnia inny system, np. evcc. Home Assistant odczytuje wtedy wallbox i steruje nim wyłącznie przez to proxy, używając podanego wyżej identyfikatora jednostki. Pozostaw puste, aby połączyć się bezpośrednio.",
-              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy."
+              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy.",
+              "username": "Nazwa użytkownika interfejsu WWW wallboxa. Potrzebna tylko do funkcji, których Modbus nie oferuje, np. ponownego uruchomienia wallboxa.",
+              "password": "Hasło interfejsu WWW. Home Assistant zapisuje je bez szyfrowania w swojej konfiguracji, która jest też częścią kopii zapasowych."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Zaawansowane",
             "data": {
               "proxy_host": "Host proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Nazwa użytkownika interfejsu WWW",
+              "password": "Hasło interfejsu WWW"
             },
             "data_description": {
               "proxy_host": "Potrzebne tylko wtedy, gdy połączenie Modbus udostępnia inny system, np. evcc. Home Assistant odczytuje wtedy wallbox i steruje nim wyłącznie przez to proxy, używając podanego wyżej identyfikatora jednostki. Pozostaw puste, aby połączyć się bezpośrednio.",
-              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy."
+              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy.",
+              "username": "Nazwa użytkownika interfejsu WWW wallboxa. Potrzebna tylko do funkcji, których Modbus nie oferuje, np. ponownego uruchomienia wallboxa.",
+              "password": "Hasło interfejsu WWW. Home Assistant zapisuje je bez szyfrowania w swojej konfiguracji, która jest też częścią kopii zapasowych."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Zaawansowane",
             "data": {
               "proxy_host": "Host proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Nazwa użytkownika interfejsu WWW",
+              "password": "Hasło interfejsu WWW",
+              "remove_credentials": "Usuń dane logowania do interfejsu WWW"
             },
             "data_description": {
               "proxy_host": "Potrzebne tylko wtedy, gdy połączenie Modbus udostępnia inny system, np. evcc. Home Assistant odczytuje wtedy wallbox i steruje nim wyłącznie przez to proxy, używając podanego wyżej identyfikatora jednostki. Pozostaw puste, aby połączyć się bezpośrednio.",
-              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy."
+              "proxy_port": "Port Modbus TCP proxy. Wymagany, jeśli podano host proxy.",
+              "username": "Nazwa użytkownika interfejsu WWW wallboxa. Potrzebna tylko do funkcji, których Modbus nie oferuje, np. ponownego uruchomienia wallboxa.",
+              "password": "Hasło interfejsu WWW. Home Assistant zapisuje je bez szyfrowania w swojej konfiguracji, która jest też częścią kopii zapasowych. Pozostaw puste, aby zachować zapisane hasło.",
+              "remove_credentials": "Usuwa zapisaną nazwę użytkownika i hasło. Nie ma to wpływu na Modbus."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Zaloguj się ponownie do interfejsu WWW",
+        "description": "Interfejs WWW {title} nie akceptuje już zapisanych danych logowania. Odczyt i sterowanie przez Modbus działają dalej.",
+        "data": {
+          "username": "Nazwa użytkownika interfejsu WWW",
+          "password": "Hasło interfejsu WWW"
+        },
+        "data_description": {
+          "username": "Nazwa użytkownika interfejsu WWW wallboxa. Potrzebna tylko do funkcji, których Modbus nie oferuje, np. ponownego uruchomienia wallboxa.",
+          "password": "Hasło interfejsu WWW. Home Assistant zapisuje je bez szyfrowania w swojej konfiguracji, która jest też częścią kopii zapasowych."
         }
       }
     },
     "error": {
       "cannot_connect": "Nie można nawiązać połączenia. Sprawdź adres i czy serwer Modbus jest włączony w interfejsie WWW wallboxa w menu \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Podaj host i port proxy Modbus albo pozostaw oba pola puste.",
-      "unsupported_device": "Urządzenie zgłasza nieobsługiwaną wersję mapowania lub nie zgłasza numeru seryjnego."
+      "unsupported_device": "Urządzenie zgłasza nieobsługiwaną wersję mapowania lub nie zgłasza numeru seryjnego.",
+      "incomplete_credentials": "Podaj nazwę użytkownika i hasło interfejsu WWW albo pozostaw oba pola puste.",
+      "invalid_auth": "Interfejs WWW odrzucił nazwę użytkownika lub hasło.",
+      "web_cannot_connect": "Interfejs WWW nie odpowiada zgodnie z oczekiwaniami. Sprawdź, czy jako host podano sam wallbox, a nie proxy Modbus.",
+      "web_other_wallbox": "Pod adresem hosta odpowiada inny wallbox niż przez proxy Modbus. Sprawdź oba adresy."
     },
     "abort": {
       "already_configured": "Ten wallbox jest już skonfigurowany.",
       "already_in_progress": "Konfiguracja tego wallboxa jest już w toku.",
       "reconfigure_successful": "Ustawienia połączenia zostały zaktualizowane.",
-      "unique_id_mismatch": "Urządzenie pod tym adresem to inny wallbox niż ten, który jest ponownie konfigurowany."
+      "unique_id_mismatch": "Urządzenie pod tym adresem to inny wallbox niż ten, który jest ponownie konfigurowany.",
+      "reauth_successful": "Dane logowania zostały zaktualizowane."
     }
   },
   "options": {

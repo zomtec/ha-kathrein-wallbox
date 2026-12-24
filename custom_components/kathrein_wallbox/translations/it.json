@@ -128,11 +128,15 @@
             "name": "Avanzate",
             "data": {
               "proxy_host": "Host del proxy Modbus",
-              "proxy_port": "Porta del proxy Modbus"
+              "proxy_port": "Porta del proxy Modbus",
+              "username": "Nome utente dell’interfaccia web",
+              "password": "Password dell’interfaccia web"
             },
             "data_description": {
               "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
-              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
+              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy.",
+              "username": "Nome utente dell’interfaccia web della wallbox. Necessario solo per le funzioni che Modbus non offre, come il riavvio della wallbox.",
+              "password": "Password dell’interfaccia web. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Avanzate",
             "data": {
               "proxy_host": "Host del proxy Modbus",
-              "proxy_port": "Porta del proxy Modbus"
+              "proxy_port": "Porta del proxy Modbus",
+              "username": "Nome utente dell’interfaccia web",
+              "password": "Password dell’interfaccia web"
             },
             "data_description": {
               "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
-              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
+              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy.",
+              "username": "Nome utente dell’interfaccia web della wallbox. Necessario solo per le funzioni che Modbus non offre, come il riavvio della wallbox.",
+              "password": "Password dell’interfaccia web. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Avanzate",
             "data": {
               "proxy_host": "Host del proxy Modbus",
-              "proxy_port": "Porta del proxy Modbus"
+              "proxy_port": "Porta del proxy Modbus",
+              "username": "Nome utente dell’interfaccia web",
+              "password": "Password dell’interfaccia web",
+              "remove_credentials": "Rimuovi le credenziali dell’interfaccia web"
             },
             "data_description": {
               "proxy_host": "Necessario solo se un altro sistema, come evcc, fornisce la connessione Modbus. Home Assistant legge e controlla quindi la wallbox solo tramite questo proxy, usando l’ID unità indicato sopra. Lascia vuoto per connetterti direttamente.",
-              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy."
+              "proxy_port": "Porta Modbus TCP del proxy. Obbligatoria se è indicato un host del proxy.",
+              "username": "Nome utente dell’interfaccia web della wallbox. Necessario solo per le funzioni che Modbus non offre, come il riavvio della wallbox.",
+              "password": "Password dell’interfaccia web. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup. Lascia vuoto per mantenere la password salvata.",
+              "remove_credentials": "Elimina il nome utente e la password salvati. Modbus non è interessato."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Accedi di nuovo all’interfaccia web",
+        "description": "L’interfaccia web di {title} non accetta più le credenziali salvate. Lettura e controllo tramite Modbus continuano.",
+        "data": {
+          "username": "Nome utente dell’interfaccia web",
+          "password": "Password dell’interfaccia web"
+        },
+        "data_description": {
+          "username": "Nome utente dell’interfaccia web della wallbox. Necessario solo per le funzioni che Modbus non offre, come il riavvio della wallbox.",
+          "password": "Password dell’interfaccia web. Home Assistant la salva non crittografata nella propria configurazione, inclusa anche nei backup."
         }
       }
     },
     "error": {
       "cannot_connect": "Impossibile connettersi. Verifica l’indirizzo e che il server Modbus sia attivo nell’interfaccia web della wallbox in \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Inserisci sia l’host sia la porta del proxy Modbus oppure lascia vuoti entrambi i campi.",
-      "unsupported_device": "Il dispositivo comunica una versione della mappatura non supportata o nessun numero di serie."
+      "unsupported_device": "Il dispositivo comunica una versione della mappatura non supportata o nessun numero di serie.",
+      "incomplete_credentials": "Inserisci sia il nome utente sia la password dell’interfaccia web oppure lascia vuoti entrambi i campi.",
+      "invalid_auth": "L’interfaccia web ha rifiutato il nome utente o la password.",
+      "web_cannot_connect": "L’interfaccia web non risponde come previsto. Verifica che l’host sia la wallbox stessa e non un proxy Modbus.",
+      "web_other_wallbox": "All’indirizzo dell’host risponde una wallbox diversa da quella raggiunta tramite il proxy Modbus. Verifica entrambi gli indirizzi."
     },
     "abort": {
       "already_configured": "Questa wallbox è già configurata.",
       "already_in_progress": "La configurazione di questa wallbox è già in corso.",
       "reconfigure_successful": "Le impostazioni di connessione sono state aggiornate.",
-      "unique_id_mismatch": "Il dispositivo a questo indirizzo è una wallbox diversa da quella che si sta riconfigurando."
+      "unique_id_mismatch": "Il dispositivo a questo indirizzo è una wallbox diversa da quella che si sta riconfigurando.",
+      "reauth_successful": "Le credenziali sono state aggiornate."
     }
   },
   "options": {

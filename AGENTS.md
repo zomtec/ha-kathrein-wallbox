@@ -19,6 +19,7 @@ Modbus TCP. Domain: `kathrein_wallbox`, `iot_class: local_polling`, depends on t
 | `sensor.py`, `binary_sensor.py` | Entity descriptions and platform setup |
 | `number.py`, `select.py` | EMS control entities (charging current, phases) |
 | `config_flow.py` | Setup, validation and reconfigure flow |
+| `web.py` | Sign-in to the web interface; its errors never contain URLs or credentials |
 | `const.py` | Constants and defaults |
 | `diagnostics.py` | Redacted diagnostics download |
 | `services.yaml`, `strings.json`, `icons.json`, `translations/` | Service, UI text and icon metadata |

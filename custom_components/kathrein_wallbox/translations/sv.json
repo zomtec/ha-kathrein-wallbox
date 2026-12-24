@@ -128,11 +128,15 @@
             "name": "Avancerat",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "username": "Användarnamn för webbgränssnittet",
+              "password": "Lösenord för webbgränssnittet"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
+              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Avancerat",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "username": "Användarnamn för webbgränssnittet",
+              "password": "Lösenord för webbgränssnittet"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
+              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Avancerat",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "username": "Användarnamn för webbgränssnittet",
+              "password": "Lösenord för webbgränssnittet",
+              "remove_credentials": "Ta bort inloggningsuppgifterna för webbgränssnittet"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
+              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior. Lämna tomt för att behålla det sparade lösenordet.",
+              "remove_credentials": "Raderar det sparade användarnamnet och lösenordet. Modbus påverkas inte."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logga in på webbgränssnittet igen",
+        "description": "Webbgränssnittet för {title} godtar inte längre de sparade inloggningsuppgifterna. Avläsning och styrning via Modbus fortsätter.",
+        "data": {
+          "username": "Användarnamn för webbgränssnittet",
+          "password": "Lösenord för webbgränssnittet"
+        },
+        "data_description": {
+          "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
+          "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
         }
       }
     },
     "error": {
       "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i wallboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Ange både värd och port för Modbus-proxyn, eller lämna båda tomma.",
-      "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer."
+      "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer.",
+      "incomplete_credentials": "Ange både användarnamn och lösenord för webbgränssnittet, eller lämna båda tomma.",
+      "invalid_auth": "Webbgränssnittet avvisade användarnamnet eller lösenordet.",
+      "web_cannot_connect": "Webbgränssnittet svarar inte som förväntat. Kontrollera att värden är själva laddboxen och inte en Modbus-proxy.",
+      "web_other_wallbox": "En annan laddbox svarar på värdadressen än via Modbus-proxyn. Kontrollera båda adresserna."
     },
     "abort": {
       "already_configured": "Den här laddboxen är redan konfigurerad.",
       "already_in_progress": "Konfigurationen av den här laddboxen pågår redan.",
       "reconfigure_successful": "Anslutningsinställningarna har uppdaterats.",
-      "unique_id_mismatch": "Enheten på den här adressen är en annan laddbox än den som konfigureras om."
+      "unique_id_mismatch": "Enheten på den här adressen är en annan laddbox än den som konfigureras om.",
+      "reauth_successful": "Inloggningsuppgifterna uppdaterades."
     }
   },
   "options": {

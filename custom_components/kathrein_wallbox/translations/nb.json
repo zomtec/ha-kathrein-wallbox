@@ -128,11 +128,15 @@
             "name": "Avansert",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "username": "Brukernavn for webgrensesnittet",
+              "password": "Passord for webgrensesnittet"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
+              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Avansert",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "username": "Brukernavn for webgrensesnittet",
+              "password": "Passord for webgrensesnittet"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
+              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Avansert",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "username": "Brukernavn for webgrensesnittet",
+              "password": "Passord for webgrensesnittet",
+              "remove_credentials": "Fjern påloggingsinformasjonen for webgrensesnittet"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
+              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier. La feltet stå tomt for å beholde det lagrede passordet.",
+              "remove_credentials": "Sletter det lagrede brukernavnet og passordet. Modbus påvirkes ikke."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logg på webgrensesnittet på nytt",
+        "description": "Webgrensesnittet for {title} godtar ikke lenger den lagrede påloggingsinformasjonen. Avlesing og styring via Modbus fortsetter.",
+        "data": {
+          "username": "Brukernavn for webgrensesnittet",
+          "password": "Passord for webgrensesnittet"
+        },
+        "data_description": {
+          "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
+          "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
         }
       }
     },
     "error": {
       "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i wallboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Angi både vert og port for Modbus-proxyen, eller la begge feltene stå tomme.",
-      "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer."
+      "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer.",
+      "incomplete_credentials": "Angi både brukernavn og passord for webgrensesnittet, eller la begge feltene stå tomme.",
+      "invalid_auth": "Webgrensesnittet avviste brukernavnet eller passordet.",
+      "web_cannot_connect": "Webgrensesnittet svarer ikke som forventet. Kontroller at verten er selve ladeboksen og ikke en Modbus-proxy.",
+      "web_other_wallbox": "En annen ladeboks svarer på vertsadressen enn via Modbus-proxyen. Kontroller begge adressene."
     },
     "abort": {
       "already_configured": "Denne ladeboksen er allerede konfigurert.",
       "already_in_progress": "Konfigureringen av denne ladeboksen pågår allerede.",
       "reconfigure_successful": "Tilkoblingsinnstillingene er oppdatert.",
-      "unique_id_mismatch": "Enheten på denne adressen er en annen ladeboks enn den som rekonfigureres."
+      "unique_id_mismatch": "Enheten på denne adressen er en annen ladeboks enn den som rekonfigureres.",
+      "reauth_successful": "Påloggingsinformasjonen ble oppdatert."
     }
   },
   "options": {
