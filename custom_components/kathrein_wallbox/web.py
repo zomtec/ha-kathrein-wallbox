@@ -37,7 +37,8 @@ LOGIN_ACCOUNT = "operator"
 CLIENT_PATH = "/wallbox/client.php"
 INFO_PATH = "/wallbox/info.php"
 UPDATE_PATH = "/wallbox/update.php"
-# The client ID of the Wallbox that answers, as opposed to others in a mesh.
+# The web interface sends this ID unless the Wallbox is part of a mesh. Which Wallbox
+# of a mesh it addresses is unknown.
 THIS_WALLBOX = "-1"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 
@@ -117,6 +118,9 @@ async def _async_get_json(
 ) -> Any:
     """Return the decoded JSON of a page, which is not marked as JSON."""
     text = await _async_get(hass, host, path, query)
+    if not text.strip():
+        # Without a stated length, a connection cut off early looks like an empty page.
+        raise WebAnswerLost
     try:
         return json.loads(text)
     except ValueError:
@@ -174,6 +178,10 @@ async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:
     match answer:
         case {"status": "ok"}:
             return
+        case {"status": str(status)}:
+            _LOGGER.debug("The Wallbox refused to restart with status %r", status)
+        case _:
+            _LOGGER.debug("The Wallbox gave no status for the restart request")
     raise WebError
 
 

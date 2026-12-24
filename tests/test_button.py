@@ -191,7 +191,9 @@ async def test_press_reports_a_failed_request_without_secrets(
     assert "secret" not in caplog.text
 
 
-@pytest.mark.parametrize("answer", ['{"status": "token"}', '{"status": ""}', "", "[]"])
+@pytest.mark.parametrize(
+    "answer", ['{"status": "token"}', '{"status": ""}', "[]", "<html>"]
+)
 async def test_press_reports_a_restart_the_wallbox_did_not_accept(
     web_entry, setup_integration, press, aioclient_mock, answer
 ) -> None:
@@ -204,6 +206,19 @@ async def test_press_reports_a_restart_the_wallbox_did_not_accept(
         await press()
 
     assert raised.value.translation_key == "restart_failed"
+
+
+async def test_press_accepts_an_empty_answer(
+    web_entry, setup_integration, press, aioclient_mock
+) -> None:
+    """Do not report a failure if the Wallbox goes down while it answers."""
+    aioclient_mock.get(LOGIN_URL, text=ACCEPTED)
+    aioclient_mock.get(RESTART_URL, text="")
+    await setup_integration()
+
+    await press()
+
+    assert len(aioclient_mock.mock_calls) == 2
 
 
 async def test_press_waits_for_a_running_phase_switch(
