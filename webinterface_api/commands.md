@@ -275,9 +275,3 @@ login token.
 | `/wallbox/download/THIRD_PARTY_LICENSES.txt` | Licenses |
 | `/wallbox/download/logo_<id>.<type>`, `/wallbox/download/background_<id>.<type>` | Images of the public overview page |
 | `link` from `export_pairings` and `get_remote_statistic_csv` | CSV files. **Sensitive.** |
-
-## Not part of the web interface
-
-| Request | Effect |
-|---|---|
-| `test.php?mode=&value=&action=reboot` | **Critical: restarts the Wallbox. Tested.** Use `client.php?action=reboot` instead, as the web interface does. |

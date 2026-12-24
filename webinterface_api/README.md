@@ -27,7 +27,6 @@ use. Only these were really run on the KWB-AC35, and they are marked **Tested** 
 | `info.php?action=get_version` | See the [example](#3-send-commands) |
 | `update.php?action=search_update_online_async` | `status` is `ok`; the rest of the response was not recorded |
 | `client.php?action=reboot&id=-1` | The Wallbox restarted and was back after 99 seconds; the response was not recorded |
-| `test.php?mode=&value=&action=reboot` | The Wallbox restarted. The web interface itself does not use `test.php`. |
 
 ## Before you send anything
 
