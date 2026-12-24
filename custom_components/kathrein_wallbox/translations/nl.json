@@ -110,14 +110,14 @@
       "user": {
         "title": "Verbinden met een Kathrein-wallbox",
         "data": {
-          "host": "Host / IP-adres",
-          "port": "Poort",
+          "host": "Host of IP-adres van de wallbox",
+          "port": "Modbus-poort van de wallbox",
           "unit_id": "Modbus-unit-ID",
           "scan_interval": "Pollinterval (seconden)",
           "allow_control": "Regeling door Home Assistant toestaan"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Voor een Modbus-proxy is er hieronder een eigen gedeelte.",
+          "host": "IP-adres of hostnaam van de wallbox zelf in je lokale netwerk. Vul hier geen Modbus-proxy in; daarvoor is er hieronder een eigen gedeelte.",
           "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
@@ -125,23 +125,25 @@
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (optioneel)",
+            "description": "Laat dit gedeelte leeg als Home Assistant rechtstreeks verbinding maakt met de wallbox. Een proxy is alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy.",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
               "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_host": "IP-adres of hostnaam van het systeem dat de proxy levert, bijvoorbeeld evcc. De hierboven ingevulde unit-ID geldt ook voor de proxy. Laat leeg om rechtstreeks te verbinden.",
               "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
             }
           },
           "web_interface": {
-            "name": "Wachtwoord voor de webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox (optioneel)",
+            "description": "Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Zonder wachtwoord werkt al het andere zoals gewoonlijk.",
             "data": {
               "password": "Wachtwoord"
             },
             "data_description": {
-              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+              "password": "Wachtwoord waarmee je in een browser inlogt op de webinterface van de wallbox. Het is geen wachtwoord voor de proxy of voor Home Assistant. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
             }
           }
         }
@@ -150,7 +152,7 @@
         "title": "Gevonden Kathrein-wallbox instellen",
         "description": "Home Assistant heeft een Kathrein-wallbox gevonden op {host}. Controleer de Modbus-instellingen en bevestig om deze toe te voegen.",
         "data": {
-          "port": "Poort",
+          "port": "Modbus-poort van de wallbox",
           "unit_id": "Modbus-unit-ID",
           "scan_interval": "Pollinterval (seconden)",
           "allow_control": "Regeling door Home Assistant toestaan"
@@ -163,23 +165,25 @@
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (optioneel)",
+            "description": "Laat dit gedeelte leeg als Home Assistant rechtstreeks verbinding maakt met de wallbox. Een proxy is alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy.",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
               "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_host": "IP-adres of hostnaam van het systeem dat de proxy levert, bijvoorbeeld evcc. De hierboven ingevulde unit-ID geldt ook voor de proxy. Laat leeg om rechtstreeks te verbinden.",
               "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
             }
           },
           "web_interface": {
-            "name": "Wachtwoord voor de webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox (optioneel)",
+            "description": "Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Zonder wachtwoord werkt al het andere zoals gewoonlijk.",
             "data": {
               "password": "Wachtwoord"
             },
             "data_description": {
-              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+              "password": "Wachtwoord waarmee je in een browser inlogt op de webinterface van de wallbox. Het is geen wachtwoord voor de proxy of voor Home Assistant. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Verbinding met Kathrein-wallbox wijzigen",
         "data": {
-          "host": "Host / IP-adres",
-          "port": "Poort",
+          "host": "Host of IP-adres van de wallbox",
+          "port": "Modbus-poort van de wallbox",
           "unit_id": "Modbus-unit-ID"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Voor een Modbus-proxy is er hieronder een eigen gedeelte.",
+          "host": "IP-adres of hostnaam van de wallbox zelf in je lokale netwerk. Vul hier geen Modbus-proxy in; daarvoor is er hieronder een eigen gedeelte.",
           "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (optioneel)",
+            "description": "Laat dit gedeelte leeg als Home Assistant rechtstreeks verbinding maakt met de wallbox. Een proxy is alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy.",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
               "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
+              "proxy_host": "IP-adres of hostnaam van het systeem dat de proxy levert, bijvoorbeeld evcc. De hierboven ingevulde unit-ID geldt ook voor de proxy. Laat leeg om rechtstreeks te verbinden.",
               "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
             }
           },
           "web_interface": {
-            "name": "Wachtwoord voor de webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox (optioneel)",
+            "description": "Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Zonder wachtwoord werkt al het andere zoals gewoonlijk.",
             "data": {
               "password": "Wachtwoord",
               "remove_password": "Wachtwoord verwijderen"
             },
             "data_description": {
-              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit. Laat leeg om het opgeslagen wachtwoord te behouden.",
+              "password": "Wachtwoord waarmee je in een browser inlogt op de webinterface van de wallbox. Het is geen wachtwoord voor de proxy of voor Home Assistant. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit. Laat leeg om het opgeslagen wachtwoord te behouden.",
               "remove_password": "Verwijdert het opgeslagen wachtwoord. Dit heeft geen invloed op Modbus."
             }
           }
@@ -228,7 +234,7 @@
           "password": "Wachtwoord"
         },
         "data_description": {
-          "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+          "password": "Wachtwoord waarmee je in een browser inlogt op de webinterface van de wallbox. Het is geen wachtwoord voor de proxy of voor Home Assistant. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
         }
       }
     },

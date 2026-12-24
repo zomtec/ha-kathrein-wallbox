@@ -64,15 +64,15 @@ The Wallbox must report mapping version `0x0002` and a readable serial number du
 
 ### Modbus proxy
 
-If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Modbus proxy**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Host** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
+If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Modbus proxy (optional)**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Wallbox host or IP address** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
 
-Entries that already have the proxy as **Host** keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Modbus proxy**. To connect directly again, clear both proxy fields.
+Entries that already have the proxy as host keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Modbus proxy (optional)**. To connect directly again, clear both proxy fields.
 
 ### Web interface password
 
-Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Password for the Wallbox web interface**, during setup or in **Reconfigure**. It is optional; everything else works without it.
+Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Password for the Wallbox web interface (optional)**, during setup or in **Reconfigure**. It is optional; everything else works without it.
 
-- The integration tests the password when you save it. Before that, it compares the serial number at **Host**, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
+- The integration tests the password when you save it. Before that, it compares the serial number at the configured host, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
 - Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.
 - The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the password only in a network you trust.
 - If the Wallbox rejects the stored password later, Home Assistant asks for the new one. Modbus keeps working.
@@ -274,7 +274,7 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 - The restart takes about 2 to 2.5 minutes. Until then the other entities are unavailable; they return on their own.
 - The button also works while charging. A restart can interrupt the charging session, so pause charging first if that matters.
 - While starting up, the Wallbox can charge for a few seconds even if the charging current is set to 0 A. A test on a KWB-AC35 showed about 3 seconds with up to 3.5 kW.
-- The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at **Host**. If the connection drops after the request, that counts as a restart.
+- The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at the configured host. If the connection drops after the request, that counts as a restart.
 - A running phase switch is finished first.
 - The button stays available while Modbus fails. If Home Assistant itself is started or the integration is reloaded during such a failure, the button is missing until Modbus answers again.
 

@@ -110,14 +110,14 @@
       "user": {
         "title": "Tilslut en Kathrein-ladeboks",
         "data": {
-          "host": "Vært / IP-adresse",
-          "port": "Port",
+          "host": "Ladeboksens vært eller IP-adresse",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id",
           "scan_interval": "Forespørgselsinterval (sekunder)",
           "allow_control": "Tillad styring fra Home Assistant"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller værtsnavn på dit lokale netværk. En Modbus-proxy har sit eget afsnit nedenfor.",
+          "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
           "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0.",
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
@@ -125,23 +125,25 @@
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
             }
           }
         }
@@ -150,7 +152,7 @@
         "title": "Opsæt fundet Kathrein-ladeboks",
         "description": "Home Assistant har fundet en Kathrein-ladeboks på {host}. Kontrollér Modbus-indstillingerne, og bekræft for at tilføje den.",
         "data": {
-          "port": "Port",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id",
           "scan_interval": "Forespørgselsinterval (sekunder)",
           "allow_control": "Tillad styring fra Home Assistant"
@@ -163,23 +165,25 @@
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
             }
           }
         }
@@ -187,35 +191,37 @@
       "reconfigure": {
         "title": "Opdatér forbindelsen til Kathrein-ladeboksen",
         "data": {
-          "host": "Vært / IP-adresse",
-          "port": "Port",
+          "host": "Ladeboksens vært eller IP-adresse",
+          "port": "Ladeboksens Modbus-port",
           "unit_id": "Modbus-enheds-id"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller værtsnavn på dit lokale netværk. En Modbus-proxy har sit eget afsnit nedenfor.",
+          "host": "IP-adresse eller værtsnavn på selve ladeboksen på dit lokale netværk. Angiv ikke en Modbus-proxy her; den har sit eget afsnit nedenfor.",
           "port": "Ladeboksens Modbus TCP-port. Standard er 502. Bruges ikke med en Modbus-proxy.",
           "unit_id": "Ladeboksens Modbus-enheds-id. Ladeboksen ignorerer det i øjeblikket; behold den anbefalede værdi 0."
         },
         "sections": {
           "proxy": {
-            "name": "Modbus-proxy",
+            "name": "Modbus-proxy (valgfrit)",
+            "description": "Lad dette afsnit være tomt, hvis Home Assistant opretter direkte forbindelse til ladeboksen. En proxy er kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy.",
             "data": {
               "proxy_host": "Vært for Modbus-proxy",
               "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
-              "proxy_host": "Kun nødvendig, hvis et andet system, f.eks. evcc, stiller Modbus-forbindelsen til rådighed. Home Assistant læser og styrer så kun ladeboksen via denne proxy og bruger enheds-id'et ovenfor. Lad feltet være tomt for at forbinde direkte.",
+              "proxy_host": "IP-adresse eller værtsnavn på det system, der stiller proxyen til rådighed, f.eks. evcc. Enheds-id'et ovenfor gælder også for proxyen. Lad feltet være tomt for at forbinde direkte.",
               "proxy_port": "Proxyens Modbus TCP-port. Påkrævet, hvis der er angivet en proxyvært."
             }
           },
           "web_interface": {
-            "name": "Adgangskode til ladeboksens webgrænseflade",
+            "name": "Adgangskode til ladeboksens webgrænseflade (valgfrit)",
+            "description": "Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Uden adgangskoden fungerer alt andet som normalt.",
             "data": {
               "password": "Adgangskode",
               "remove_password": "Fjern adgangskode"
             },
             "data_description": {
-              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier. Lad feltet være tomt for at beholde den gemte adgangskode.",
+              "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier. Lad feltet være tomt for at beholde den gemte adgangskode.",
               "remove_password": "Sletter den gemte adgangskode. Modbus påvirkes ikke."
             }
           }
@@ -228,7 +234,7 @@
           "password": "Adgangskode"
         },
         "data_description": {
-          "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade. Kun nødvendig til funktioner, som Modbus ikke tilbyder, f.eks. genstart af ladeboksen. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
+          "password": "Adgangskoden, du bruger til at logge ind på ladeboksens webgrænseflade i en browser. Det er ikke en adgangskode til proxyen eller til Home Assistant. Home Assistant gemmer den ukrypteret i sin konfiguration, som også indgår i sikkerhedskopier."
         }
       }
     },

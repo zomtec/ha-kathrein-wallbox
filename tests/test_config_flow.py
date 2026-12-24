@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 from modbus_connection import ModbusError
 from modbus_connection.encode import encode_string
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit
@@ -929,3 +930,42 @@ async def test_reauth_replaces_rejected_credentials(
     )
     assert result["reason"] == "reauth_successful"
     assert web_entry.data == {**CONNECTION, **NEW_CREDENTIALS}
+
+
+def _form_text_keys(schema) -> Iterator[str]:
+    """Yield the text keys the frontend looks up for the fields and sections."""
+    for name, field in schema.schema.items():
+        if isinstance(field, section):
+            yield f"sections.{name}.name"
+            yield f"sections.{name}.description"
+            for key in _form_text_keys(field.schema):
+                yield f"sections.{name}.{key}"
+        else:
+            yield f"data.{name}"
+            yield f"data_description.{name}"
+
+
+async def test_home_assistant_delivers_the_texts_of_every_form(
+    hass, web_entry, serial
+) -> None:
+    """Serve a name and a description for each field and section on every form."""
+    flows = hass.config_entries.flow
+    forms = {
+        "config": [
+            await flows.async_init(
+                DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(OTHER_SERIAL)
+            ),
+            await flows.async_init(DOMAIN, context={"source": SOURCE_USER}),
+            await web_entry.start_reconfigure_flow(hass),
+            await web_entry.start_reauth_flow(hass),
+        ],
+        "options": [await hass.config_entries.options.async_init(web_entry.entry_id)],
+    }
+
+    for category, results in forms.items():
+        texts = await async_get_translations(hass, "de", category, [DOMAIN])
+        for form in results:
+            prefix = f"component.{DOMAIN}.{category}.step.{form['step_id']}"
+            keys = [f"{prefix}.{key}" for key in _form_text_keys(form["data_schema"])]
+            assert keys
+            assert [key for key in keys if not texts.get(key)] == []
