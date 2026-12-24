@@ -324,6 +324,30 @@
     },
     "firmware_check_failed": {
       "message": "Firmwareversionerne kunne ikke læses fra ladeboksens webgrænseflade."
+    },
+    "install_failed": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksens webgrænseflade ikke svarer som forventet."
+    },
+    "install_login_locked": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksens webgrænseflade i øjeblikket ikke accepterer nogen login. Vent lidt, før du prøver igen."
+    },
+    "install_other_wallbox": {
+      "message": "Opdateringen blev ikke startet, fordi en anden ladeboks svarer på værtsadressen."
+    },
+    "install_mesh": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksen er forbundet med andre i et mesh-netværk. Opdater den via dens webgrænseflade."
+    },
+    "install_charging": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksen er i gang med at lade, eller dens ladetilstand er ukendt. Afslut opladningen, før du prøver igen."
+    },
+    "install_not_offered": {
+      "message": "Opdateringen blev ikke startet, fordi ladeboksen ikke tilbyder version {version} som opdatering. Kontrollér de viste versioner."
+    },
+    "install_not_confirmed": {
+      "message": "Der blev anmodet om opdateringen til version {version}, men ladeboksen har ikke bekræftet den. Kontrollér den installerede version i webgrænsefladen, før du prøver igen."
+    },
+    "install_running": {
+      "message": "Det er ikke muligt, mens en firmwareopdatering installeres."
     }
   },
   "entity": {

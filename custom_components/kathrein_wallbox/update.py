@@ -1,7 +1,8 @@
-"""Update platform showing the firmware of the Kathrein Wallbox."""
+"""Update platform for the firmware of the Kathrein Wallbox."""
 
 import re
 from html import unescape
+from typing import Any
 
 from awesomeversion import AwesomeVersion, AwesomeVersionCompareException
 from homeassistant.components.update import (
@@ -18,6 +19,7 @@ from .coordinator import (
     KathreinConfigEntry,
     KathreinCoordinator,
     KathreinFirmwareCoordinator,
+    not_offered_error,
 )
 from .entity import (
     async_setup_optional_entity,
@@ -102,11 +104,15 @@ def format_changes(changes: str, installed_version: str) -> str | None:
 class KathreinFirmwareEntity(
     CoordinatorEntity[KathreinFirmwareCoordinator], UpdateEntity
 ):
-    """Show the installed and the latest firmware version."""
+    """Show the installed and the latest firmware version and install the latest."""
 
     _attr_has_entity_name = True
     _attr_device_class = UpdateDeviceClass.FIRMWARE
-    _attr_supported_features = UpdateEntityFeature.RELEASE_NOTES
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.RELEASE_NOTES
+    )
 
     def __init__(self, wallbox: KathreinCoordinator) -> None:
         super().__init__(KathreinFirmwareCoordinator(wallbox.hass, wallbox))
@@ -143,3 +149,14 @@ class KathreinFirmwareEntity(
         """Return the changes that come with the latest version."""
         firmware = self.coordinator.data
         return format_changes(firmware.changes, firmware.installed_version)
+
+    async def async_install(
+        self, version: str | None, backup: bool, **kwargs: Any
+    ) -> None:
+        """Install the latest version, without a percentage, as none is known."""
+        firmware = self.coordinator.data
+        if not _is_newer(firmware.latest_version, firmware.installed_version):
+            raise not_offered_error(firmware.latest_version)
+        self._attr_in_progress = True
+        self.async_write_ha_state()
+        await self.coordinator.async_install()

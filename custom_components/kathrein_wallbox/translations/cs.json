@@ -324,6 +324,30 @@
     },
     "firmware_check_failed": {
       "message": "Verze firmwaru se nepodařilo načíst z webového rozhraní nabíjecí stanice."
+    },
+    "install_failed": {
+      "message": "Aktualizace nebyla spuštěna, protože webové rozhraní nabíjecí stanice neodpovídá podle očekávání."
+    },
+    "install_login_locked": {
+      "message": "Aktualizace nebyla spuštěna, protože webové rozhraní nabíjecí stanice momentálně nepřijímá žádné přihlášení. Než to zkusíte znovu, chvíli počkejte."
+    },
+    "install_other_wallbox": {
+      "message": "Aktualizace nebyla spuštěna, protože na adrese hostitele odpovídá jiná nabíjecí stanice."
+    },
+    "install_mesh": {
+      "message": "Aktualizace nebyla spuštěna, protože je nabíjecí stanice propojena s dalšími v síti mesh. Aktualizujte ji přes její webové rozhraní."
+    },
+    "install_charging": {
+      "message": "Aktualizace nebyla spuštěna, protože nabíjecí stanice právě nabíjí nebo její stav nabíjení není znám. Než to zkusíte znovu, ukončete nabíjení."
+    },
+    "install_not_offered": {
+      "message": "Aktualizace nebyla spuštěna, protože nabíjecí stanice nenabízí verzi {version} jako aktualizaci. Zkontrolujte zobrazené verze."
+    },
+    "install_not_confirmed": {
+      "message": "Aktualizace na verzi {version} byla vyžádána, ale nabíjecí stanice ji nepotvrdila. Než to zkusíte znovu, zkontrolujte nainstalovanou verzi ve webovém rozhraní."
+    },
+    "install_running": {
+      "message": "To není možné, dokud se instaluje aktualizace firmwaru."
     }
   },
   "entity": {

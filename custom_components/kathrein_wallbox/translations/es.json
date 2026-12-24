@@ -324,6 +324,30 @@
     },
     "firmware_check_failed": {
       "message": "No se han podido leer las versiones del firmware en la interfaz web de la wallbox."
+    },
+    "install_failed": {
+      "message": "La actualización no se ha iniciado porque la interfaz web de la wallbox no responde como se esperaba."
+    },
+    "install_login_locked": {
+      "message": "La actualización no se ha iniciado porque la interfaz web de la wallbox no acepta ningún inicio de sesión en este momento. Espera un rato antes de volver a intentarlo."
+    },
+    "install_other_wallbox": {
+      "message": "La actualización no se ha iniciado porque en el host responde otra wallbox."
+    },
+    "install_mesh": {
+      "message": "La actualización no se ha iniciado porque la wallbox está conectada con otras en una red mesh. Actualízala desde su interfaz web."
+    },
+    "install_charging": {
+      "message": "La actualización no se ha iniciado porque la wallbox está cargando o se desconoce su estado de carga. Detén la carga antes de volver a intentarlo."
+    },
+    "install_not_offered": {
+      "message": "La actualización no se ha iniciado porque la wallbox no ofrece la versión {version} como actualización. Comprueba las versiones mostradas."
+    },
+    "install_not_confirmed": {
+      "message": "Se ha solicitado la actualización a la versión {version}, pero la wallbox no la ha confirmado. Comprueba la versión instalada en la interfaz web antes de volver a intentarlo."
+    },
+    "install_running": {
+      "message": "Esto no es posible mientras se instala una actualización del firmware."
     }
   },
   "entity": {

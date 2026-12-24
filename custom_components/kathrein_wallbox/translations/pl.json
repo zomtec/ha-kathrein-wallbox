@@ -324,6 +324,30 @@
     },
     "firmware_check_failed": {
       "message": "Nie udało się odczytać wersji oprogramowania układowego z interfejsu WWW wallboxa."
+    },
+    "install_failed": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ interfejs WWW wallboxa nie odpowiada zgodnie z oczekiwaniami."
+    },
+    "install_login_locked": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ interfejs WWW wallboxa nie przyjmuje obecnie żadnego logowania. Odczekaj chwilę, zanim spróbujesz ponownie."
+    },
+    "install_other_wallbox": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ pod adresem hosta odpowiada inny wallbox."
+    },
+    "install_mesh": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ wallbox jest połączony z innymi w sieci mesh. Zaktualizuj go przez jego interfejs WWW."
+    },
+    "install_charging": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ wallbox właśnie ładuje lub jego stan ładowania jest nieznany. Zakończ ładowanie, zanim spróbujesz ponownie."
+    },
+    "install_not_offered": {
+      "message": "Aktualizacja nie została uruchomiona, ponieważ wallbox nie oferuje wersji {version} jako aktualizacji. Sprawdź wyświetlane wersje."
+    },
+    "install_not_confirmed": {
+      "message": "Zażądano aktualizacji do wersji {version}, ale wallbox jej nie potwierdził. Sprawdź zainstalowaną wersję w interfejsie WWW, zanim spróbujesz ponownie."
+    },
+    "install_running": {
+      "message": "Nie jest to możliwe podczas instalowania aktualizacji oprogramowania układowego."
     }
   },
   "entity": {

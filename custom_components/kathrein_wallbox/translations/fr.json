@@ -324,6 +324,30 @@
     },
     "firmware_check_failed": {
       "message": "Impossible de lire les versions du micrologiciel dans l’interface web de la wallbox."
+    },
+    "install_failed": {
+      "message": "La mise à jour n’a pas été lancée, car l’interface web de la wallbox ne répond pas comme prévu."
+    },
+    "install_login_locked": {
+      "message": "La mise à jour n’a pas été lancée, car l’interface web de la wallbox n’accepte actuellement aucune connexion. Patientez un moment avant de réessayer."
+    },
+    "install_other_wallbox": {
+      "message": "La mise à jour n’a pas été lancée, car une autre wallbox répond à l’adresse de l’hôte."
+    },
+    "install_mesh": {
+      "message": "La mise à jour n’a pas été lancée, car la wallbox est reliée à d’autres dans un réseau maillé. Mettez-la à jour depuis son interface web."
+    },
+    "install_charging": {
+      "message": "La mise à jour n’a pas été lancée, car la wallbox est en charge ou son état de charge est inconnu. Arrêtez la charge avant de réessayer."
+    },
+    "install_not_offered": {
+      "message": "La mise à jour n’a pas été lancée, car la wallbox ne propose pas la version {version} comme mise à jour. Vérifiez les versions affichées."
+    },
+    "install_not_confirmed": {
+      "message": "La mise à jour vers la version {version} a été demandée, mais la wallbox ne l’a pas confirmée. Vérifiez la version installée dans l’interface web avant de réessayer."
+    },
+    "install_running": {
+      "message": "Cela n’est pas possible pendant l’installation d’une mise à jour du micrologiciel."
     }
   },
   "entity": {

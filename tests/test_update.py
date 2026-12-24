@@ -115,7 +115,7 @@ async def test_entity_shows_the_versions(
     expected_state,
     expected_latest,
 ) -> None:
-    """Offer only a newer version, and no installation."""
+    """Offer only a newer version."""
     serve(installed, latest)
 
     await set_up_and_check()
@@ -124,7 +124,11 @@ async def test_entity_shows_the_versions(
     assert state.state == expected_state
     assert state.attributes["installed_version"] == installed
     assert state.attributes["latest_version"] == expected_latest
-    assert state.attributes["supported_features"] == UpdateEntityFeature.RELEASE_NOTES
+    assert state.attributes["supported_features"] == (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.RELEASE_NOTES
+    )
 
 
 async def test_check_reads_and_searches_once_a_day(
