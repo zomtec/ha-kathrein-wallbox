@@ -33,6 +33,7 @@ ISSUES_URL = "https://github.com/zomtec/ha-kathrein-wallbox/issues"
 PLATFORMS = (
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
     Platform.NUMBER,
     Platform.SELECT,
 )
@@ -41,6 +42,15 @@ CONF_UNIT_ID = "unit_id"
 # Optional Modbus proxy; the host always stays the address of the Wallbox.
 CONF_PROXY_HOST = "proxy_host"
 CONF_PROXY_PORT = "proxy_port"
+
+
+def without_proxy(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the connection data that reaches the Wallbox directly."""
+    return {
+        key: value
+        for key, value in data.items()
+        if key not in (CONF_PROXY_HOST, CONF_PROXY_PORT)
+    }
 
 
 def get_modbus_params(data: Mapping[str, Any]) -> ModbusTcpParams:

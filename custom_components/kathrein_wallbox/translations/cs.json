@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Čtení z nabíjecí stanice se nezdařilo: {error}"
+    },
+    "restart_failed": {
+      "message": "Nabíjecí stanice nebyla restartována, protože její webové rozhraní neodpovídá podle očekávání."
+    },
+    "restart_login_rejected": {
+      "message": "Nabíjecí stanice nebyla restartována, protože její webové rozhraní odmítlo uložené přihlašovací údaje."
+    },
+    "restart_other_wallbox": {
+      "message": "Nabíjecí stanice nebyla restartována, protože na adrese hostitele odpovídá jiná nabíjecí stanice."
     }
   },
   "entity": {

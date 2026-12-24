@@ -15,7 +15,7 @@ from modbus_connection.encode import encode_string
 from modbus_connection.mock import MockModbusConnection
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.kathrein_wallbox import CONFIG_SCHEMA, config_flow
+from custom_components.kathrein_wallbox import CONFIG_SCHEMA, model
 from custom_components.kathrein_wallbox.const import (
     CONF_PROXY_HOST,
     CONF_PROXY_PORT,
@@ -106,7 +106,7 @@ async def test_swapped_address_is_refused_until_discovery_finds_the_wallbox(
         "custom_components.kathrein_wallbox.async_get_unit",
         lambda hass, entry, params, unit_id: units[params.host],
     )
-    monkeypatch.setattr(config_flow, "async_get_temporary_unit", temporary_unit)
+    monkeypatch.setattr(model, "async_get_temporary_unit", temporary_unit)
 
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

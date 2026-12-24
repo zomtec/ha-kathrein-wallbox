@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Kan ikke lese fra ladeboksen: {error}"
+    },
+    "restart_failed": {
+      "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet ikke svarer som forventet."
+    },
+    "restart_login_rejected": {
+      "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet avviste den lagrede påloggingsinformasjonen."
+    },
+    "restart_other_wallbox": {
+      "message": "Ladeboksen ble ikke startet på nytt fordi en annen ladeboks svarer på vertsadressen."
     }
   },
   "entity": {

@@ -96,6 +96,7 @@ On every start, the integration also compares the serial number with the one of 
 | EMS | Readbacks for the timeout period and the timeout fallback phases and current. |
 | EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). |
 | EMS diagnostics | `EMS control` binary sensor showing whether EMS control is active, whether turned on by Home Assistant or by another energy manager. |
+| Restart | `Restart` button. Created only when [web interface credentials](#web-interface-credentials) are stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
 | Meter diagnostics | A binary sensor indicating whether a meter was detected. Once detected, it stays on. |
 
 Detail entities are disabled by default and can be enabled from the entity registry: per-phase voltage, current and active power, grid frequency, PP and CP states, relay states, EMS readbacks, EVSE fault flags, authorization tag and charging session ID. Enable the fault flags if you want automations for them. Disabling an EMS readback does not affect the [EMS keep-alive](#ems-keep-alive).
@@ -108,7 +109,7 @@ Meter readings are optional and do not prevent EVSE and charging data from updat
 
 ## Control by Home Assistant
 
-Home Assistant only reads the Wallbox until you turn on **Allow control by Home Assistant** during setup or later in the integration options (**Configure**). Control has to be allowed explicitly because wallboxes may already be controlled by an energy manager such as evcc. If Home Assistant wrote charging current or phases at the same time, the two systems would overwrite each other.
+Home Assistant does not change charging current or phases until you turn on **Allow control by Home Assistant** during setup or later in the integration options (**Configure**). Control has to be allowed explicitly because wallboxes may already be controlled by an energy manager such as evcc. If Home Assistant wrote charging current or phases at the same time, the two systems would overwrite each other.
 
 While control is not allowed:
 
@@ -116,6 +117,8 @@ While control is not allowed:
 - the `Charging current` number and the `Phases` select are not created;
 - every EMS service except `set_ems_control_enabled` is rejected with an error and writes nothing;
 - the [EMS keep-alive](#ems-keep-alive) does not run.
+
+The option does not affect the `Restart` button, which has its own requirement: stored web interface credentials.
 
 Leave the option off if another energy manager controls the Wallbox. Turn it on if Home Assistant should control charging.
 
@@ -263,6 +266,16 @@ actions:
     data:
       value: "{{ 16 if trigger.id == 'night' else 6 }}"
 ```
+
+## Restarting the Wallbox
+
+The `Restart` button restarts the Wallbox through its web interface, for example when Modbus no longer answers. It exists once [web interface credentials](#web-interface-credentials) are stored.
+
+- The restart takes about 2 to 2.5 minutes. Until then the other entities are unavailable; they return on their own.
+- The button also works while charging. A restart can interrupt the charging session, so pause charging first if that matters.
+- The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at **Host**. If the connection drops after the request, that counts as a restart.
+- A running phase switch is finished first.
+- The button stays available while Modbus fails. If Home Assistant itself is started or the integration is reloaded during such a failure, the button is missing until Modbus answers again.
 
 ## Troubleshooting
 

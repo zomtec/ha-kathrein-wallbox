@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Impossible de lire la wallbox : {error}"
+    },
+    "restart_failed": {
+      "message": "La wallbox n’a pas été redémarrée, car son interface web ne répond pas comme prévu."
+    },
+    "restart_login_rejected": {
+      "message": "La wallbox n’a pas été redémarrée, car son interface web a refusé les identifiants enregistrés."
+    },
+    "restart_other_wallbox": {
+      "message": "La wallbox n’a pas été redémarrée, car une autre wallbox répond à l’adresse de l’hôte."
     }
   },
   "entity": {

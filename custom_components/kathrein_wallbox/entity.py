@@ -66,9 +66,11 @@ def async_setup_control_entity(
     platform: Platform,
     key: str,
     create_entity: CoordinatorGetter[KathreinWallboxEntity],
+    *,
+    allowed: bool,
 ) -> None:
-    """Add a control entity while control is allowed, otherwise remove its entry."""
-    if coordinator.control_allowed:
+    """Add a control entity while the settings allow it, otherwise remove its entry."""
+    if allowed:
         async_add_entities([create_entity(coordinator)])
         return
     registry = er.async_get(hass)

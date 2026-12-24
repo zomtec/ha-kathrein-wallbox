@@ -6,7 +6,6 @@ from typing import Any
 
 import probatio
 from homeassistant import config_entries
-from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.const import (
     CONF_HOST,
@@ -41,18 +40,17 @@ from .const import (
     MIN_SCAN_INTERVAL_SECONDS,
     MIN_UNIT_ID,
     get_allow_control,
-    get_modbus_params,
     get_scan_interval,
+    without_proxy,
 )
-from .model import WallboxIdentity
-from .web import WebError, WebLoginRejected, async_login
+from .model import async_read_identity
+from .web import WebError, WebLoginRejected, WebOtherWallbox, async_sign_in
 
 _LOGGER = logging.getLogger(__name__)
 
 CONF_ADVANCED = "advanced"
 CONF_REMOVE_CREDENTIALS = "remove_credentials"
 WEB_ACCESS_KEYS = (CONF_HOST, CONF_USERNAME, CONF_PASSWORD)
-PROXY_KEYS = (CONF_PROXY_HOST, CONF_PROXY_PORT)
 ERROR_CANNOT_CONNECT = "cannot_connect"
 ERROR_INCOMPLETE_CREDENTIALS = "incomplete_credentials"
 ERROR_INCOMPLETE_PROXY = "incomplete_proxy"
@@ -145,11 +143,6 @@ def _advanced_schema(*, removable_credentials: bool = False) -> dict[Any, Any]:
     }
 
 
-def _without_proxy(data: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the connection data that reaches the Wallbox directly."""
-    return {key: value for key, value in data.items() if key not in PROXY_KEYS}
-
-
 def _flatten_advanced(user_input: dict[str, Any]) -> dict[str, Any]:
     """Move the filled advanced fields to the top level."""
     advanced = user_input[CONF_ADVANCED]
@@ -159,22 +152,11 @@ def _flatten_advanced(user_input: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _async_read_identity(
-    hass: HomeAssistant, data: Mapping[str, Any]
-) -> WallboxIdentity:
-    """Read the identity registers through the proxy or directly."""
-    params = get_modbus_params(data)
-    async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:
-        identity = WallboxIdentity(unit)
-        await identity.async_update()
-    return identity
-
-
 async def _async_validate_input(
     hass: HomeAssistant, user_input: dict[str, Any]
 ) -> tuple[str, str]:
     """Check the mapping version and retrieve the device identity."""
-    identity = await _async_read_identity(hass, user_input)
+    identity = await async_read_identity(hass, user_input)
     if identity.mapping_version != EXPECTED_MAPPING_VERSION or not identity.serial:
         raise InvalidWallbox
     return identity.serial, identity.device_type or DEVICE_NAME
@@ -207,19 +189,9 @@ async def _async_validate_web_access(
     if CONF_PASSWORD not in data:
         return True
     try:
-        identity = await _async_read_identity(hass, _without_proxy(data))
-    except (HomeAssistantError, ModbusError) as err:
-        # A Wallbox behind a proxy may not accept a second Modbus connection.
-        _LOGGER.debug("Unable to check the serial number at the host: %s", err)
-    else:
-        # Do not send the password to a different device than the one set up.
-        if identity.serial != serial:
-            errors["base"] = ERROR_WEB_OTHER_WALLBOX
-            return False
-    try:
-        await async_login(
-            hass, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD]
-        )
+        await async_sign_in(hass, data, serial)
+    except WebOtherWallbox:
+        errors["base"] = ERROR_WEB_OTHER_WALLBOX
     except WebLoginRejected:
         errors["base"] = ERROR_INVALID_AUTH
     except WebError:
@@ -245,7 +217,7 @@ async def _async_wallbox_moved(
     """Return whether the Wallbox no longer answers at its stored host but at the IP."""
     # Entries without a proxy field may still have a Modbus proxy as host, so only
     # replace an address that failed.
-    direct = _without_proxy(entry.data)
+    direct = without_proxy(entry.data)
     if direct[CONF_HOST] == ip or await _async_reports_serial(hass, direct, serial):
         return False
     return await _async_reports_serial(hass, {**direct, CONF_HOST: ip}, serial)
@@ -361,7 +333,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            data = {**_without_proxy(entry.data), **_flatten_advanced(user_input)}
+            data = {**without_proxy(entry.data), **_flatten_advanced(user_input)}
             if data.pop(CONF_REMOVE_CREDENTIALS, False):
                 data.pop(CONF_USERNAME, None)
                 data.pop(CONF_PASSWORD, None)

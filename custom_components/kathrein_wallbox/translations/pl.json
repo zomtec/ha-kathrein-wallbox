@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Nie można odczytać danych z wallboxa: {error}"
+    },
+    "restart_failed": {
+      "message": "Wallbox nie został uruchomiony ponownie, ponieważ jego interfejs WWW nie odpowiada zgodnie z oczekiwaniami."
+    },
+    "restart_login_rejected": {
+      "message": "Wallbox nie został uruchomiony ponownie, ponieważ jego interfejs WWW odrzucił zapisane dane logowania."
+    },
+    "restart_other_wallbox": {
+      "message": "Wallbox nie został uruchomiony ponownie, ponieważ pod adresem hosta odpowiada inny wallbox."
     }
   },
   "entity": {

@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Kunne ikke læse fra ladeboksen: {error}"
+    },
+    "restart_failed": {
+      "message": "Ladeboksen blev ikke genstartet, fordi dens webgrænseflade ikke svarer som forventet."
+    },
+    "restart_login_rejected": {
+      "message": "Ladeboksen blev ikke genstartet, fordi dens webgrænseflade afviste de gemte loginoplysninger."
+    },
+    "restart_other_wallbox": {
+      "message": "Ladeboksen blev ikke genstartet, fordi en anden ladeboks svarer på værtsadressen."
     }
   },
   "entity": {

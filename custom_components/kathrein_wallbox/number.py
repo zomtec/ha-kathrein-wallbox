@@ -47,6 +47,7 @@ async def async_setup_entry(
         Platform.NUMBER,
         CHARGING_CURRENT_DESCRIPTION.key,
         KathreinChargingCurrentNumber,
+        allowed=coordinator.control_allowed,
     )
 
 

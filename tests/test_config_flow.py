@@ -21,7 +21,7 @@ from modbus_connection.encode import encode_string
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.kathrein_wallbox import config_flow
+from custom_components.kathrein_wallbox import model
 from custom_components.kathrein_wallbox.const import (
     DEFAULT_UNIT_ID,
     DEVICE_NAME,
@@ -81,7 +81,7 @@ def wallbox_hosts(unit_ids) -> Iterator[dict[str, MockModbusUnit]]:
         assert (params.port, unit_id) == (port, unit_ids.get(params.host, 1))
         yield hosts[params.host]
 
-    with patch.object(config_flow, "async_get_temporary_unit", temporary_unit):
+    with patch.object(model, "async_get_temporary_unit", temporary_unit):
         yield hosts
 
 

@@ -1,8 +1,12 @@
 """Typed register models for the Kathrein Wallbox."""
 
 import math
+from collections.abc import Mapping
 from enum import IntEnum, IntFlag
+from typing import Any
 
+from homeassistant.components.modbus import async_get_temporary_unit
+from homeassistant.core import HomeAssistant
 from modbus_connection import ModbusUnit
 from modbus_connection.model import (
     Component,
@@ -15,6 +19,8 @@ from modbus_connection.model import (
     string,
     uint32,
 )
+
+from .const import CONF_UNIT_ID, get_modbus_params
 
 # Readings outside these ranges are rejected as implausible.
 MAINS_VOLTAGE_RANGE_V = (80, 300)
@@ -368,3 +374,14 @@ class WallboxDevice(Device):
     async def _async_setup(self) -> None:
         """Read the device identity once before the first poll."""
         await self.identity.async_update()
+
+
+async def async_read_identity(
+    hass: HomeAssistant, data: Mapping[str, Any]
+) -> WallboxIdentity:
+    """Read the identity once, through the proxy if the connection data has one."""
+    params = get_modbus_params(data)
+    async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:
+        identity = WallboxIdentity(unit)
+        await identity.async_update()
+    return identity

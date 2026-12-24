@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Unable to read the Wallbox: {error}"
+    },
+    "restart_failed": {
+      "message": "The Wallbox was not restarted because its web interface does not answer as expected."
+    },
+    "restart_login_rejected": {
+      "message": "The Wallbox was not restarted because its web interface rejected the stored credentials."
+    },
+    "restart_other_wallbox": {
+      "message": "The Wallbox was not restarted because a different Wallbox answers at the host."
     }
   },
   "entity": {

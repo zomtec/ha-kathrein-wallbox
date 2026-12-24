@@ -287,6 +287,15 @@
     },
     "update_failed": {
       "message": "Lezen van de wallbox is mislukt: {error}"
+    },
+    "restart_failed": {
+      "message": "De wallbox is niet herstart omdat de webinterface niet zoals verwacht antwoordt."
+    },
+    "restart_login_rejected": {
+      "message": "De wallbox is niet herstart omdat de webinterface de opgeslagen inloggegevens heeft geweigerd."
+    },
+    "restart_other_wallbox": {
+      "message": "De wallbox is niet herstart omdat op het adres van de host een andere wallbox antwoordt."
     }
   },
   "entity": {
