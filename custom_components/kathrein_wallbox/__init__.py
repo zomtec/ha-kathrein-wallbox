@@ -1,5 +1,7 @@
 """Kathrein Wallbox integration setup."""
 
+from typing import Any
+
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HassJob, HomeAssistant, callback
@@ -7,7 +9,6 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
-from .compat import issue_entry_link
 from .const import (
     CONF_UNIT_ID,
     DOMAIN,
@@ -24,11 +25,19 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 ISSUE_INVALID_PHASE_ROTATION = "invalid_phase_rotation"
 ISSUE_UNSUPPORTED_MAPPING_VERSION = "unsupported_mapping_version"
 
+# Drop with minimum HA 2026.11: a linked repair issue follows its config entry.
+CAN_LINK_ISSUES = hasattr(ir.IssueRegistry, "async_clear_config_entry")
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the Kathrein Wallbox integration."""
     async_setup_services(hass)
     return True
+
+
+def _issue_entry_link(entry_id: str) -> dict[str, Any]:
+    """Return the arguments that link a repair issue to its config entry."""
+    return {"config_entry_id": entry_id} if CAN_LINK_ISSUES else {}
 
 
 def _phase_rotation_issue_id(entry: KathreinConfigEntry) -> str:
@@ -50,7 +59,7 @@ def _async_check_phase_rotation(
         hass,
         DOMAIN,
         issue_id,
-        **issue_entry_link(entry.entry_id),
+        **_issue_entry_link(entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_INVALID_PHASE_ROTATION,
@@ -83,7 +92,7 @@ def _async_check_mapping_version(
         hass,
         DOMAIN,
         issue_id,
-        **issue_entry_link(entry.entry_id),
+        **_issue_entry_link(entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_UNSUPPORTED_MAPPING_VERSION,
@@ -131,6 +140,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: KathreinConfigEntry) ->
 
 async def async_remove_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> None:
     """Remove the repair issues of a deleted Wallbox."""
-    # Only needed before Home Assistant 2026.11, see compat.py.
+    # Only needed before Home Assistant 2026.11, see AGENTS.md.
     ir.async_delete_issue(hass, DOMAIN, _phase_rotation_issue_id(entry))
     ir.async_delete_issue(hass, DOMAIN, _mapping_version_issue_id(entry))

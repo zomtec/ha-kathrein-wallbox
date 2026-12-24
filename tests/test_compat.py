@@ -1,4 +1,4 @@
-"""Tests for the temporary use of newer Home Assistant features (compat.py)."""
+"""Tests for the temporary use of newer Home Assistant features (AGENTS.md)."""
 
 import logging
 from unittest.mock import patch
@@ -16,7 +16,8 @@ from modbus_connection import (
     ModbusTimeoutError,
 )
 
-from custom_components.kathrein_wallbox import compat
+import custom_components.kathrein_wallbox as integration
+from custom_components.kathrein_wallbox import coordinator
 from custom_components.kathrein_wallbox.const import DOMAIN
 from custom_components.kathrein_wallbox.model import (
     LINE_MAPPING_ADDRESS,
@@ -36,7 +37,7 @@ class _Unreachable(UpdateFailed):
 
 @pytest.fixture
 def unreachable_class(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(compat, "UPDATE_FAILED_UNREACHABLE", _Unreachable)
+    monkeypatch.setattr(coordinator, "UPDATE_FAILED_UNREACHABLE", _Unreachable)
 
 
 @pytest.mark.parametrize(
@@ -106,7 +107,7 @@ async def test_repair_issues_are_linked_only_where_supported(
     entry, mock_modbus_unit, setup_integration, monkeypatch, can_link
 ) -> None:
     """Pass the config entry to both repair issues only if Home Assistant takes it."""
-    monkeypatch.setattr(compat, "CAN_LINK_ISSUES", can_link)
+    monkeypatch.setattr(integration, "CAN_LINK_ISSUES", can_link)
     mock_modbus_unit.holding[LINE_MAPPING_ADDRESS] = 1
     mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
 

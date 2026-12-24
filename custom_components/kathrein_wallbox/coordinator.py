@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -24,7 +25,6 @@ from modbus_connection import (
 )
 from modbus_connection.model import UpdateReport
 
-from . import compat
 from .const import (
     CONF_METER_DETECTED,
     DEVICE_NAME,
@@ -64,6 +64,10 @@ PHASE_SWITCH_IDLE_CURRENT_A = 1.0
 RESTORE_RETRY_INTERVAL_S = 1.0
 RESTORE_RETRY_WINDOW_S = 10.0
 
+# Drop with minimum HA 2026.12: logged at info instead of error level.
+UPDATE_FAILED_UNREACHABLE: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
 # Errors that mean no answer from the Wallbox, directly or through a gateway.
 UNREACHABLE_ERRORS = (
     ModbusConnectionError,
@@ -86,7 +90,7 @@ def _update_failed(err: ModbusError, *, answered: bool = False) -> UpdateFailed:
     """Wrap a Modbus error as a translated coordinator update failure."""
     failure = UpdateFailed
     if isinstance(err, UNREACHABLE_ERRORS) and not answered:
-        failure = compat.UPDATE_FAILED_UNREACHABLE
+        failure = UPDATE_FAILED_UNREACHABLE
     return failure(
         translation_domain=DOMAIN,
         translation_key="update_failed",
