@@ -276,7 +276,8 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 - The restart takes about 2 to 2.5 minutes. Until then the other entities are unavailable; they return on their own.
 - The button also works while charging. A restart can interrupt the charging session, so pause charging first if that matters.
 - While starting up, the Wallbox can charge for a few seconds even if the charging current is set to 0 A. A test on a KWB-AC35 showed about 3 seconds with up to 3.5 kW.
-- The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at the configured host. If the connection drops after the request, that counts as a restart.
+- The integration signs in for every restart and sends the request only once. It reports an error if the login fails, a different Wallbox answers at the configured host or the Wallbox does not accept the request. If the connection drops after the request, that counts as a restart.
+- For Wallboxes connected in a mesh, it has not been tested which one restarts.
 - A running phase switch is finished first.
 - The button stays available while Modbus fails. If Home Assistant itself is started or the integration is reloaded during such a failure, the button is missing until Modbus answers again.
 
@@ -291,7 +292,9 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 - The release notes are shown as the Wallbox provides them. On a KWB-AC35 they are in German.
 - To stop the daily check, disable the entity.
 
-Installing an update:
+### Installing an update (experimental)
+
+Installing has only been tested against a simulated web interface so far, because no firmware update has been available for the test device yet. It can be verified once there is a new update. To be on the safe side, use the web interface of the Wallbox instead.
 
 - The Wallbox downloads the update from the internet itself and restarts, so its other entities are unavailable for a while. Home Assistant shows the update as in progress, without a percentage, until the Wallbox reports the new version. This can take several minutes. Do not disconnect the Wallbox from power meanwhile.
 - The update is not started while the Wallbox is charging or its charging state is unknown. Stop charging first.

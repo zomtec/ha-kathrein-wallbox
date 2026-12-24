@@ -43,6 +43,7 @@ class FakeWebInterface:
         self.latest = "2.10.0"
         self.clients: object = {"status": "ok", "tbl_clients": ""}
         self.login_status = "ok"
+        self.reboot_answer: object = {"status": "ok"}
         self.start_answer: object = {"status": "ok"}
         self.start_status = HTTPStatus.OK
         self.start_error: Exception | None = None
@@ -82,6 +83,8 @@ class FakeWebInterface:
                 answer = {"status": "ok", "tbl_version": table}
             case "get_clients":
                 answer = self.clients
+            case "reboot":
+                answer = self.reboot_answer
             case "update_online" if self.start_error:
                 raise self.start_error
             case "update_online":
@@ -106,7 +109,7 @@ def web(aioclient_mock, monkeypatch) -> FakeWebInterface:
     """Serve a fake web interface and do not wait between checks."""
     monkeypatch.setattr(coordinator, "INSTALL_CHECK_INTERVAL_S", 0.001)
     web = FakeWebInterface()
-    for page in ("login", "info", "client", "update", "test"):
+    for page in ("login", "info", "client", "update"):
         aioclient_mock.get(f"{BASE_URL}/{page}.php", side_effect=web.answer)
     return web
 
@@ -495,6 +498,18 @@ async def test_restart_prevents_the_update_for_a_while(
     web._token = 0
     await install()
     assert web.starts == [START]
+
+
+async def test_unclear_restart_prevents_the_update_too(
+    hass, web, install, entity_id_of
+) -> None:
+    """A restart reported as failed may still happen."""
+    web.reboot_answer = "unclear"
+    with pytest.raises(HomeAssistantError) as raised:
+        await _press_restart(hass, entity_id_of)
+    assert raised.value.translation_key == "restart_failed"
+
+    await _assert_not_started(web, install, "install_restarting")
 
 
 async def test_unreachable_wallbox_is_not_reported_as_requested(

@@ -130,7 +130,7 @@ async def test_restart_accepts_an_answer_in_another_encoding(
         await reader.readuntil(b"\r\n\r\n")
         writer.write(
             b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=UTF-8\r\n"
-            b"Content-Length: 1\r\n\r\n\xfc"
+            b'Content-Length: 26\r\n\r\n{"status": "ok", "a": "\xfc"}'
         )
         await writer.drain()
         writer.close()

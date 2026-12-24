@@ -34,11 +34,11 @@ _LOGGER = logging.getLogger(__name__)
 LOGIN_PATH = "/wallbox/login.php"
 # The web interface asks only for a password, but the request needs an account.
 LOGIN_ACCOUNT = "operator"
-RESTART_PATH = "/wallbox/test.php"
+CLIENT_PATH = "/wallbox/client.php"
 INFO_PATH = "/wallbox/info.php"
 UPDATE_PATH = "/wallbox/update.php"
-CLIENT_PATH = "/wallbox/client.php"
-# The client ID of the Wallbox that answers, as opposed to others in a mesh.
+# The web interface sends this ID unless the Wallbox is part of a mesh. Which Wallbox
+# of a mesh it addresses is unknown.
 THIS_WALLBOX = "-1"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 # The Wallbox may download the whole update before it answers.
@@ -139,6 +139,9 @@ async def _async_get_json(
 ) -> Any:
     """Return the decoded JSON of a page, which is not marked as JSON."""
     text = await _async_get(hass, host, path, query, request_timeout)
+    if not text.strip():
+        # Without a stated length, a connection cut off early looks like an empty page.
+        raise WebAnswerLost
     try:
         return json.loads(text)
     except ValueError:
@@ -183,15 +186,24 @@ async def async_sign_in(
 async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:
     """Restart the Wallbox."""
     try:
-        await _async_get(
+        answer = await _async_get_json(
             hass,
             host,
-            RESTART_PATH,
-            {"mode": "", "value": "", "action": "reboot", "user": token},
+            CLIENT_PATH,
+            {"action": "reboot", "user": token, "id": THIS_WALLBOX},
         )
     except WebAnswerLost:
         # The Wallbox may go down before it answers.
         _LOGGER.debug("The Wallbox did not answer the restart request")
+        return
+    match answer:
+        case {"status": "ok"}:
+            return
+        case {"status": str(status)}:
+            _LOGGER.debug("The Wallbox refused to restart with status %r", status)
+        case _:
+            _LOGGER.debug("The Wallbox gave no status for the restart request")
+    raise WebError
 
 
 async def async_read_firmware(

@@ -497,8 +497,9 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         async with self.web_lock, self._phase_switch_lock:
             try:
                 token = await async_sign_in(self.hass, data, self.serial)
-                await async_restart(self.hass, data[CONF_HOST], token)
+                # Set first, as a failed request may have arrived nevertheless.
                 self.restarting_until = self.hass.loop.time() + RESTART_MAX_S
+                await async_restart(self.hass, data[CONF_HOST], token)
             except WebError as err:
                 if isinstance(err, WebLoginRejected):
                     self.config_entry.async_start_reauth(self.hass)
