@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import update_coordinator
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -63,6 +63,8 @@ PHASE_SWITCH_IDLE_CURRENT_A = 1.0
 # A failed restore would leave charging paused, so it is tried again for a while.
 RESTORE_RETRY_INTERVAL_S = 1.0
 RESTORE_RETRY_WINDOW_S = 10.0
+# The Wallbox reports released current and power only a while after the restore.
+PHASE_SWITCH_SETTLE_S = 8.0
 
 # Drop with minimum HA 2026.12: logged at info instead of error level.
 UPDATE_FAILED_UNREACHABLE: type[UpdateFailed] = getattr(
@@ -140,6 +142,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._phase_switch_lock = asyncio.Lock()
         # While a switch pauses charging: the setpoint to write once it is done.
         self._held_setpoint: float | None = None
+        self._cancel_settle_read: CALLBACK_TYPE | None = None
 
     async def _async_setup(self) -> None:
         """Read the device identity and check its serial before the first poll."""
@@ -315,6 +318,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                         if enable_ems:
                             await ems.write("control_register", EMS_CONTROL_ENABLED)
                         if needs_pause:
+                            # A read left from the last switch would see this pause.
+                            self._async_cancel_settle_read()
                             setpoint = self._held_setpoint = current
                             await ems.write("charging_current", EMS_CHARGING_PAUSED_A)
                             self._setpoint = EMS_CHARGING_PAUSED_A
@@ -327,6 +332,29 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                     if setpoint is not None:
                         await self._async_restore_setpoint(setpoint)
             await self.async_refresh()
+            # Charging resumes after a pause, unless a pause was set meanwhile.
+            if setpoint is not None and self._setpoint != EMS_CHARGING_PAUSED_A:
+                self._async_schedule_settle_read()
+
+    @callback
+    def _async_schedule_settle_read(self) -> None:
+        """Read once more soon, so no 0 from the pause stays until the next poll."""
+        if not self._shutdown_requested:
+            self._cancel_settle_read = async_call_later(
+                self.hass, PHASE_SWITCH_SETTLE_S, self._async_settle_read
+            )
+
+    @callback
+    def _async_cancel_settle_read(self) -> None:
+        """Drop the pending read after a phase switch, if any."""
+        if self._cancel_settle_read is not None:
+            self._cancel_settle_read()
+            self._cancel_settle_read = None
+
+    async def _async_settle_read(self, _now: datetime) -> None:
+        """Read the values the Wallbox updated after a phase switch."""
+        self._cancel_settle_read = None
+        await self.async_refresh()
 
     async def _async_wait_for_current_to_stop(self) -> None:
         """Return once the meter shows no load, or after the maximum wait."""
@@ -433,9 +461,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             )
 
     async def async_shutdown(self) -> None:
-        """Stop the keep-alive timer together with polling."""
+        """Stop the timers together with polling."""
         await super().async_shutdown()
         self._async_cancel_keep_alive()
+        self._async_cancel_settle_read()
 
     @callback
     def _async_schedule_keep_alive(self) -> None:

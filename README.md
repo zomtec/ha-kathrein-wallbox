@@ -139,6 +139,8 @@ A charging current set from Home Assistant during the switch is applied after th
 
 If writing the phases fails, the integration restores the setpoint and reports the error. If restoring the setpoint fails, it is tried again every second for about `10 s`, and at least a second time; if that fails too, the error is reported and charging can stay paused until a new setpoint is written. Unloading the integration and stopping Home Assistant wait for a running switch.
 
+The Wallbox can report the released charging current and power as `0` for a few seconds after charging resumes. To keep that from staying until the next poll, the integration reads once more about `8 s` after a switch that paused charging.
+
 Switches that another system, such as evcc, performs itself are not affected.
 
 ### EMS keep-alive

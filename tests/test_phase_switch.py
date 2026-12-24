@@ -1,6 +1,7 @@
 """Tests for pausing the charging current while the phases switch."""
 
 import asyncio
+from datetime import timedelta
 
 import pytest
 from homeassistant.components.number import (
@@ -13,11 +14,14 @@ from homeassistant.components.select import (
     DOMAIN as SELECT_DOMAIN,
     SERVICE_SELECT_OPTION,
 )
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 from modbus_connection import ModbusError
 from modbus_connection.encode import encode_float32
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.kathrein_wallbox import coordinator as coordinator_module
 from custom_components.kathrein_wallbox.const import DOMAIN
@@ -26,6 +30,7 @@ EMS_CONTROL = 0x00A0
 RELAY_MATRIX = 0x00A1
 CHARGING_CURRENT = 0x00A2
 TIMEOUT_PERIOD = 0x00A3
+GRANTED_POWER = 0x0066
 VOLTAGE_L1 = 0x0030
 CURRENT_ADDRESSES = (0x0036, 0x0038, 0x003A)
 
@@ -512,3 +517,66 @@ async def test_unload_and_stop_wait_for_the_switch(
     await switch
 
     assert mock_modbus_unit.writes == FULL_SWITCH
+
+
+async def _async_pass_settle_time(hass) -> None:
+    """Let the delay of the read after a switch pass, but not a polling interval."""
+    delay = timedelta(seconds=coordinator_module.PHASE_SWITCH_SETTLE_S + 1)
+    async_fire_time_changed(hass, dt_util.utcnow() + delay)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+@pytest.mark.parametrize(("setpoint", "expected"), [(SETPOINT, "9000"), (0, "0")])
+async def test_switch_reads_again_only_after_a_pause(
+    hass,
+    mock_modbus_unit,
+    charging,
+    setup_integration,
+    entity_id_of,
+    state_of,
+    setpoint,
+    expected,
+) -> None:
+    """Pick up a released power the Wallbox reports late, without waiting a poll."""
+    mock_modbus_unit.holding[CHARGING_CURRENT] = setpoint
+    mock_modbus_unit.holding[GRANTED_POWER] = 0
+    await setup_integration()
+    await _async_select(hass, entity_id_of)
+
+    mock_modbus_unit.holding[GRANTED_POWER] = 9000
+    await _async_pass_settle_time(hass)
+
+    assert state_of(SENSOR_DOMAIN, "granted_power") == expected
+
+
+async def test_next_switch_drops_the_pending_read(
+    hass,
+    mock_modbus_unit,
+    charging,
+    held_wait,
+    setup_integration,
+    entity_id_of,
+    state_of,
+) -> None:
+    """Do not read during the pause of the next switch."""
+    started, release = held_wait
+    mock_modbus_unit.holding[GRANTED_POWER] = 9000
+    await setup_integration()
+    release.set()
+    await _async_select(hass, entity_id_of)
+    started.clear()
+    release.clear()
+    switch = hass.async_create_task(_async_select(hass, entity_id_of, "three_phases"))
+    await started.wait()
+
+    mock_modbus_unit.holding[GRANTED_POWER] = 0
+    delay = timedelta(seconds=coordinator_module.PHASE_SWITCH_SETTLE_S + 1)
+    async_fire_time_changed(hass, dt_util.utcnow() + delay)
+    for _ in range(10):
+        await asyncio.sleep(0)
+
+    state = state_of(SENSOR_DOMAIN, "granted_power")
+    # Released before the assert, so a failure does not leave the switch hanging.
+    release.set()
+    await switch
+    assert state == "9000"
