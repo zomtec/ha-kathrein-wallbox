@@ -23,7 +23,7 @@ async def async_setup_entry(
     entry: KathreinConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the restart button if web interface credentials are stored."""
+    """Set up the restart button if a web interface password is stored."""
     async_setup_control_entity(
         hass,
         entry.runtime_data,

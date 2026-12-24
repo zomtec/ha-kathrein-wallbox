@@ -18,7 +18,7 @@ from aiohttp import (
     ConnectionTimeoutError,
     ServerDisconnectedError,
 )
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -31,6 +31,8 @@ from .model import async_read_identity
 _LOGGER = logging.getLogger(__name__)
 
 LOGIN_PATH = "/wallbox/login.php"
+# The web interface asks only for a password, but the request needs an account.
+LOGIN_ACCOUNT = "operator"
 RESTART_PATH = "/wallbox/test.php"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 
@@ -48,7 +50,7 @@ class WebOtherWallbox(WebError):
 
 
 class WebLoginRejected(WebError):
-    """Raised when the web interface does not accept the credentials."""
+    """Raised when the web interface does not accept the password."""
 
 
 async def _async_send_once(
@@ -91,15 +93,13 @@ async def _async_get(
     raise error
 
 
-async def async_login(
-    hass: HomeAssistant, host: str, username: str, password: str
-) -> str:
+async def async_login(hass: HomeAssistant, host: str, password: str) -> str:
     """Sign in and return the token for further requests."""
     text = await _async_get(
         hass,
         host,
         LOGIN_PATH,
-        {"action": "login", "account": username, "pass": password},
+        {"action": "login", "account": LOGIN_ACCOUNT, "pass": password},
     )
     try:
         answer = json.loads(text)
@@ -127,9 +127,7 @@ async def async_sign_in(
         # Do not send the password to a different device than the one set up.
         if identity.serial != serial:
             raise WebOtherWallbox
-    return await async_login(
-        hass, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD]
-    )
+    return await async_login(hass, data[CONF_HOST], data[CONF_PASSWORD])
 
 
 async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:

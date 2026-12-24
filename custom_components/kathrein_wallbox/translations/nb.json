@@ -117,26 +117,31 @@
           "allow_control": "Tillat styring fra Home Assistant"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller vertsnavn i det lokale nettverket. Angi en Modbus-proxy under \"Avansert\" i stedet.",
+          "host": "Ladeboksens IP-adresse eller vertsnavn i det lokale nettverket. En Modbus-proxy har sin egen del nedenfor.",
           "port": "Ladeboksens Modbus TCP-port. Standard er 502. Brukes ikke med en Modbus-proxy.",
           "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0.",
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
         },
         "sections": {
-          "advanced": {
-            "name": "Avansert",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy",
-              "username": "Brukernavn for webgrensesnittet",
-              "password": "Passord for webgrensesnittet"
+              "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
-              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
-              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+            }
+          },
+          "web_interface": {
+            "name": "Passord for ladeboksens webgrensesnitt",
+            "data": {
+              "password": "Passord"
+            },
+            "data_description": {
+              "password": "Passordet du bruker for å logge på ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
             }
           }
         }
@@ -157,19 +162,24 @@
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
         },
         "sections": {
-          "advanced": {
-            "name": "Avansert",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy",
-              "username": "Brukernavn for webgrensesnittet",
-              "password": "Passord for webgrensesnittet"
+              "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
-              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
-              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+            }
+          },
+          "web_interface": {
+            "name": "Passord for ladeboksens webgrensesnitt",
+            "data": {
+              "password": "Passord"
+            },
+            "data_description": {
+              "password": "Passordet du bruker for å logge på ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
             }
           }
         }
@@ -182,40 +192,43 @@
           "unit_id": "Modbus-enhets-ID"
         },
         "data_description": {
-          "host": "Ladeboksens IP-adresse eller vertsnavn i det lokale nettverket. Angi en Modbus-proxy under \"Avansert\" i stedet.",
+          "host": "Ladeboksens IP-adresse eller vertsnavn i det lokale nettverket. En Modbus-proxy har sin egen del nedenfor.",
           "port": "Ladeboksens Modbus TCP-port. Standard er 502. Brukes ikke med en Modbus-proxy.",
           "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0."
         },
         "sections": {
-          "advanced": {
-            "name": "Avansert",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy",
-              "username": "Brukernavn for webgrensesnittet",
-              "password": "Passord for webgrensesnittet",
-              "remove_credentials": "Fjern påloggingsinformasjonen for webgrensesnittet"
+              "proxy_port": "Port for Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen og bruker enhets-ID-en ovenfor. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
-              "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
-              "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier. La feltet stå tomt for å beholde det lagrede passordet.",
-              "remove_credentials": "Sletter det lagrede brukernavnet og passordet. Modbus påvirkes ikke."
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+            }
+          },
+          "web_interface": {
+            "name": "Passord for ladeboksens webgrensesnitt",
+            "data": {
+              "password": "Passord",
+              "remove_password": "Fjern passordet"
+            },
+            "data_description": {
+              "password": "Passordet du bruker for å logge på ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier. La feltet stå tomt for å beholde det lagrede passordet.",
+              "remove_password": "Sletter det lagrede passordet. Modbus påvirkes ikke."
             }
           }
         }
       },
       "reauth_confirm": {
         "title": "Logg på webgrensesnittet på nytt",
-        "description": "Webgrensesnittet for {title} godtar ikke lenger den lagrede påloggingsinformasjonen. Avlesing og styring via Modbus fortsetter.",
+        "description": "Webgrensesnittet for {title} godtar ikke lenger det lagrede passordet. Avlesing og styring via Modbus fortsetter.",
         "data": {
-          "username": "Brukernavn for webgrensesnittet",
-          "password": "Passord for webgrensesnittet"
+          "password": "Passord"
         },
         "data_description": {
-          "username": "Brukernavn for ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen.",
-          "password": "Passord for webgrensesnittet. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
+          "password": "Passordet du bruker for å logge på ladeboksens webgrensesnitt. Bare nødvendig for funksjoner som Modbus ikke tilbyr, for eksempel omstart av ladeboksen. Home Assistant lagrer det ukryptert i konfigurasjonen, som også er med i sikkerhetskopier."
         }
       }
     },
@@ -223,8 +236,7 @@
       "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i wallboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Angi både vert og port for Modbus-proxyen, eller la begge feltene stå tomme.",
       "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer.",
-      "incomplete_credentials": "Angi både brukernavn og passord for webgrensesnittet, eller la begge feltene stå tomme.",
-      "invalid_auth": "Webgrensesnittet avviste brukernavnet eller passordet.",
+      "invalid_auth": "Webgrensesnittet avviste passordet.",
       "web_cannot_connect": "Webgrensesnittet svarer ikke som forventet. Kontroller at verten er selve ladeboksen og ikke en Modbus-proxy.",
       "web_other_wallbox": "En annen ladeboks enn den konfigurerte svarer på vertsadressen. Kontroller adressene."
     },
@@ -233,7 +245,7 @@
       "already_in_progress": "Konfigureringen av denne ladeboksen pågår allerede.",
       "reconfigure_successful": "Tilkoblingsinnstillingene er oppdatert.",
       "unique_id_mismatch": "Enheten på denne adressen er en annen ladeboks enn den som rekonfigureres.",
-      "reauth_successful": "Påloggingsinformasjonen ble oppdatert."
+      "reauth_successful": "Passordet ble oppdatert."
     }
   },
   "options": {
@@ -292,7 +304,7 @@
       "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet ikke svarer som forventet."
     },
     "restart_login_rejected": {
-      "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet avviste den lagrede påloggingsinformasjonen."
+      "message": "Ladeboksen ble ikke startet på nytt fordi webgrensesnittet avviste det lagrede passordet."
     },
     "restart_other_wallbox": {
       "message": "Ladeboksen ble ikke startet på nytt fordi en annen ladeboks svarer på vertsadressen."

@@ -75,14 +75,18 @@ def test_config_flow_fields_have_descriptions(step: str) -> None:
 
 
 @pytest.mark.parametrize("step", ["user", "dhcp_confirm", "reconfigure"])
-def test_proxy_fields_have_descriptions(step: str) -> None:
-    """Explain the proxy fields in every form that offers them."""
-    advanced = STRINGS["config"]["step"][step]["sections"]["advanced"]
+def test_section_fields_have_descriptions(step: str) -> None:
+    """Explain the proxy and password fields in every form that offers them."""
+    sections = STRINGS["config"]["step"][step]["sections"]
 
-    assert advanced["name"]
-    for field in ("proxy_host", "proxy_port"):
-        assert field in advanced["data"]
-        assert advanced["data_description"][field]
+    for section, field in (
+        ("proxy", "proxy_host"),
+        ("proxy", "proxy_port"),
+        ("web_interface", "password"),
+    ):
+        assert sections[section]["name"]
+        assert field in sections[section]["data"]
+        assert sections[section]["data_description"][field]
 
 
 @pytest.mark.parametrize(("section", "step"), [("config", "user"), ("options", "init")])

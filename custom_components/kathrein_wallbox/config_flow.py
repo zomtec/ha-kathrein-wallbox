@@ -12,7 +12,6 @@ from homeassistant.const import (
     CONF_PASSWORD,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
-    CONF_USERNAME,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
@@ -48,11 +47,12 @@ from .web import WebError, WebLoginRejected, WebOtherWallbox, async_sign_in
 
 _LOGGER = logging.getLogger(__name__)
 
-CONF_ADVANCED = "advanced"
-CONF_REMOVE_CREDENTIALS = "remove_credentials"
-WEB_ACCESS_KEYS = (CONF_HOST, CONF_USERNAME, CONF_PASSWORD)
+SECTION_PROXY = "proxy"
+SECTION_WEB_INTERFACE = "web_interface"
+SECTIONS = (SECTION_PROXY, SECTION_WEB_INTERFACE)
+CONF_REMOVE_PASSWORD = "remove_password"
+WEB_ACCESS_KEYS = (CONF_HOST, CONF_PASSWORD)
 ERROR_CANNOT_CONNECT = "cannot_connect"
-ERROR_INCOMPLETE_CREDENTIALS = "incomplete_credentials"
 ERROR_INCOMPLETE_PROXY = "incomplete_proxy"
 ERROR_INVALID_AUTH = "invalid_auth"
 ERROR_UNSUPPORTED_DEVICE = "unsupported_device"
@@ -87,27 +87,22 @@ MODBUS_SCHEMA = probatio.Schema(
 CONNECTION_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str}).extend(
     MODBUS_SCHEMA.schema
 )
-USERNAME_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(autocomplete="username")
-)
 PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(
         type=selector.TextSelectorType.PASSWORD, autocomplete="current-password"
     )
 )
-CREDENTIALS_SCHEMA = probatio.Schema(
+REAUTH_SCHEMA = probatio.Schema({probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
+# Unlike the other fields, a cleared proxy field removes the stored value.
+PROXY_SCHEMA = probatio.Schema(
     {
-        probatio.Required(CONF_USERNAME): USERNAME_SELECTOR,
-        probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
+        probatio.Optional(CONF_PROXY_HOST): str,
+        probatio.Optional(CONF_PROXY_PORT): _number_selector(MIN_PORT, MAX_PORT),
     }
 )
-# Unlike the other fields, a cleared proxy field removes the stored value.
-ADVANCED_FIELDS = {
-    probatio.Optional(CONF_PROXY_HOST): str,
-    probatio.Optional(CONF_PROXY_PORT): _number_selector(MIN_PORT, MAX_PORT),
-    probatio.Optional(CONF_USERNAME): USERNAME_SELECTOR,
-    probatio.Optional(CONF_PASSWORD): PASSWORD_SELECTOR,
-}
+WEB_INTERFACE_SCHEMA = probatio.Schema(
+    {probatio.Optional(CONF_PASSWORD): PASSWORD_SELECTOR}
+)
 OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Optional(CONF_SCAN_INTERVAL): _number_selector(
@@ -131,25 +126,28 @@ class InvalidWallbox(Exception):
     """Raised when the device does not report a supported mapping."""
 
 
-def _advanced_schema(*, removable_credentials: bool = False) -> dict[Any, Any]:
-    """Return the collapsed section with the optional proxy and web access."""
-    fields = dict(ADVANCED_FIELDS)
-    if removable_credentials:
-        fields[probatio.Optional(CONF_REMOVE_CREDENTIALS)] = bool
+def _sections(*, removable_password: bool = False) -> dict[Any, Any]:
+    """Return the collapsed sections for the optional proxy and web interface."""
+    web_interface = WEB_INTERFACE_SCHEMA
+    if removable_password:
+        web_interface = web_interface.extend(
+            {probatio.Optional(CONF_REMOVE_PASSWORD): bool}
+        )
     return {
-        probatio.Required(CONF_ADVANCED): section(
-            probatio.Schema(fields), {"collapsed": True}
+        probatio.Required(name): section(schema, {"collapsed": True})
+        for name, schema in (
+            (SECTION_PROXY, PROXY_SCHEMA),
+            (SECTION_WEB_INTERFACE, web_interface),
         )
     }
 
 
-def _flatten_advanced(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Move the filled advanced fields to the top level."""
-    advanced = user_input[CONF_ADVANCED]
-    return {
-        **{key: value for key, value in user_input.items() if key != CONF_ADVANCED},
-        **{key: value for key, value in advanced.items() if value},
-    }
+def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Move the filled fields of the sections to the top level."""
+    data = {key: value for key, value in user_input.items() if key not in SECTIONS}
+    for name in SECTIONS:
+        data |= {key: value for key, value in user_input[name].items() if value}
+    return data
 
 
 async def _async_validate_input(
@@ -169,9 +167,6 @@ async def _async_validate_for_form(
     if (CONF_PROXY_HOST in user_input) != (CONF_PROXY_PORT in user_input):
         errors["base"] = ERROR_INCOMPLETE_PROXY
         return None
-    if (CONF_USERNAME in user_input) != (CONF_PASSWORD in user_input):
-        errors["base"] = ERROR_INCOMPLETE_CREDENTIALS
-        return None
     try:
         return await _async_validate_input(hass, user_input)
     except InvalidWallbox:
@@ -185,7 +180,7 @@ async def _async_validate_for_form(
 async def _async_validate_web_access(
     hass: HomeAssistant, data: Mapping[str, Any], serial: str, errors: dict[str, str]
 ) -> bool:
-    """Sign in with the entered credentials or add the matching form error."""
+    """Sign in with the entered password or add the matching form error."""
     if CONF_PASSWORD not in data:
         return True
     try:
@@ -245,7 +240,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         raise_on_progress: bool = True,
     ) -> ConfigFlowResult | None:
         """Create the entry if the device validates, otherwise add form errors."""
-        user_input = {**SETUP_DEFAULTS, **_flatten_advanced(user_input)}
+        user_input = {**SETUP_DEFAULTS, **_flatten_sections(user_input)}
         identity = await _async_validate_for_form(self.hass, user_input, errors)
         if identity is None:
             return None
@@ -274,9 +269,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(
-                    _advanced_schema()
-                ),
+                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
                 SETUP_DEFAULTS,
             ),
             errors=errors,
@@ -318,7 +311,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="dhcp_confirm",
             data_schema=self.add_suggested_values_to_schema(
-                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_advanced_schema()),
+                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
                 SETUP_DEFAULTS,
             ),
             description_placeholders={CONF_HOST: self._discovered_host},
@@ -333,9 +326,8 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            data = {**without_proxy(entry.data), **_flatten_advanced(user_input)}
-            if data.pop(CONF_REMOVE_CREDENTIALS, False):
-                data.pop(CONF_USERNAME, None)
+            data = {**without_proxy(entry.data), **_flatten_sections(user_input)}
+            if data.pop(CONF_REMOVE_PASSWORD, False):
                 data.pop(CONF_PASSWORD, None)
             identity = await _async_validate_for_form(self.hass, data, errors)
             if identity is not None:
@@ -352,16 +344,13 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self.async_update_reload_and_abort(entry, data=data)
 
         # The stored password is never sent to the form; an empty field keeps it.
-        advanced = {
-            key: value for key, value in entry.data.items() if key != CONF_PASSWORD
-        }
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
                 CONNECTION_SCHEMA.extend(
-                    _advanced_schema(removable_credentials=CONF_PASSWORD in entry.data)
+                    _sections(removable_password=CONF_PASSWORD in entry.data)
                 ),
-                {**entry.data, CONF_ADVANCED: advanced},
+                {**entry.data, SECTION_PROXY: entry.data},
             ),
             errors=errors,
         )
@@ -369,14 +358,14 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
-        """Ask for new credentials after the web interface rejected the stored ones."""
+        """Ask for the password after the web interface rejected the stored one."""
         self.context["title_placeholders"] = {CONF_HOST: entry_data[CONF_HOST]}
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Test and store new credentials."""
+        """Test and store the new password."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
         if user_input is not None and await _async_validate_web_access(
@@ -386,9 +375,7 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=self.add_suggested_values_to_schema(
-                CREDENTIALS_SCHEMA, {CONF_USERNAME: entry.data.get(CONF_USERNAME)}
-            ),
+            data_schema=REAUTH_SCHEMA,
             description_placeholders={"title": entry.title},
             errors=errors,
         )

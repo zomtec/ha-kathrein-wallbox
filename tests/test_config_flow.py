@@ -37,7 +37,11 @@ from custom_components.kathrein_wallbox.model import (
 
 DEVICE_TYPE_REGISTERS = [0x4B57, 0x422D, 0x4143, 0x3131]
 OTHER_SERIAL = "G0R7654321"
-EMPTY_ADVANCED = dict.fromkeys(("proxy_host", "proxy_port", "username", "password"))
+NO_SECTIONS: dict[str, dict] = {"proxy": {}, "web_interface": {}}
+EMPTY_SECTIONS = {
+    "proxy": {"proxy_host": None, "proxy_port": None},
+    "web_interface": {"password": None},
+}
 PROXY = {"proxy_host": "proxy.local", "proxy_port": 1502}
 
 
@@ -107,7 +111,7 @@ async def test_user_flow_creates_entry_with_normalized_connection_data(
             "port": 502.0,
             "unit_id": 1.0,
             "scan_interval": 20.0,
-            "advanced": {},
+            **NO_SECTIONS,
         },
     )
 
@@ -163,7 +167,7 @@ async def test_user_flow_aborts_for_already_configured_wallbox(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**NEW_CONNECTION, "advanced": {}}
+        result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "abort"
@@ -179,7 +183,7 @@ async def test_reconfigure_updates_connection_data(
     result = await wallbox_entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**NEW_CONNECTION, "advanced": {}}
+        result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "abort"
@@ -197,7 +201,7 @@ async def test_reconfigure_aborts_for_a_different_wallbox(
     result = await wallbox_entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**NEW_CONNECTION, "advanced": {}}
+        result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "abort"
@@ -233,7 +237,7 @@ async def test_user_flow_prefills_the_defaults(
         "unit_id": 0,
         "scan_interval": 15,
         "allow_control": False,
-        "advanced": EMPTY_ADVANCED,
+        **EMPTY_SECTIONS,
     }
 
 
@@ -245,11 +249,11 @@ async def test_reconfigure_prefills_and_keeps_cleared_fields(
     result = await wallbox_entry.start_reconfigure_flow(hass)
     assert _prefilled(result) == {
         **CONNECTION,
-        "advanced": EMPTY_ADVANCED,
+        **EMPTY_SECTIONS,
     }
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"host": "new-wallbox.local", "advanced": {}}
+        result["flow_id"], {"host": "new-wallbox.local", **NO_SECTIONS}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -341,7 +345,7 @@ async def test_user_flow_reads_the_device_identity(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -359,7 +363,7 @@ async def test_user_flow_falls_back_to_the_default_title(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -381,14 +385,14 @@ async def test_user_flow_recovers_after_device_error(
         DOMAIN, context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
     assert result["type"] == "form"
     assert result["errors"] == {"base": expected_error}
 
     _repair(wallbox_unit, serial)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -416,14 +420,14 @@ async def test_reconfigure_recovers_after_device_error(
     break_device(wallbox_unit)
     result = await entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
     assert result["type"] == "form"
     assert result["errors"] == {"base": expected_error}
 
     _repair(wallbox_unit, serial)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "abort"
@@ -454,7 +458,7 @@ async def test_dhcp_discovery_creates_entry_after_confirmation(
     assert result["description_placeholders"] == {"host": DISCOVERED_IP}
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"port": 502.0, "unit_id": 1.0, "advanced": {}}
+        result["flow_id"], {"port": 502.0, "unit_id": 1.0, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -510,7 +514,7 @@ async def test_dhcp_confirmation_reports_validation_errors(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"advanced": {}}
+        result["flow_id"], {**NO_SECTIONS}
     )
 
     assert result["type"] == "form"
@@ -529,7 +533,7 @@ async def test_user_flow_adds_a_discovered_wallbox_at_another_host(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -579,7 +583,7 @@ async def test_user_flow_adds_an_ignored_wallbox(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -635,7 +639,7 @@ async def test_user_flow_reads_the_wallbox_only_through_the_proxy(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": PROXY}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": PROXY}
     )
 
     assert result["type"] == "create_entry"
@@ -653,7 +657,7 @@ async def test_dhcp_confirmation_accepts_a_proxy(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"unit_id": 1, "advanced": PROXY}
+        result["flow_id"], {"unit_id": 1, **NO_SECTIONS, "proxy": PROXY}
     )
 
     assert result["type"] == "create_entry"
@@ -666,13 +670,13 @@ async def test_flow_rejects_an_incomplete_proxy(
 ) -> None:
     """Ask for host and port instead of ignoring a half-entered proxy."""
     # An emptied text field may arrive as an empty string.
-    advanced = {**PROXY, "proxy_host": ""} if missing == "proxy_host" else dict(PROXY)
+    proxy = {**PROXY, "proxy_host": ""} if missing == "proxy_host" else dict(PROXY)
     if missing == "proxy_port":
-        del advanced["proxy_port"]
+        del proxy["proxy_port"]
     result = await wallbox_entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": advanced}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": proxy}
     )
 
     assert result["type"] == "form"
@@ -694,7 +698,7 @@ async def test_reconfigure_turns_a_proxy_host_into_a_proxy(
     result = await entry.start_reconfigure_flow(hass)
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": PROXY}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": PROXY}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -706,10 +710,10 @@ async def test_reconfigure_prefills_and_removes_the_proxy(
 ) -> None:
     """Connect directly once both proxy fields are cleared, keeping other data."""
     result = await proxy_entry.start_reconfigure_flow(hass)
-    assert _prefilled(result) == {**CONNECTION, "advanced": EMPTY_ADVANCED | PROXY}
+    assert _prefilled(result) == {**CONNECTION, **EMPTY_SECTIONS, "proxy": PROXY}
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -750,8 +754,8 @@ async def test_dhcp_discovery_follows_the_wallbox_behind_a_proxy(
 
 
 # The password needs escaping in a URL, where the Wallbox expects it.
-CREDENTIALS = {"username": "owner", "password": "p&ss +%ä"}
-NEW_CREDENTIALS = {"username": "owner", "password": "new-password"}
+CREDENTIALS = {"password": "p&ss +%ä"}
+NEW_CREDENTIALS = {"password": "new-password"}
 ACCEPTED = '{"login": {"token": "secret-token"}}'
 REJECTED = '{"login": {"status": "parameter", "token": ""}}'
 
@@ -762,7 +766,7 @@ def _serve_login(aioclient_mock, credentials: dict, text: str = ACCEPTED, **kwar
         "https://wallbox.local/wallbox/login.php",
         params={
             "action": "login",
-            "account": credentials["username"],
+            "account": "operator",
             "pass": credentials["password"],
         },
         text=text,
@@ -787,7 +791,7 @@ def web_entry(hass, enable_custom_integrations, serial) -> MockConfigEntry:
 async def _async_reconfigure(hass, entry, user_input: dict) -> dict:
     result = await entry.start_reconfigure_flow(hass)
     return await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **user_input}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, **user_input}
     )
 
 
@@ -801,7 +805,7 @@ async def test_user_flow_tests_and_stores_the_credentials(
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": CREDENTIALS}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "web_interface": CREDENTIALS}
     )
 
     assert result["type"] == "create_entry"
@@ -830,7 +834,9 @@ async def test_flow_reports_a_failed_login_without_secrets(
     """Show the matching error, change nothing and keep secrets out of the log."""
     _serve_login(aioclient_mock, CREDENTIALS, **answer)
 
-    result = await _async_reconfigure(hass, wallbox_entry, {"advanced": CREDENTIALS})
+    result = await _async_reconfigure(
+        hass, wallbox_entry, {"web_interface": CREDENTIALS}
+    )
 
     assert result["type"] == "form"
     assert result["errors"] == {"base": expected_error}
@@ -838,19 +844,6 @@ async def test_flow_reports_a_failed_login_without_secrets(
     assert aioclient_mock.call_count == 1
     for secret in (CREDENTIALS["password"], "p%26ss", "secret-token"):
         assert secret not in caplog.text
-
-
-@pytest.mark.parametrize("field", ["username", "password"])
-async def test_flow_rejects_incomplete_credentials(
-    hass, wallbox_entry, wallbox_unit, aioclient_mock, field: str
-) -> None:
-    """Ask for username and password instead of ignoring a single one."""
-    result = await _async_reconfigure(
-        hass, wallbox_entry, {"advanced": {field: CREDENTIALS[field]}}
-    )
-
-    assert result["errors"] == {"base": "incomplete_credentials"}
-    assert aioclient_mock.call_count == 0
 
 
 async def test_reconfigure_does_not_send_the_password_to_another_wallbox(
@@ -861,7 +854,7 @@ async def test_reconfigure_does_not_send_the_password_to_another_wallbox(
     wallbox_hosts["wallbox.local"] = _other_wallbox()
 
     result = await _async_reconfigure(
-        hass, proxy_entry, {"advanced": PROXY | CREDENTIALS}
+        hass, proxy_entry, {"proxy": PROXY, "web_interface": CREDENTIALS}
     )
 
     assert result["errors"] == {"base": "web_other_wallbox"}
@@ -877,7 +870,7 @@ async def test_reconfigure_accepts_a_host_without_a_second_modbus_connection(
     _serve_login(aioclient_mock, CREDENTIALS)
 
     result = await _async_reconfigure(
-        hass, proxy_entry, {"advanced": PROXY | CREDENTIALS}
+        hass, proxy_entry, {"proxy": PROXY, "web_interface": CREDENTIALS}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -887,16 +880,15 @@ async def test_reconfigure_accepts_a_host_without_a_second_modbus_connection(
 async def test_reconfigure_never_shows_and_keeps_the_password(
     hass, web_entry, wallbox_unit, aioclient_mock
 ) -> None:
-    """Keep empty credentials without another login if the host stays the same."""
+    """Keep an empty password without another login if the host stays the same."""
     result = await web_entry.start_reconfigure_flow(hass)
-    assert _prefilled(result)["advanced"] == {
-        **EMPTY_ADVANCED,
-        "username": "owner",
-        "remove_credentials": None,
+    assert _prefilled(result)["web_interface"] == {
+        "password": None,
+        "remove_password": None,
     }
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, "advanced": {"username": "owner"}}
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -904,12 +896,12 @@ async def test_reconfigure_never_shows_and_keeps_the_password(
     assert aioclient_mock.call_count == 0
 
 
-async def test_reconfigure_removes_the_credentials(
+async def test_reconfigure_removes_the_password(
     hass, web_entry, wallbox_unit, aioclient_mock
 ) -> None:
-    """Delete username and password on request."""
+    """Delete the password on request."""
     result = await _async_reconfigure(
-        hass, web_entry, {"advanced": {"username": "owner", "remove_credentials": True}}
+        hass, web_entry, {"web_interface": {"remove_password": True}}
     )
 
     assert result["reason"] == "reconfigure_successful"
@@ -925,7 +917,7 @@ async def test_reauth_replaces_rejected_credentials(
     _serve_login(aioclient_mock, NEW_CREDENTIALS)
     result = await web_entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
-    assert _prefilled(result) == {"username": "owner", "password": None}
+    assert _prefilled(result) == {"password": None}
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], CREDENTIALS
