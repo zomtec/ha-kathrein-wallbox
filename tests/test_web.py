@@ -27,10 +27,10 @@ async def test_login_returns_the_token(hass, aioclient_mock) -> None:
         headers={"Content-Type": "text/html; charset=UTF-8"},
     )
 
-    assert await async_login(hass, "192.0.2.10", "owner", "p&ss +%ä") == "abc"
+    assert await async_login(hass, "192.0.2.10", "p&ss +%ä") == "abc"
 
     [(_, url, _, _)] = aioclient_mock.mock_calls
-    assert url.query == {"action": "login", "account": "owner", "pass": "p&ss +%ä"}
+    assert url.query == {"action": "login", "account": "operator", "pass": "p&ss +%ä"}
     assert "p%26ss+%2B%25%C3%A4" in str(url)
 
 
@@ -41,7 +41,7 @@ async def test_login_error_does_not_carry_the_original_error(
     aioclient_mock.get(LOGIN_URL, exc=ClientError(f"{LOGIN_URL}?pass=secret"))
 
     with pytest.raises(WebError) as raised:
-        await async_login(hass, "192.0.2.10", "owner", "secret")
+        await async_login(hass, "192.0.2.10", "secret")
 
     assert raised.value.__context__ is None
     assert raised.value.__cause__ is None
@@ -71,7 +71,7 @@ async def dropped_requests(hass, socket_enabled) -> AsyncIterator[list[bytes]]:
 async def test_login_is_sent_only_once(hass, dropped_requests) -> None:
     """Do not repeat a request after the Wallbox closed the connection."""
     with pytest.raises(WebError) as raised:
-        await async_login(hass, "127.0.0.1", "owner", "secret")
+        await async_login(hass, "127.0.0.1", "secret")
 
     assert len(dropped_requests) == 1
     assert raised.value.__context__ is None

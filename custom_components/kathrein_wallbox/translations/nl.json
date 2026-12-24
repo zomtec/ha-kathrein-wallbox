@@ -117,26 +117,31 @@
           "allow_control": "Regeling door Home Assistant toestaan"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Vul een Modbus-proxy in onder \"Geavanceerd\".",
+          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Voor een Modbus-proxy is er hieronder een eigen gedeelte.",
           "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0.",
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
           "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
         },
         "sections": {
-          "advanced": {
-            "name": "Geavanceerd",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
-              "proxy_port": "Poort van de Modbus-proxy",
-              "username": "Gebruikersnaam voor de webinterface",
-              "password": "Wachtwoord voor de webinterface"
+              "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
-              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld.",
-              "username": "Gebruikersnaam voor de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox.",
-              "password": "Wachtwoord voor de webinterface. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          },
+          "web_interface": {
+            "name": "Webinterface van de wallbox",
+            "data": {
+              "password": "Wachtwoord"
+            },
+            "data_description": {
+              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
             }
           }
         }
@@ -157,19 +162,24 @@
           "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit. U kunt dit later wijzigen in de opties van de integratie."
         },
         "sections": {
-          "advanced": {
-            "name": "Geavanceerd",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
-              "proxy_port": "Poort van de Modbus-proxy",
-              "username": "Gebruikersnaam voor de webinterface",
-              "password": "Wachtwoord voor de webinterface"
+              "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
-              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld.",
-              "username": "Gebruikersnaam voor de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox.",
-              "password": "Wachtwoord voor de webinterface. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          },
+          "web_interface": {
+            "name": "Webinterface van de wallbox",
+            "data": {
+              "password": "Wachtwoord"
+            },
+            "data_description": {
+              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
             }
           }
         }
@@ -182,40 +192,43 @@
           "unit_id": "Modbus-unit-ID"
         },
         "data_description": {
-          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Vul een Modbus-proxy in onder \"Geavanceerd\".",
+          "host": "IP-adres of hostnaam van de wallbox in je lokale netwerk. Voor een Modbus-proxy is er hieronder een eigen gedeelte.",
           "port": "Modbus TCP-poort van de wallbox. De standaardwaarde is 502. Wordt niet gebruikt met een Modbus-proxy.",
           "unit_id": "Modbus-unit-ID van de wallbox. De wallbox negeert deze momenteel; behoud de aanbevolen waarde 0."
         },
         "sections": {
-          "advanced": {
-            "name": "Geavanceerd",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Host van de Modbus-proxy",
-              "proxy_port": "Poort van de Modbus-proxy",
-              "username": "Gebruikersnaam voor de webinterface",
-              "password": "Wachtwoord voor de webinterface",
-              "remove_credentials": "Inloggegevens van de webinterface verwijderen"
+              "proxy_port": "Poort van de Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Alleen nodig als een ander systeem, zoals evcc, de Modbus-verbinding levert. Home Assistant leest en bestuurt de wallbox dan alleen via deze proxy en gebruikt daarbij de hierboven ingevulde unit-ID. Laat leeg om rechtstreeks te verbinden.",
-              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld.",
-              "username": "Gebruikersnaam voor de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox.",
-              "password": "Wachtwoord voor de webinterface. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit. Laat leeg om het opgeslagen wachtwoord te behouden.",
-              "remove_credentials": "Verwijdert de opgeslagen gebruikersnaam en het wachtwoord. Dit heeft geen invloed op Modbus."
+              "proxy_port": "Modbus TCP-poort van de proxy. Verplicht als een proxyhost is ingevuld."
+            }
+          },
+          "web_interface": {
+            "name": "Webinterface van de wallbox",
+            "data": {
+              "password": "Wachtwoord",
+              "remove_password": "Wachtwoord verwijderen"
+            },
+            "data_description": {
+              "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit. Laat leeg om het opgeslagen wachtwoord te behouden.",
+              "remove_password": "Verwijdert het opgeslagen wachtwoord. Dit heeft geen invloed op Modbus."
             }
           }
         }
       },
       "reauth_confirm": {
         "title": "Opnieuw inloggen op de webinterface",
-        "description": "De webinterface van {title} accepteert de opgeslagen inloggegevens niet meer. Uitlezen en besturen via Modbus gaat door.",
+        "description": "De webinterface van {title} accepteert het opgeslagen wachtwoord niet meer. Uitlezen en besturen via Modbus gaat door.",
         "data": {
-          "username": "Gebruikersnaam voor de webinterface",
-          "password": "Wachtwoord voor de webinterface"
+          "password": "Wachtwoord"
         },
         "data_description": {
-          "username": "Gebruikersnaam voor de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox.",
-          "password": "Wachtwoord voor de webinterface. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
+          "password": "Wachtwoord waarmee je inlogt op de webinterface van de wallbox. Alleen nodig voor functies die Modbus niet biedt, zoals het herstarten van de wallbox. Home Assistant slaat het onversleuteld op in de configuratie, die ook in back-ups zit."
         }
       }
     },
@@ -223,8 +236,7 @@
       "cannot_connect": "Kan geen verbinding maken. Controleer het adres en of de Modbus-server in de webinterface van de wallbox onder \"Settings > Modbus TCP control\" is ingeschakeld.",
       "incomplete_proxy": "Vul zowel de host als de poort van de Modbus-proxy in, of laat beide leeg.",
       "unsupported_device": "Het apparaat meldt een niet-ondersteunde mappingversie of geen serienummer.",
-      "incomplete_credentials": "Vul zowel de gebruikersnaam als het wachtwoord van de webinterface in, of laat beide leeg.",
-      "invalid_auth": "De webinterface heeft de gebruikersnaam of het wachtwoord geweigerd.",
+      "invalid_auth": "De webinterface heeft het wachtwoord geweigerd.",
       "web_cannot_connect": "De webinterface antwoordt niet zoals verwacht. Controleer of de host de wallbox zelf is en geen Modbus-proxy.",
       "web_other_wallbox": "Op het adres van de host antwoordt een andere wallbox dan de ingestelde. Controleer de adressen."
     },
@@ -233,7 +245,7 @@
       "already_in_progress": "Het instellen van deze wallbox is al bezig.",
       "reconfigure_successful": "De verbindingsinstellingen zijn bijgewerkt.",
       "unique_id_mismatch": "Het apparaat op dit adres is een andere wallbox dan degene die opnieuw wordt geconfigureerd.",
-      "reauth_successful": "De inloggegevens zijn bijgewerkt."
+      "reauth_successful": "Het wachtwoord is bijgewerkt."
     }
   },
   "options": {
@@ -292,7 +304,7 @@
       "message": "De wallbox is niet herstart omdat de webinterface niet zoals verwacht antwoordt."
     },
     "restart_login_rejected": {
-      "message": "De wallbox is niet herstart omdat de webinterface de opgeslagen inloggegevens heeft geweigerd."
+      "message": "De wallbox is niet herstart omdat de webinterface het opgeslagen wachtwoord heeft geweigerd."
     },
     "restart_other_wallbox": {
       "message": "De wallbox is niet herstart omdat op het adres van de host een andere wallbox antwoordt."

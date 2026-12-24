@@ -8,7 +8,7 @@ from http import HTTPStatus
 import pytest
 from conftest import HOST
 from homeassistant.config_entries import SOURCE_REAUTH
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, STATE_UNAVAILABLE
+from homeassistant.const import CONF_PASSWORD, STATE_UNAVAILABLE
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from modbus_connection import ModbusError
@@ -30,7 +30,8 @@ LOGIN_URL = f"https://{HOST}/wallbox/login.php"
 RESTART_URL = f"https://{HOST}/wallbox/test.php"
 ACCEPTED = '{"login": {"token": "secret-token"}}'
 REJECTED = '{"login": {"status": "parameter", "token": ""}}'
-CREDENTIALS = {CONF_USERNAME: "owner", CONF_PASSWORD: "web-secret"}
+# Entries of v2.0.0-pre also have a username, which is no longer used.
+CREDENTIALS = {"username": "old", CONF_PASSWORD: "web-secret"}
 
 
 @pytest.fixture
@@ -122,7 +123,7 @@ async def test_press_signs_in_and_restarts_once(
     await press()
 
     assert _requests(aioclient_mock) == [
-        ("login.php", {"action": "login", "account": "owner", "pass": "web-secret"}),
+        ("login.php", {"action": "login", "account": "operator", "pass": "web-secret"}),
         (
             "test.php",
             {"mode": "", "value": "", "action": "reboot", "user": "secret-token"},

@@ -58,25 +58,25 @@ Copy `custom_components/kathrein_wallbox` into the `custom_components` directory
 3. Choose a polling interval. It defaults to `15` seconds and can be set from `5` to `300` seconds.
 4. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant).
 
-To change the host, port, unit ID, Modbus proxy, or web interface credentials later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
+To change the host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
 
 The Wallbox must report mapping version `0x0002` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
 
 ### Modbus proxy
 
-If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Advanced**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Host** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
+If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Modbus proxy**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Host** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
 
-Entries that already have the proxy as **Host** keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Advanced**. To connect directly again, clear both proxy fields.
+Entries that already have the proxy as **Host** keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Modbus proxy**. To connect directly again, clear both proxy fields.
 
-### Web interface credentials
+### Web interface password
 
-Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the username and password of the web interface under **Advanced**, during setup or in **Reconfigure**. They are optional; everything else works without them.
+Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Wallbox web interface**, during setup or in **Reconfigure**. It is optional; everything else works without it.
 
-- The integration tests the credentials when you save them. Before that, it compares the serial number at **Host**, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
+- The integration tests the password when you save it. Before that, it compares the serial number at **Host**, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
 - Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.
-- The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the credentials only in a network you trust.
-- If the Wallbox rejects the stored credentials later, Home Assistant asks for new ones. Modbus keeps working.
-- To delete the credentials, turn on **Remove web interface credentials** in **Reconfigure**.
+- The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the password only in a network you trust.
+- If the Wallbox rejects the stored password later, Home Assistant asks for the new one. Modbus keeps working.
+- To delete the password, turn on **Remove password** in **Reconfigure**.
 
 ### Discovery
 
@@ -96,7 +96,7 @@ On every start, the integration also compares the serial number with the one of 
 | EMS | Readbacks for the timeout period and the timeout fallback phases and current. |
 | EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). |
 | EMS diagnostics | `EMS control` binary sensor showing whether EMS control is active, whether turned on by Home Assistant or by another energy manager. |
-| Restart | `Restart` button. Created only when [web interface credentials](#web-interface-credentials) are stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
+| Restart | `Restart` button. Created only when a [web interface password](#web-interface-password) is stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
 | Meter diagnostics | A binary sensor indicating whether a meter was detected. Once detected, it stays on. |
 
 Detail entities are disabled by default and can be enabled from the entity registry: per-phase voltage, current and active power, grid frequency, PP and CP states, relay states, EMS readbacks, EVSE fault flags, authorization tag and charging session ID. Enable the fault flags if you want automations for them. Disabling an EMS readback does not affect the [EMS keep-alive](#ems-keep-alive).
@@ -118,7 +118,7 @@ While control is not allowed:
 - every EMS service except `set_ems_control_enabled` is rejected with an error and writes nothing;
 - the [EMS keep-alive](#ems-keep-alive) does not run.
 
-The option does not affect the `Restart` button, which has its own requirement: stored web interface credentials.
+The option does not affect the `Restart` button, which has its own requirement: a stored web interface password.
 
 Leave the option off if another energy manager controls the Wallbox. Turn it on if Home Assistant should control charging.
 
@@ -269,7 +269,7 @@ actions:
 
 ## Restarting the Wallbox
 
-The `Restart` button restarts the Wallbox through its web interface, for example when Modbus no longer answers. It exists once [web interface credentials](#web-interface-credentials) are stored.
+The `Restart` button restarts the Wallbox through its web interface, for example when Modbus no longer answers. It exists once a [web interface password](#web-interface-password) is stored.
 
 - The restart takes about 2 to 2.5 minutes. Until then the other entities are unavailable; they return on their own.
 - The button also works while charging. A restart can interrupt the charging session, so pause charging first if that matters.

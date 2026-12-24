@@ -117,26 +117,31 @@
           "allow_control": "Tillåt styrning från Home Assistant"
         },
         "data_description": {
-          "host": "Laddboxens IP-adress eller värdnamn i ditt lokala nätverk. Ange i stället en Modbus-proxy under \"Avancerat\".",
+          "host": "Laddboxens IP-adress eller värdnamn i ditt lokala nätverk. En Modbus-proxy har ett eget avsnitt nedan.",
           "port": "Laddboxens Modbus TCP-port. Standard är 502. Används inte med en Modbus-proxy.",
           "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0.",
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
         },
         "sections": {
-          "advanced": {
-            "name": "Avancerat",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy",
-              "username": "Användarnamn för webbgränssnittet",
-              "password": "Lösenord för webbgränssnittet"
+              "proxy_port": "Port för Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
-              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
-              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+            }
+          },
+          "web_interface": {
+            "name": "Laddboxens webbgränssnitt",
+            "data": {
+              "password": "Lösenord"
+            },
+            "data_description": {
+              "password": "Lösenordet som du använder för att logga in på laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
             }
           }
         }
@@ -157,19 +162,24 @@
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
         },
         "sections": {
-          "advanced": {
-            "name": "Avancerat",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy",
-              "username": "Användarnamn för webbgränssnittet",
-              "password": "Lösenord för webbgränssnittet"
+              "proxy_port": "Port för Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
-              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
-              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+            }
+          },
+          "web_interface": {
+            "name": "Laddboxens webbgränssnitt",
+            "data": {
+              "password": "Lösenord"
+            },
+            "data_description": {
+              "password": "Lösenordet som du använder för att logga in på laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
             }
           }
         }
@@ -182,40 +192,43 @@
           "unit_id": "Modbus-enhets-ID"
         },
         "data_description": {
-          "host": "Laddboxens IP-adress eller värdnamn i ditt lokala nätverk. Ange i stället en Modbus-proxy under \"Avancerat\".",
+          "host": "Laddboxens IP-adress eller värdnamn i ditt lokala nätverk. En Modbus-proxy har ett eget avsnitt nedan.",
           "port": "Laddboxens Modbus TCP-port. Standard är 502. Används inte med en Modbus-proxy.",
           "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0."
         },
         "sections": {
-          "advanced": {
-            "name": "Avancerat",
+          "proxy": {
+            "name": "Modbus-proxy",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy",
-              "username": "Användarnamn för webbgränssnittet",
-              "password": "Lösenord för webbgränssnittet",
-              "remove_credentials": "Ta bort inloggningsuppgifterna för webbgränssnittet"
+              "proxy_port": "Port för Modbus-proxy"
             },
             "data_description": {
               "proxy_host": "Behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy och använder enhets-ID:t ovan. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
-              "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
-              "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior. Lämna tomt för att behålla det sparade lösenordet.",
-              "remove_credentials": "Raderar det sparade användarnamnet och lösenordet. Modbus påverkas inte."
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+            }
+          },
+          "web_interface": {
+            "name": "Laddboxens webbgränssnitt",
+            "data": {
+              "password": "Lösenord",
+              "remove_password": "Ta bort lösenordet"
+            },
+            "data_description": {
+              "password": "Lösenordet som du använder för att logga in på laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior. Lämna tomt för att behålla det sparade lösenordet.",
+              "remove_password": "Raderar det sparade lösenordet. Modbus påverkas inte."
             }
           }
         }
       },
       "reauth_confirm": {
         "title": "Logga in på webbgränssnittet igen",
-        "description": "Webbgränssnittet för {title} godtar inte längre de sparade inloggningsuppgifterna. Avläsning och styrning via Modbus fortsätter.",
+        "description": "Webbgränssnittet för {title} godtar inte längre det sparade lösenordet. Avläsning och styrning via Modbus fortsätter.",
         "data": {
-          "username": "Användarnamn för webbgränssnittet",
-          "password": "Lösenord för webbgränssnittet"
+          "password": "Lösenord"
         },
         "data_description": {
-          "username": "Användarnamn för laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen.",
-          "password": "Lösenord för webbgränssnittet. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
+          "password": "Lösenordet som du använder för att logga in på laddboxens webbgränssnitt. Behövs bara för funktioner som Modbus inte erbjuder, till exempel omstart av laddboxen. Home Assistant sparar det okrypterat i sin konfiguration, som även ingår i säkerhetskopior."
         }
       }
     },
@@ -223,8 +236,7 @@
       "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i wallboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Ange både värd och port för Modbus-proxyn, eller lämna båda tomma.",
       "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer.",
-      "incomplete_credentials": "Ange både användarnamn och lösenord för webbgränssnittet, eller lämna båda tomma.",
-      "invalid_auth": "Webbgränssnittet avvisade användarnamnet eller lösenordet.",
+      "invalid_auth": "Webbgränssnittet avvisade lösenordet.",
       "web_cannot_connect": "Webbgränssnittet svarar inte som förväntat. Kontrollera att värden är själva laddboxen och inte en Modbus-proxy.",
       "web_other_wallbox": "En annan laddbox än den konfigurerade svarar på värdadressen. Kontrollera adresserna."
     },
@@ -233,7 +245,7 @@
       "already_in_progress": "Konfigurationen av den här laddboxen pågår redan.",
       "reconfigure_successful": "Anslutningsinställningarna har uppdaterats.",
       "unique_id_mismatch": "Enheten på den här adressen är en annan laddbox än den som konfigureras om.",
-      "reauth_successful": "Inloggningsuppgifterna uppdaterades."
+      "reauth_successful": "Lösenordet uppdaterades."
     }
   },
   "options": {
@@ -292,7 +304,7 @@
       "message": "Laddboxen startades inte om eftersom dess webbgränssnitt inte svarar som förväntat."
     },
     "restart_login_rejected": {
-      "message": "Laddboxen startades inte om eftersom dess webbgränssnitt avvisade de sparade inloggningsuppgifterna."
+      "message": "Laddboxen startades inte om eftersom dess webbgränssnitt avvisade det sparade lösenordet."
     },
     "restart_other_wallbox": {
       "message": "Laddboxen startades inte om eftersom en annan laddbox svarar på värdadressen."
