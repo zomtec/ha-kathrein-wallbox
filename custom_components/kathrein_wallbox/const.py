@@ -24,6 +24,9 @@ MAX_SCAN_INTERVAL_SECONDS = 300
 CONF_ALLOW_CONTROL = "allow_control"
 # Result of the meter check; a detected meter is never reported missing again.
 CONF_METER_DETECTED = "meter_detected"
+# Version and time of an update request whose result is not known yet. Stored, so no
+# second request is sent after a reload or a restart of Home Assistant.
+CONF_UPDATE_REQUEST = "update_request"
 # Off by default so Home Assistant does not fight an existing energy manager.
 DEFAULT_ALLOW_CONTROL = False
 # Register mapping version this integration supports.

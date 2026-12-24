@@ -12,6 +12,7 @@ from yarl import URL
 from custom_components.kathrein_wallbox import web
 from custom_components.kathrein_wallbox.web import (
     WebError,
+    WebNotSent,
     async_login,
     async_restart,
 )
@@ -116,10 +117,8 @@ async def test_restart_reports_a_connection_that_is_never_made(
     )
     monkeypatch.setattr("aiohttp.connector.aiohappyeyeballs.start_connection", _hang)
 
-    with pytest.raises(WebError) as raised:
+    with pytest.raises(WebNotSent):
         await async_restart(hass, "127.0.0.1", "token")
-
-    assert type(raised.value) is WebError
 
 
 async def test_restart_accepts_an_answer_in_another_encoding(

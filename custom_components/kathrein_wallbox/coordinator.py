@@ -20,6 +20,7 @@ from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
 )
+from homeassistant.util import dt as dt_util
 from modbus_connection import (
     GatewayPathUnavailableError,
     GatewayTargetError,
@@ -32,6 +33,7 @@ from modbus_connection.model import UpdateReport
 
 from .const import (
     CONF_METER_DETECTED,
+    CONF_UPDATE_REQUEST,
     DEVICE_NAME,
     DOMAIN,
     get_allow_control,
@@ -50,19 +52,24 @@ from .model import (
     EMS_MAX_CHARGING_CURRENT_A,
     EMS_MIN_CHARGING_CURRENT_A,
     MAX_CURRENT_11_KW_A,
+    ChargingState,
     WallboxDevice,
     finite,
 )
 from .web import (
+    UPDATE_START_MAX_S,
     FirmwareInfo,
     WebError,
     WebLoginLocked,
     WebLoginRejected,
     WebOtherWallbox,
+    WebTokenRejected,
+    async_is_in_mesh,
     async_read_firmware,
     async_restart,
     async_search_firmware,
     async_sign_in,
+    async_start_update,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -85,6 +92,15 @@ PHASE_SWITCH_SETTLE_S = 8.0
 # Every check signs in to the web interface, so check rarely.
 FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
 FIRMWARE_CHECK_RETRY_S = 3600.0
+# How long the Wallbox may take from the answer to the new version running.
+INSTALL_MAX_WAIT_S = 900.0
+INSTALL_CHECK_INTERVAL_S = 10.0
+# After this time an update whose result is unknown no longer blocks anything.
+INSTALL_MAX_RUN_S = UPDATE_START_MAX_S + INSTALL_MAX_WAIT_S
+# How often to check the version if a reload or restart interrupted the wait for it.
+INTERRUPTED_INSTALL_CHECK_INTERVAL = timedelta(minutes=5)
+# The web interface still answers for a while after a restart was requested.
+RESTART_MAX_S = 180.0
 
 # Drop with minimum HA 2026.12: logged at info instead of error level.
 UPDATE_FAILED_UNREACHABLE: type[UpdateFailed] = getattr(
@@ -104,6 +120,12 @@ RESTART_ERROR_KEYS: dict[type[WebError], str] = {
     WebLoginRejected: "restart_login_rejected",
     WebOtherWallbox: "restart_other_wallbox",
 }
+# Translation keys of errors with a known cause before an update has started.
+INSTALL_ERROR_KEYS: dict[type[WebError], str] = {
+    WebLoginLocked: "install_login_locked",
+    WebLoginRejected: "web_login_rejected",
+    WebOtherWallbox: "install_other_wallbox",
+}
 
 ESSENTIAL_COMPONENTS = (COMPONENT_EVSE, COMPONENT_EMS_CONTROL)
 # Subjects of the log lines when an optional component is lost or back.
@@ -113,6 +135,15 @@ OPTIONAL_COMPONENT_SUBJECTS = {
     COMPONENT_METER: "Energy meter registers are",
     COMPONENT_SESSION_ENERGY: "Session energy register is",
 }
+
+
+def not_offered_error(version: str) -> ServiceValidationError:
+    """Return the error for a version the Wallbox does not offer as an update."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="install_not_offered",
+        translation_placeholders={"version": version},
+    )
 
 
 def _update_failed(err: ModbusError, *, answered: bool = False) -> UpdateFailed:
@@ -172,6 +203,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._cancel_settle_read: CALLBACK_TYPE | None = None
         # Held from sign-in to the last request, as a new login may end the old one.
         self.web_lock = asyncio.Lock()
+        # Set while an install call runs; see also is_updating.
+        self.installing = False
+        # Loop time until which a requested restart may still be running.
+        self.restarting_until = 0.0
 
     async def _async_setup(self) -> None:
         """Read the device identity and check its serial before the first poll."""
@@ -272,6 +307,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         """Write an allowed EMS field, optionally enabling EMS control first."""
         self.validate_control_allowed()
         if field == "relay_matrix":
+            # The restart could hit the pause and leave charging paused.
+            self.validate_not_updating()
             # A task of its own: a cancelled caller must not leave charging paused.
             await asyncio.shield(
                 self.config_entry.async_create_task(
@@ -453,12 +490,15 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
 
     async def async_restart_wallbox(self) -> None:
         """Restart the Wallbox through its web interface."""
+        self.validate_not_updating()
         data = self.config_entry.data
         # A restart during a phase switch would leave charging paused. Wait for the
         # web interface first, so a slow one does not hold up a phase switch.
         async with self.web_lock, self._phase_switch_lock:
             try:
                 token = await async_sign_in(self.hass, data, self.serial)
+                # Set first, as a failed request may have arrived nevertheless.
+                self.restarting_until = self.hass.loop.time() + RESTART_MAX_S
                 await async_restart(self.hass, data[CONF_HOST], token)
             except WebError as err:
                 if isinstance(err, WebLoginRejected):
@@ -467,6 +507,38 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                     translation_domain=DOMAIN,
                     translation_key=RESTART_ERROR_KEYS.get(type(err), "restart_failed"),
                 ) from err
+
+    @property
+    def is_updating(self) -> bool:
+        """Return whether a firmware update runs, or may still run after a reload."""
+        request = self.config_entry.data.get(CONF_UPDATE_REQUEST)
+        return self.installing or (
+            request is not None
+            and abs(dt_util.utcnow().timestamp() - request["time"]) < INSTALL_MAX_RUN_S
+        )
+
+    @callback
+    def async_store_update_request(self, version: str) -> None:
+        """Remember an update request until its result is known."""
+        request = {"version": version, "time": dt_util.utcnow().timestamp()}
+        self.hass.config_entries.async_update_entry(
+            self.config_entry,
+            data={**self.config_entry.data, CONF_UPDATE_REQUEST: request},
+        )
+
+    @callback
+    def async_clear_update_request(self) -> None:
+        """Forget the update request, as its result is known or no longer expected."""
+        data = dict(self.config_entry.data)
+        data.pop(CONF_UPDATE_REQUEST, None)
+        self.hass.config_entries.async_update_entry(self.config_entry, data=data)
+
+    def validate_not_updating(self) -> None:
+        """Reject what must not happen during a firmware update."""
+        if self.is_updating:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="install_running"
+            )
 
     def validate_control_allowed(self) -> None:
         """Reject writes unless the user allowed control by Home Assistant."""
@@ -589,23 +661,150 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
             async with self.wallbox.web_lock:
                 token = await async_sign_in(self.hass, entry.data, self.wallbox.serial)
                 firmware = await async_read_firmware(self.hass, host, token)
-                with suppress(WebError):
-                    await async_search_firmware(self.hass, host, token)
+                self._async_settle_update_request(firmware)
+                if not self.wallbox.is_updating:
+                    with suppress(WebError):
+                        await async_search_firmware(self.hass, host, token)
         except WebLoginRejected as err:
             # Starts reauthentication and stops further checks until a reload.
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="web_login_rejected"
             ) from err
         except WebError as err:
-            # More logins could prolong a lock, so wait for the next regular check.
+            if isinstance(err, WebLoginLocked):
+                # More logins could prolong a lock.
+                retry_after = FIRMWARE_CHECK_INTERVAL.total_seconds()
+            elif self.wallbox.is_updating:
+                retry_after = INTERRUPTED_INSTALL_CHECK_INTERVAL.total_seconds()
+            else:
+                retry_after = FIRMWARE_CHECK_RETRY_S
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="firmware_check_failed",
-                retry_after=(
-                    None if isinstance(err, WebLoginLocked) else FIRMWARE_CHECK_RETRY_S
-                ),
+                retry_after=retry_after,
             ) from err
+        self.update_interval = (
+            INTERRUPTED_INSTALL_CHECK_INTERVAL
+            if self.wallbox.is_updating
+            else FIRMWARE_CHECK_INTERVAL
+        )
         return firmware
+
+    @callback
+    def _async_settle_update_request(self, firmware: FirmwareInfo) -> None:
+        """Forget an update request once the Wallbox runs its version."""
+        request = self.config_entry.data.get(CONF_UPDATE_REQUEST)
+        if request and request["version"] == firmware.installed_version:
+            self.wallbox.async_clear_update_request()
+
+    async def async_install(self) -> None:
+        """Install the latest version and return once the Wallbox runs it."""
+        self.wallbox.validate_not_updating()
+        # A check may find another version while this waits for the locks.
+        shown = self.data
+        self.wallbox.installing = True
+        try:
+            await self.wallbox.async_wait_for_phase_switch()
+            async with self.wallbox.web_lock:
+                token = await self._async_start_update(shown)
+                await self._async_wait_for_version(shown.latest_version, token)
+        except asyncio.CancelledError:
+            if self.wallbox.is_updating:
+                # Nobody waits for the version any more, so check for it soon.
+                self.update_interval = INTERRUPTED_INSTALL_CHECK_INTERVAL
+                self.async_set_updated_data(shown)
+            raise
+        finally:
+            self.wallbox.installing = False
+
+    async def _async_start_update(self, shown: FirmwareInfo) -> str:
+        """Start the update if nothing speaks against it and return the token."""
+        entry = self.config_entry
+        host = entry.data[CONF_HOST]
+        if self.hass.loop.time() < self.wallbox.restarting_until:
+            # The restart could interrupt the update.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="install_restarting"
+            )
+        try:
+            token = await async_sign_in(self.hass, entry.data, self.wallbox.serial)
+            firmware = await async_read_firmware(self.hass, host, token)
+            if firmware != shown:
+                # The user agreed to a different update than the Wallbox would install.
+                self.async_set_updated_data(firmware)
+                raise not_offered_error(shown.latest_version)
+            if await async_is_in_mesh(self.hass, host, token):
+                # Unclear which Wallbox of a mesh the request would update.
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="install_mesh"
+                )
+            await self._async_validate_not_charging()
+            self.wallbox.async_store_update_request(shown.latest_version)
+            try:
+                await async_start_update(self.hass, host, token)
+            except WebError:
+                self.wallbox.async_clear_update_request()
+                raise
+        except WebError as err:
+            if isinstance(err, WebLoginRejected):
+                entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=INSTALL_ERROR_KEYS.get(type(err), "install_failed"),
+            ) from err
+        return token
+
+    async def _async_validate_not_charging(self) -> None:
+        """Reject an update unless the Wallbox reports right now that it is idle."""
+        await self.wallbox.async_refresh()
+        state = self.wallbox.device.evse.charging_state
+        if not self.wallbox.last_update_success or state in (
+            None,
+            ChargingState.CHARGING_ACTIVE,
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="install_charging"
+            )
+
+    async def _async_wait_for_version(self, version: str, token: str) -> None:
+        """Wait until the Wallbox runs the version, whose restart ends the token."""
+        entry = self.config_entry
+        valid_token: str | None = token
+        try:
+            async with asyncio.timeout(INSTALL_MAX_WAIT_S):
+                # After a reload, the new coordinator checks the version instead.
+                while not self._shutdown_requested:
+                    try:
+                        if valid_token is None:
+                            valid_token = await async_sign_in(
+                                self.hass, entry.data, self.wallbox.serial
+                            )
+                        firmware = await async_read_firmware(
+                            self.hass, entry.data[CONF_HOST], valid_token
+                        )
+                        if firmware.installed_version == version:
+                            self.wallbox.async_clear_update_request()
+                            self.async_set_updated_data(firmware)
+                            return
+                    except WebTokenRejected:
+                        valid_token = None
+                    except WebLoginLocked, WebLoginRejected:
+                        # More logins would not help and could prolong a lock.
+                        raise
+                    except WebError:
+                        _LOGGER.debug("The Wallbox does not answer during the update")
+                    await asyncio.sleep(INSTALL_CHECK_INTERVAL_S)
+                raise WebError
+        except (TimeoutError, WebError) as err:
+            if isinstance(err, TimeoutError):
+                self.wallbox.async_clear_update_request()
+            if isinstance(err, WebLoginRejected):
+                entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="install_not_confirmed",
+                translation_placeholders={"version": version},
+            ) from err
 
 
 type KathreinConfigEntry = ConfigEntry[KathreinCoordinator]

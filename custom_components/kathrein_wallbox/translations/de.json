@@ -324,6 +324,33 @@
     },
     "firmware_check_failed": {
       "message": "Die Firmware Versionen konnten nicht aus der Weboberfläche der Wallbox gelesen werden."
+    },
+    "install_failed": {
+      "message": "Das Update wurde nicht gestartet, weil die Weboberfläche der Wallbox nicht wie erwartet antwortet."
+    },
+    "install_login_locked": {
+      "message": "Das Update wurde nicht gestartet, weil die Weboberfläche der Wallbox derzeit keine Anmeldung annimmt. Warte eine Weile, bevor du es erneut versuchst."
+    },
+    "install_other_wallbox": {
+      "message": "Das Update wurde nicht gestartet, weil unter dem Host eine andere Wallbox antwortet."
+    },
+    "install_restarting": {
+      "message": "Das Update wurde nicht gestartet, weil die Wallbox noch neu startet. Warte ein paar Minuten, bevor du es erneut versuchst."
+    },
+    "install_mesh": {
+      "message": "Das Update wurde nicht gestartet, weil die Wallbox mit anderen in einem Mesh verbunden ist. Aktualisiere sie über ihre Weboberfläche."
+    },
+    "install_charging": {
+      "message": "Das Update wurde nicht gestartet, weil die Wallbox gerade lädt oder ihr Ladezustand unbekannt ist. Beende das Laden, bevor du es erneut versuchst."
+    },
+    "install_not_offered": {
+      "message": "Das Update wurde nicht gestartet, weil die Wallbox Version {version} nicht als Update anbietet. Prüfe die angezeigten Versionen."
+    },
+    "install_not_confirmed": {
+      "message": "Das Update auf Version {version} wurde angefordert, aber die Wallbox hat es nicht bestätigt. Prüfe die installierte Version in der Weboberfläche, bevor du es erneut versuchst."
+    },
+    "install_running": {
+      "message": "Das ist nicht möglich, während ein Firmware Update installiert wird."
     }
   },
   "entity": {

@@ -324,6 +324,33 @@
     },
     "firmware_check_failed": {
       "message": "De firmwareversies konden niet uit de webinterface van de wallbox worden gelezen."
+    },
+    "install_failed": {
+      "message": "De update is niet gestart omdat de webinterface van de wallbox niet zoals verwacht antwoordt."
+    },
+    "install_login_locked": {
+      "message": "De update is niet gestart omdat de webinterface van de wallbox momenteel geen aanmelding accepteert. Wacht even voordat je het opnieuw probeert."
+    },
+    "install_other_wallbox": {
+      "message": "De update is niet gestart omdat op het adres van de host een andere wallbox antwoordt."
+    },
+    "install_restarting": {
+      "message": "De update is niet gestart omdat de wallbox nog opnieuw opstart. Wacht een paar minuten voordat je het opnieuw probeert."
+    },
+    "install_mesh": {
+      "message": "De update is niet gestart omdat de wallbox met andere in een mesh-netwerk is verbonden. Werk de wallbox bij via de webinterface."
+    },
+    "install_charging": {
+      "message": "De update is niet gestart omdat de wallbox aan het laden is of de laadstatus onbekend is. Stop het laden voordat je het opnieuw probeert."
+    },
+    "install_not_offered": {
+      "message": "De update is niet gestart omdat de wallbox versie {version} niet als update aanbiedt. Controleer de getoonde versies."
+    },
+    "install_not_confirmed": {
+      "message": "De update naar versie {version} is aangevraagd, maar de wallbox heeft deze niet bevestigd. Controleer de geïnstalleerde versie in de webinterface voordat je het opnieuw probeert."
+    },
+    "install_running": {
+      "message": "Dit is niet mogelijk terwijl een firmware-update wordt geïnstalleerd."
     }
   },
   "entity": {

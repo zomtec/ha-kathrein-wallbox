@@ -283,7 +283,7 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 
 ## Firmware updates
 
-The `Firmware` update entity shows the installed firmware, the latest version the Wallbox knows of, and the changes since the installed version. It exists once a [web interface password](#web-interface-password) is stored. The entity does not install anything; to update, use the web interface of the Wallbox.
+The `Firmware` update entity shows the installed firmware, the latest version the Wallbox knows of, and the changes since the installed version. It exists once a [web interface password](#web-interface-password) is stored. You can start the update from the entity.
 
 - The integration checks when it is loaded and then once a day, through the web interface and separately from Modbus. A failed check makes only this entity unavailable and is repeated after an hour.
 - With each check, the Wallbox is asked to search for a new version online, which needs an internet connection. The result shows up with the next check, so a new version can appear a day later.
@@ -291,6 +291,17 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 - If the Wallbox rejects the password, Home Assistant asks for the new one and the checks stop until then or until the integration is reloaded.
 - The release notes are shown as the Wallbox provides them. On a KWB-AC35 they are in German.
 - To stop the daily check, disable the entity.
+
+### Installing an update (experimental)
+
+Installing has only been tested against a simulated web interface so far, because no firmware update has been available for the test device yet. It can be verified once there is a new update. To be on the safe side, use the web interface of the Wallbox instead.
+
+- The Wallbox downloads the update from the internet itself and restarts, so its other entities are unavailable for a while. Home Assistant shows the update as in progress, without a percentage, until the Wallbox reports the new version. This can take several minutes. Do not disconnect the Wallbox from power meanwhile.
+- The update is not started while the Wallbox is charging or its charging state is unknown. Stop charging first.
+- A Wallbox connected to others in a mesh is not updated. Use the web interface instead.
+- The `Restart` button, phase switches and a second update are rejected until the update has finished. If its result stays unknown, for example because Home Assistant was restarted meanwhile, they are rejected for up to 25 minutes. Right after a restart of the Wallbox, wait about 3 minutes before you start an update.
+- The request is sent only once. If the Wallbox does not confirm the new version in time, Home Assistant reports an error although the update may still be running or complete. Check the installed version in the web interface before you try again.
+- Older versions are not offered. To go back to one, use the web interface.
 
 ## Troubleshooting
 

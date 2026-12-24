@@ -324,6 +324,33 @@
     },
     "firmware_check_failed": {
       "message": "Kunne ikke lese fastvareversjonene fra ladeboksens webgrensesnitt."
+    },
+    "install_failed": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksens webgrensesnitt ikke svarer som forventet."
+    },
+    "install_login_locked": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksens webgrensesnitt for øyeblikket ikke godtar noen pålogging. Vent en stund før du prøver igjen."
+    },
+    "install_other_wallbox": {
+      "message": "Oppdateringen ble ikke startet fordi en annen ladeboks svarer på vertsadressen."
+    },
+    "install_restarting": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksen fortsatt starter på nytt. Vent noen minutter før du prøver igjen."
+    },
+    "install_mesh": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksen er koblet til andre i et mesh-nettverk. Oppdater den via webgrensesnittet."
+    },
+    "install_charging": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksen lader eller ladetilstanden er ukjent. Avslutt ladingen før du prøver igjen."
+    },
+    "install_not_offered": {
+      "message": "Oppdateringen ble ikke startet fordi ladeboksen ikke tilbyr versjon {version} som oppdatering. Kontroller versjonene som vises."
+    },
+    "install_not_confirmed": {
+      "message": "Oppdateringen til versjon {version} ble forespurt, men ladeboksen har ikke bekreftet den. Kontroller den installerte versjonen i webgrensesnittet før du prøver igjen."
+    },
+    "install_running": {
+      "message": "Dette er ikke mulig mens en fastvareoppdatering installeres."
     }
   },
   "entity": {

@@ -41,10 +41,19 @@ UPDATE_PATH = "/wallbox/update.php"
 # of a mesh it addresses is unknown.
 THIS_WALLBOX = "-1"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
+# The Wallbox may download the whole update before it answers.
+UPDATE_START_MAX_S = 600.0
+UPDATE_START_TIMEOUT = ClientTimeout(total=UPDATE_START_MAX_S, sock_connect=5)
+# Answers of the web interface to a request it did not carry out.
+REFUSED_STATUSES = ("network", "parameter", "token")
 
 
 class WebError(Exception):
     """Raised without details when the web interface gives no usable answer."""
+
+
+class WebNotSent(WebError):
+    """Raised when no connection was made, so a request cannot have arrived."""
 
 
 class WebAnswerLost(WebError):
@@ -53,6 +62,10 @@ class WebAnswerLost(WebError):
 
 class WebOtherWallbox(WebError):
     """Raised when a different Wallbox answers at the host."""
+
+
+class WebTokenRejected(WebError):
+    """Raised when a token is no longer valid, for example after a restart."""
 
 
 class WebLoginRejected(WebError):
@@ -80,14 +93,18 @@ async def _async_send_once(
     try:
         return await handler(request)
     except ClientConnectorError:
-        error: type[WebError] = WebError
+        error: type[WebError] = WebNotSent
     except ClientOSError, ServerDisconnectedError:
         error = WebAnswerLost
     raise error
 
 
 async def _async_get(
-    hass: HomeAssistant, host: str, path: str, query: dict[str, str]
+    hass: HomeAssistant,
+    host: str,
+    path: str,
+    query: dict[str, str],
+    request_timeout: ClientTimeout = REQUEST_TIMEOUT,
 ) -> str:
     """Return the text of a page of the web interface."""
     # The Wallbox has a self-signed certificate.
@@ -97,14 +114,14 @@ async def _async_get(
         url = URL.build(scheme="https", host=host, path=path, query=query)
         async with session.get(
             url,
-            timeout=REQUEST_TIMEOUT,
+            timeout=request_timeout,
             allow_redirects=False,
             middlewares=(_async_send_once,),
         ) as response:
             if response.status == HTTPStatus.OK:
                 return await response.text(errors="replace")
     except ConnectionTimeoutError:
-        pass  # Nothing was sent, unlike with the other timeouts.
+        error = WebNotSent
     except ClientPayloadError, TimeoutError:
         error = WebAnswerLost
     except ClientError, ValueError:
@@ -114,10 +131,14 @@ async def _async_get(
 
 
 async def _async_get_json(
-    hass: HomeAssistant, host: str, path: str, query: dict[str, str]
+    hass: HomeAssistant,
+    host: str,
+    path: str,
+    query: dict[str, str],
+    request_timeout: ClientTimeout = REQUEST_TIMEOUT,
 ) -> Any:
     """Return the decoded JSON of a page, which is not marked as JSON."""
-    text = await _async_get(hass, host, path, query)
+    text = await _async_get(hass, host, path, query, request_timeout)
     if not text.strip():
         # Without a stated length, a connection cut off early looks like an empty page.
         raise WebAnswerLost
@@ -208,6 +229,8 @@ async def async_read_firmware(
             installed = installed.strip()
             latest = (latest or "").strip() or installed
             return FirmwareInfo(installed, latest, changes or "")
+        case {"status": "token"}:
+            raise WebTokenRejected
     raise WebError
 
 
@@ -219,3 +242,41 @@ async def async_search_firmware(hass: HomeAssistant, host: str, token: str) -> N
         UPDATE_PATH,
         {"action": "search_update_online_async", "user": token},
     )
+
+
+async def async_is_in_mesh(hass: HomeAssistant, host: str, token: str) -> bool:
+    """Return whether the Wallbox is connected to others, reachable or not."""
+    answer = await _async_get_json(
+        hass, host, CLIENT_PATH, {"action": "get_clients", "user": token}
+    )
+    match answer:
+        case {"status": "ok", "tbl_clients": "" | [] | [_]}:
+            return False
+        case {"status": "ok", "tbl_clients": [_, _, *_]}:
+            return True
+    raise WebError
+
+
+async def async_start_update(hass: HomeAssistant, host: str, token: str) -> None:
+    """Let the Wallbox download and install its latest version.
+
+    Raises only if the Wallbox refused or was not reached. Without a clear answer the
+    update may be running, so the caller has to compare the versions and must not send
+    it again.
+    """
+    try:
+        answer = await _async_get_json(
+            hass,
+            host,
+            UPDATE_PATH,
+            {"action": "update_online", "client": THIS_WALLBOX, "user": token},
+            UPDATE_START_TIMEOUT,
+        )
+    except WebNotSent:
+        raise
+    except WebError:
+        _LOGGER.debug("The Wallbox gave no usable answer to the update request")
+        return
+    match answer:
+        case {"status": str(status)} if status in REFUSED_STATUSES:
+            raise WebError

@@ -324,6 +324,33 @@
     },
     "firmware_check_failed": {
       "message": "Det gick inte att läsa versionerna av den fasta programvaran från laddboxens webbgränssnitt."
+    },
+    "install_failed": {
+      "message": "Uppdateringen startades inte eftersom laddboxens webbgränssnitt inte svarar som förväntat."
+    },
+    "install_login_locked": {
+      "message": "Uppdateringen startades inte eftersom laddboxens webbgränssnitt för närvarande inte tar emot någon inloggning. Vänta en stund innan du försöker igen."
+    },
+    "install_other_wallbox": {
+      "message": "Uppdateringen startades inte eftersom en annan laddbox svarar på värdadressen."
+    },
+    "install_restarting": {
+      "message": "Uppdateringen startades inte eftersom laddboxen fortfarande startar om. Vänta några minuter innan du försöker igen."
+    },
+    "install_mesh": {
+      "message": "Uppdateringen startades inte eftersom laddboxen är ansluten till andra i ett mesh-nätverk. Uppdatera den via dess webbgränssnitt."
+    },
+    "install_charging": {
+      "message": "Uppdateringen startades inte eftersom laddboxen laddar eller dess laddningsstatus är okänd. Avsluta laddningen innan du försöker igen."
+    },
+    "install_not_offered": {
+      "message": "Uppdateringen startades inte eftersom laddboxen inte erbjuder version {version} som uppdatering. Kontrollera versionerna som visas."
+    },
+    "install_not_confirmed": {
+      "message": "Uppdateringen till version {version} begärdes, men laddboxen har inte bekräftat den. Kontrollera den installerade versionen i webbgränssnittet innan du försöker igen."
+    },
+    "install_running": {
+      "message": "Detta är inte möjligt medan en uppdatering av den fasta programvaran installeras."
     }
   },
   "entity": {
