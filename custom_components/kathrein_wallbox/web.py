@@ -34,9 +34,12 @@ _LOGGER = logging.getLogger(__name__)
 LOGIN_PATH = "/wallbox/login.php"
 # The web interface asks only for a password, but the request needs an account.
 LOGIN_ACCOUNT = "operator"
-RESTART_PATH = "/wallbox/test.php"
+CLIENT_PATH = "/wallbox/client.php"
 INFO_PATH = "/wallbox/info.php"
 UPDATE_PATH = "/wallbox/update.php"
+# The web interface sends this ID unless the Wallbox is part of a mesh. Which Wallbox
+# of a mesh it addresses is unknown.
+THIS_WALLBOX = "-1"
 REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 
 
@@ -115,6 +118,9 @@ async def _async_get_json(
 ) -> Any:
     """Return the decoded JSON of a page, which is not marked as JSON."""
     text = await _async_get(hass, host, path, query)
+    if not text.strip():
+        # Without a stated length, a connection cut off early looks like an empty page.
+        raise WebAnswerLost
     try:
         return json.loads(text)
     except ValueError:
@@ -159,15 +165,24 @@ async def async_sign_in(
 async def async_restart(hass: HomeAssistant, host: str, token: str) -> None:
     """Restart the Wallbox."""
     try:
-        await _async_get(
+        answer = await _async_get_json(
             hass,
             host,
-            RESTART_PATH,
-            {"mode": "", "value": "", "action": "reboot", "user": token},
+            CLIENT_PATH,
+            {"action": "reboot", "user": token, "id": THIS_WALLBOX},
         )
     except WebAnswerLost:
         # The Wallbox may go down before it answers.
         _LOGGER.debug("The Wallbox did not answer the restart request")
+        return
+    match answer:
+        case {"status": "ok"}:
+            return
+        case {"status": str(status)}:
+            _LOGGER.debug("The Wallbox refused to restart with status %r", status)
+        case _:
+            _LOGGER.debug("The Wallbox gave no status for the restart request")
+    raise WebError
 
 
 async def async_read_firmware(
@@ -175,7 +190,10 @@ async def async_read_firmware(
 ) -> FirmwareInfo:
     """Read the installed version and the latest one the Wallbox has found."""
     answer = await _async_get_json(
-        hass, host, INFO_PATH, {"action": "get_version", "client": "-1", "user": token}
+        hass,
+        host,
+        INFO_PATH,
+        {"action": "get_version", "client": THIS_WALLBOX, "user": token},
     )
     match answer:
         case {

@@ -327,7 +327,7 @@ async def test_check_and_restart_do_not_overlap(
 ) -> None:
     """Do not let one login end the other."""
     serve()
-    aioclient_mock.get(f"{BASE_URL}/test.php")
+    aioclient_mock.get(f"{BASE_URL}/client.php", text='{"status": "ok"}')
     await set_up_and_check()
 
     async with web_entry.runtime_data.web_lock:
@@ -346,7 +346,7 @@ async def test_check_and_restart_do_not_overlap(
             await web_entry.runtime_data.async_wait_for_phase_switch()
 
     await task
-    assert _pages(aioclient_mock) == [*CHECK, "login.php", "test.php"]
+    assert _pages(aioclient_mock) == [*CHECK, "login.php", "client.php"]
 
 
 async def test_entity_exists_only_with_password(

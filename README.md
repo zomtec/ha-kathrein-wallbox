@@ -276,7 +276,8 @@ The `Restart` button restarts the Wallbox through its web interface, for example
 - The restart takes about 2 to 2.5 minutes. Until then the other entities are unavailable; they return on their own.
 - The button also works while charging. A restart can interrupt the charging session, so pause charging first if that matters.
 - While starting up, the Wallbox can charge for a few seconds even if the charging current is set to 0 A. A test on a KWB-AC35 showed about 3 seconds with up to 3.5 kW.
-- The integration signs in for every restart and sends the request only once. It reports an error if the login fails or a different Wallbox answers at the configured host. If the connection drops after the request, that counts as a restart.
+- The integration signs in for every restart and sends the request only once. It reports an error if the login fails, a different Wallbox answers at the configured host or the Wallbox does not accept the request. If the connection drops after the request, that counts as a restart.
+- For Wallboxes connected in a mesh, it has not been tested which one restarts.
 - A running phase switch is finished first.
 - The button stays available while Modbus fails. If Home Assistant itself is started or the integration is reloaded during such a failure, the button is missing until Modbus answers again.
 
