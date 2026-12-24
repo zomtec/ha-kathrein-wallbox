@@ -127,12 +127,12 @@
           "advanced": {
             "name": "Avançado",
             "data": {
-              "proxy_host": "Host do proxy Modbus",
+              "proxy_host": "Anfitrião do proxy Modbus",
               "proxy_port": "Porta do proxy Modbus"
             },
             "data_description": {
               "proxy_host": "Necessário apenas se outro sistema, como o evcc, fornecer a ligação Modbus. Nesse caso, o Home Assistant lê e controla a wallbox apenas através deste proxy, com o ID de unidade indicado acima. Deixe vazio para uma ligação direta.",
-              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um host de proxy."
+              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um anfitrião de proxy."
             }
           }
         }
@@ -156,12 +156,12 @@
           "advanced": {
             "name": "Avançado",
             "data": {
-              "proxy_host": "Host do proxy Modbus",
+              "proxy_host": "Anfitrião do proxy Modbus",
               "proxy_port": "Porta do proxy Modbus"
             },
             "data_description": {
               "proxy_host": "Necessário apenas se outro sistema, como o evcc, fornecer a ligação Modbus. Nesse caso, o Home Assistant lê e controla a wallbox apenas através deste proxy, com o ID de unidade indicado acima. Deixe vazio para uma ligação direta.",
-              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um host de proxy."
+              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um anfitrião de proxy."
             }
           }
         }
@@ -182,12 +182,12 @@
           "advanced": {
             "name": "Avançado",
             "data": {
-              "proxy_host": "Host do proxy Modbus",
+              "proxy_host": "Anfitrião do proxy Modbus",
               "proxy_port": "Porta do proxy Modbus"
             },
             "data_description": {
               "proxy_host": "Necessário apenas se outro sistema, como o evcc, fornecer a ligação Modbus. Nesse caso, o Home Assistant lê e controla a wallbox apenas através deste proxy, com o ID de unidade indicado acima. Deixe vazio para uma ligação direta.",
-              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um host de proxy."
+              "proxy_port": "Porta Modbus TCP do proxy. Obrigatória se for indicado um anfitrião de proxy."
             }
           }
         }
@@ -195,7 +195,7 @@
     },
     "error": {
       "cannot_connect": "Não foi possível estabelecer ligação. Verifique o endereço e confirme que o servidor Modbus está ativado na interface web da wallbox, em \"Settings > Modbus TCP control\".",
-      "incomplete_proxy": "Indique o host e a porta do proxy Modbus ou deixe ambos vazios.",
+      "incomplete_proxy": "Indique o anfitrião e a porta do proxy Modbus ou deixe ambos vazios.",
       "unsupported_device": "O dispositivo comunica uma versão do mapa não suportada ou nenhum número de série."
     },
     "abort": {
