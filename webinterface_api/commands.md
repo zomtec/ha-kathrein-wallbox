@@ -14,7 +14,11 @@ parameters listed. `user` is not repeated in the tables. `POST` commands are mar
 - **Critical:** restarts, resets, or updates the Wallbox, or can make it unreachable or
   affect its electrical limits.
 
-Without the note **Tested**, a command was only read from the JavaScript and never sent.
+Without the note **Tested**, a command was only read from the JavaScript and never sent. For
+tested reading commands, the response lists the fields the KWB-AC35 really returned; for all
+others, only the fields the web interface uses. The meaning of most fields is not documented.
+**Refused for the installer** means that the account `admin` gets the status `parameter` and
+no data.
 **Sensitive** marks responses that must not be published.
 
 | File | Commands | Topic |
@@ -47,30 +51,30 @@ Without the note **Tested**, a command was only read from the JavaScript and nev
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
 | `get_version` | `client` | `tbl_version`: `dbVersion`, `apiVersion`, `guiVersion`, `picVersion`, `everestVersion`, `linuxVersion` (installed firmware), `otiVersion` (latest firmware), `otiInfo` (release notes as HTML) | Reads. **Tested.** |
-| `get_status` | `client` | `tbl_status`: `internetStatus`, `dlmStatus`, `p14Status`, `ocppStatus`, `ocppDlmStatus`, `wlanQuality`, `lteQuality`, `smartmeterStatus`, `powerGrid`, `errorCode` | Reads |
-| `get_mid_status` | `client` (sometimes omitted) | `tbl_mid_meter`: `energyTotal`, `voltageL1` to `voltageL3`, `currentL1` to `currentL3`, `powerL1` to `powerL3`, `frequency`, `lastUpdate`. The web interface divides power by 1,000,000 and the other values by 1,000. | Reads |
-| `get_schedule` | `client` | `tbl_statistic` of the current session: `energy`, `user`, `start` | Reads. **Sensitive.** |
-| `get_event_log` | `client` | `tbl_eventlog`: `time`, `level`, `message` | Reads |
+| `get_status` | `client` | `tbl_status`: `user`, `userStatus`, `errorCode`, `userUpdate`, `temperature1`, `temperature2`, `temperature3`, `l1Powerd`, `l2Powerd`, `l3Powerd`, `ocppStatus`, `ocppDlmStatus`, `pvStatus`, `smartmeterStatus`, `iso15118Status`, `cpStatus`, `ppStatus`, `dlmStatus`, `p14Status`, `eebusStatus`, `ethernetStatus`, `powerPV`, `powerGrid`, `powerEVSE`, `powerHouse`, `setPointMaxCurrentmA`, `setPointNoOfPhases`, `relaisStatus`, `setPointModule`, `in1Powerd`, `in2Powerd`, `out1Powerd`, `u12V`, `i12V`, `lteQuality`, `wlanQuality`, `internetStatus` | Reads. **Tested.** **Sensitive:** may name the user. |
+| `get_mid_status` | `client` (sometimes omitted) | `tbl_mid_meter`: `powerL1` to `powerL3`, `recCurrent`, `recPhases`, `energyTotal`, `voltageL1` to `voltageL3`, `currentL1` to `currentL3`, `frequency`, `lastUpdate`, `status`. The web interface divides power by 1,000,000 and the other values by 1,000. | Reads. **Tested.** |
+| `get_schedule` | `client` | `tbl_statistic` of the current session: `energy`, `user`, `start` (was empty in the test) | Reads. **Tested.** **Sensitive.** Refused for the installer. |
+| `get_event_log` | `client` | `tbl_eventlog`: `id`, `time`, `level`, `module`, `messageDE`, `message` | Reads. **Tested.** **Sensitive:** check the messages. |
 
 ### Settings
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `get_settings` | `client` (sometimes omitted) | `tbl_settings`: `maxCurrent`, `maxCurrentInstall`, `maxCurrentOperator`, `minCurrent`, `noOfPhasesInstall`, `freeCharging`, `stopChargingWithTag`, `outletConfig`, `ignoreMidError`, `mid`, `midError`, `l1WiredTo` to `l3WiredTo`, `torEnabled`, `torReconnectSec`, `torUVPerCent`, `torUVSec`, `ocpp`, `lte`, `publicAccess` | Reads |
-| `get_price` | `client` | `tbl_price`: list; `price` is divided by 1,000,000 | Reads |
-| `get_selfconsumption` | `client` | `tbl_selfconsumption`: `enabled`, `invers`, `storage`, `minPower`, `smartmeter`, `ip`, `port`, `unitID`, `phases`, `threshhold`, `hysteresis`, `adjustmentSec`, `adjustmentTyp` | Reads |
-| `get_smartmeter` | `client` | `tbl_smartmeter`, the supported meters: `id`, `name`, `supplier`, `alphaOrder` | Reads |
-| `get_modbus` | `client` | `tbl_modbus_server`: `enabled`, `authMode` | Reads |
-| `get_network` | `client` | `tbl_networksettings` | Reads. **Sensitive:** Wi-Fi and LTE credentials. |
-| `get_lte` | `client` | `tbl_lte`: `lteStatus`, `lteOpertor` (sic), `lteTechnology`, `lteQuality`, `lteSimCount`, `ltePukCount`, `ltePuk` | Reads. **Sensitive:** SIM PUK. |
-| `get_ocpp` | `client` | `tbl_ocpp`: `ocppEnabled`, `chargePointId`, `uri`, `security`, `password`, `reverse` | Reads. **Sensitive:** password. |
-| `get_ocpp_dlm` | `client` | `tbl_ocpp_dlm`: `ocppEnabled`, `chargePointId`, `uri`, `security`, `password` | Reads. **Sensitive:** password. |
-| `get_eebus_settings` | `client` | `tbl_eebus_settings`: `enabled`, `remoteSki`, `shipId`, `ski`, `scanDevices` | Reads. **Sensitive:** device identifiers. |
+| `get_settings` | `client` (sometimes omitted) | `tbl_settings`: `maxCurrent`, `minCurrent`, `maxCurrentInstall`, `maxCurrentOperator`, `maxCurrentTemp`, `noOfPhasesInstall`, `l1WiredTo`, `l2WiredTo`, `l3WiredTo`, `allowSinglePhaseCharing`, `in1`, `in2`, `out1`, `modbusTCP`, `freeCharging`, `ocpp`, `calibration`, `mid`, `lte`, `outlet`, `color`, `colorFrame`, `colorBody`, `oemLevel`, `loggingEnabled`, `publicAccess`, `outletConfig`, `midError`, `ignoreMidError`, `stopChargingWithTag`, `paragraph14Clients`, `duo`, `torEnabled`, `torUVPerCent`, `torUVSec`, `torReconnectSec`, `p14Master`, `dlmMaster`, `p14Clients`. Currents are in A. | Reads. **Tested.** |
+| `get_price` | `client` | `tbl_price`: list with `info`, `price`, `start`, `stop`; `price` is divided by 1,000,000 | Reads. **Tested.** Refused for the installer. |
+| `get_selfconsumption` | `client` | `tbl_selfconsumption`: `enabled`, `invers`, `storage`, `minPower`, `smartmeter`, `ip`, `port`, `unitID`, `phases`, `threshhold`, `hysteresis`, `adjustmentSec`, `adjustmentTyp` | Reads. **Tested.** |
+| `get_smartmeter` | `client` | `tbl_smartmeter`, the supported meters: `id`, `name`, `supplier`, `port`, `typ`, `alphaOrder` | Reads. **Tested.** |
+| `get_modbus` | `client` | `tbl_modbus_server`: `enabled`, `port`, `mapping`, `maxCurrent`, `noOfPhases`, `timeOutTime`, `timeOutMaxCurrent`, `timeOutNoOfPhases`, `dlmControl`, `authMode` | Reads. **Tested.** |
+| `get_network` | `client` | `tbl_networksettings`: `id`, `typ`, `ip`, `subnet`, `gateway`, `dhcp`, `ssid`, `pass`, `lte_enabled`, `lte_pin`, `lte_apn`, `lte_user`, `lte_pass`, `dhcpServer`, `dns` | Reads. **Tested.** **Sensitive:** Wi-Fi and LTE credentials, SIM PIN. |
+| `get_lte` | `client` | `tbl_lte`: `lteStatus`, `ltePuk`, `lteSimCount`, `ltePukCount`, `lteOpertor` (sic), `lteTechnology`, `lteQuality`, `lteImsi`, `lteIccid` | Reads. **Tested.** **Sensitive:** SIM PUK, IMSI, and ICCID. |
+| `get_ocpp` | `client` | `tbl_ocpp`: `ocppEnabled`, `chargePointId`, `uri`, `security`, `password`, `reverse` | Reads. **Tested.** **Sensitive:** password. |
+| `get_ocpp_dlm` | `client` | `tbl_ocpp_dlm`: `ocppEnabled`, `chargePointId`, `uri`, `security`, `password`, `reverse` | Reads. **Tested.** **Sensitive:** password. |
+| `get_eebus_settings` | `client` | `tbl_eebus_settings`: `id`, `enabled`, `scanDevices`, `ski`, `shipId`, `remoteSki` | Reads. **Tested.** **Sensitive:** device identifiers. |
 | `get_eebus_devices` | `client` | `tbl_eebus_devices`: list, including `ski` | Reads. **Sensitive:** device identifiers. |
-| `get_puplic_access` (sic) | | `tbl_public_access`: `id`, `logo`, `background`, `token` | Reads. **Sensitive:** token of the public page. |
-| `get_mail_settings` | | `tbl_mailsettings`: `user`, `host`, `port`, `starttls`, `sender` | Reads. **Sensitive.** |
-| `get_reports` | | `tbl_report`: `filter`, `nextExecution`, `lastExecution` | Reads |
-| `get_backup_config` | | `tbl_backup`: `useUSB`, `enableSettings`, `enableToken`, `enableStatistic`, `noSettings`, `noToken`, `noStatistic` | Reads |
+| `get_puplic_access` (sic) | | `tbl_public_access`: `id`, `headline`, `logo`, `background`, `token`, `schema` | Reads. **Tested.** **Sensitive:** token of the public page. Refused for the installer. |
+| `get_mail_settings` | | `tbl_mailsettings`: `typ`, `sender`, `port`, `host`, `user`, `starttls` | Reads. **Tested.** **Sensitive.** Refused for the installer. |
+| `get_reports` | | `tbl_report`: `filter`, `nextExecution`, `lastExecution` (was empty in the test) | Reads. **Tested.** **Sensitive:** may name mail recipients. Refused for the installer. |
+| `get_backup_config` | | `tbl_backup`: `delaySecStatistic`, `delaySecSettings`, `delaySecToken`, `noStatistic`, `noSettings`, `noToken`, `enableStatistic`, `enableSettings`, `enableToken`, `useUSB` | Reads. **Tested.** Refused for the installer. |
 
 ### Charging sessions and cards
 
@@ -117,9 +121,9 @@ The integration does not use these commands; it controls charging through Modbus
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `client_info` | mostly none, on some pages `id` or `client` | `tbl_clientsettings`: `name`, `info`, `hostname`, `serial`, `ip`, `article`, `chargingMode`, `ocpp` | Reads. **Sensitive:** serial number. |
-| `get_clients` | | `tbl_clients`: `id`, `serial`, `name`, `info`, `hostname`, `ip`, `groupId`, `idx`, `wallboxStatus`, `chargingMode` | Reads. **Sensitive:** serial numbers. |
-| `get_groups` | | `tbl_groups`: `id`, `name`, `info` | Reads |
+| `client_info` | mostly none, on some pages `id` or `client` | `tbl_clientsettings`: `id`, `groupId`, `idx`, `ip`, `hostname`, `serial`, `name`, `info`, `gpsLong`, `gpsLat`, `wallboxStatus`, `chargingMode`, `mac`, `article`, `groupVersion`, `p14Master`. The web interface also uses `ocpp`, which was not returned. | Reads. **Tested.** **Sensitive:** serial number, MAC address, and GPS position. |
+| `get_clients` | `tbl_clients`: `id`, `groupId`, `idx`, `ip`, `port`, `hostname`, `p14Master`, `name`, `info`, `serial`, `wallboxStatus`, `chargingMode`, `chargingUser`, `wallboxTyp` | Reads. **Tested.** **Sensitive:** serial numbers. |
+| `get_groups` | | `tbl_groups`: `id`, `version`, `idx`, `name`, `info`, `priority`, `viewId` | Reads. **Tested.** |
 | `reload_clients` | | `tbl_clients` | Reads, polled by the web interface. **Sensitive.** |
 | `reload_clients_async` | | `tbl_clients` | Reads, polled by the web interface. **Sensitive.** |
 | `update_clients_async` | | `status`, `tbl_clients` | Triggers, probably a synchronization. **Sensitive.** |
@@ -220,7 +224,7 @@ Users that cards are assigned to, not the accounts for signing in.
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `user_reload` | | `tbl_user`: `userId`, `name`, `alias`, `address`, `reference`, `info`, `email`, `creation`, `authorizedClients.clients[].serial` | Reads. **Sensitive:** personal data. |
+| `user_reload` | | `tbl_user`: `userId`, `name`, `alias`, `address`, `reference`, `info`, `email`, `creation`, `authorizedClients.clients[].serial` | Reads. **Tested.** **Sensitive:** personal data. Refused for the installer. Was empty in the test. |
 | `user_update` | `user_id`, `user_name`, `user_alias`, `user_email`, `user_address`, `user_status`, `user_reference`, `user_info`; or only `user_id` and `user_status` | `status` | Changes |
 | `user_update_clients` | `user_id`, `user_clients`: JSON `{"clients": [...]}` | `status` | Changes |
 | `user_delete` | `user_id` | `status` | Changes: deletes the user |
@@ -231,7 +235,7 @@ Load management between several Wallboxes ("easyBalance").
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `get_dlm_master_settings` | `client` | `tbl_dlm_master`: `enabled`, `config.maxPower`, `config.minCurrentEv`, `config.timeoutCurrent`, `config.smartmeter`, `clients.clients` | Reads. **Sensitive:** probably serial numbers. |
+| `get_dlm_master_settings` | `client` | `tbl_dlm_master`: `enabled`, `config`, `clients`. The web interface uses `config.maxPower`, `config.minCurrentEv`, `config.timeoutCurrent`, `config.smartmeter`, and `clients.clients`; in the test, `clients` was a number. | Reads. **Tested.** **Sensitive:** probably serial numbers. |
 | `dlm_reload_status` | | `tbl_remote_dlm_status`: `client`, `powerL1` to `powerL3` | Reads, polled every 2 seconds |
 | `sync_dlm_master_settings` | `dlmEnabled`, `dlmConfig` (JSON), `dlmClients`: JSON `{"clients": [{"serial": "<SERIAL>"}]}` | `status` | **Critical:** changes the load limits |
 
@@ -244,14 +248,14 @@ Signing in at a central card reader ("easyCheck").
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
 | `search_master` | | `master` (`-1` = none) | Reads |
-| `get_checkin_settings` | `client` | `tbl_checkin_settings`: `enabled`, `licensed`, `reader` | Reads |
+| `get_checkin_settings` | `client` | `tbl_checkin_settings`: `enabled`, `master`, `licensed`, `reader`, `autoEnableToken`, `useCheckinToken` | Reads. **Tested.** Refused for the installer. |
 | `update_checkin_settings` | `client`, `enabled`, `reader_available`, `auto_enabled=-1` | `status` | Changes |
 
 ## mesh.php
 
 | Command | Parameters | Response | Effect |
 |---|---|---|---|
-| `mesh_get_settings` | `client` | `tbl_mesh_settings`: `rfid_enc`, `rfid_enc_only`, `rfid_enc_subsequent` | Reads |
+| `mesh_get_settings` | `client` | `tbl_mesh_settings`: `rfid_enc`, `rfid_enc_only`, `rfid_enc_subsequent`, `lastUpdate`, `status`, `tblPairingUpdate`, `mesh_id` | Reads. **Tested.** |
 | `mesh_update_rfid_security` | `rfid_enc` = `aes` or `off`, `rfid_enc_only` = `0` or `1`, `rfid_enc_subsequent` | not evaluated | Changes the card encryption |
 | `mesh_sync` | | `status` | Triggers a synchronization |
 
