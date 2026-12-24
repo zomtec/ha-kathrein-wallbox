@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfejs WWW wallboxa",
+            "name": "Hasło do interfejsu WWW wallboxa",
             "data": {
               "password": "Hasło"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfejs WWW wallboxa",
+            "name": "Hasło do interfejsu WWW wallboxa",
             "data": {
               "password": "Hasło"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfejs WWW wallboxa",
+            "name": "Hasło do interfejsu WWW wallboxa",
             "data": {
               "password": "Hasło",
               "remove_password": "Usuń hasło"

@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox",
             "data": {
               "password": "Wachtwoord"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox",
             "data": {
               "password": "Wachtwoord"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Webinterface van de wallbox",
+            "name": "Wachtwoord voor de webinterface van de wallbox",
             "data": {
               "password": "Wachtwoord",
               "remove_password": "Wachtwoord verwijderen"

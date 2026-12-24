@@ -70,7 +70,7 @@ Entries that already have the proxy as **Host** keep working. To get the correct
 
 ### Web interface password
 
-Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Wallbox web interface**, during setup or in **Reconfigure**. It is optional; everything else works without it.
+Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the password you use for the web interface under **Password for the Wallbox web interface**, during setup or in **Reconfigure**. It is optional; everything else works without it.
 
 - The integration tests the password when you save it. Before that, it compares the serial number at **Host**, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
 - Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.

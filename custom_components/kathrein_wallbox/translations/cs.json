@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Webové rozhraní nabíjecí stanice",
+            "name": "Heslo k webovému rozhraní nabíjecí stanice",
             "data": {
               "password": "Heslo"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Webové rozhraní nabíjecí stanice",
+            "name": "Heslo k webovému rozhraní nabíjecí stanice",
             "data": {
               "password": "Heslo"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Webové rozhraní nabíjecí stanice",
+            "name": "Heslo k webovému rozhraní nabíjecí stanice",
             "data": {
               "password": "Heslo",
               "remove_password": "Odebrat heslo"

@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Interface web da wallbox",
+            "name": "Palavra-passe da interface web da wallbox",
             "data": {
               "password": "Palavra-passe"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Interface web da wallbox",
+            "name": "Palavra-passe da interface web da wallbox",
             "data": {
               "password": "Palavra-passe"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Interface web da wallbox",
+            "name": "Palavra-passe da interface web da wallbox",
             "data": {
               "password": "Palavra-passe",
               "remove_password": "Remover a palavra-passe"

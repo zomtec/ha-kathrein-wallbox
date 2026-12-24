@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Laddboxens webbgränssnitt",
+            "name": "Lösenord för laddboxens webbgränssnitt",
             "data": {
               "password": "Lösenord"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Laddboxens webbgränssnitt",
+            "name": "Lösenord för laddboxens webbgränssnitt",
             "data": {
               "password": "Lösenord"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Laddboxens webbgränssnitt",
+            "name": "Lösenord för laddboxens webbgränssnitt",
             "data": {
               "password": "Lösenord",
               "remove_password": "Ta bort lösenordet"

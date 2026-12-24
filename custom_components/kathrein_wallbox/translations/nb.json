@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Ladeboksens webgrensesnitt",
+            "name": "Passord for ladeboksens webgrensesnitt",
             "data": {
               "password": "Passord"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Ladeboksens webgrensesnitt",
+            "name": "Passord for ladeboksens webgrensesnitt",
             "data": {
               "password": "Passord"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Ladeboksens webgrensesnitt",
+            "name": "Passord for ladeboksens webgrensesnitt",
             "data": {
               "password": "Passord",
               "remove_password": "Fjern passordet"

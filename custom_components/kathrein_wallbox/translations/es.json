@@ -136,7 +136,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox",
             "data": {
               "password": "Contraseña"
             },
@@ -174,7 +174,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox",
             "data": {
               "password": "Contraseña"
             },
@@ -209,7 +209,7 @@
             }
           },
           "web_interface": {
-            "name": "Interfaz web de la wallbox",
+            "name": "Contraseña de la interfaz web de la wallbox",
             "data": {
               "password": "Contraseña",
               "remove_password": "Eliminar la contraseña"
