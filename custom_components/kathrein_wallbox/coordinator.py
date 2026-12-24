@@ -92,6 +92,8 @@ PHASE_SWITCH_SETTLE_S = 8.0
 # Every check signs in to the web interface, so check rarely.
 FIRMWARE_CHECK_INTERVAL = timedelta(days=1)
 FIRMWARE_CHECK_RETRY_S = 3600.0
+# The Wallbox searches in the background, so its result is read a while later.
+FIRMWARE_SEARCH_S = 300.0
 # How long the Wallbox may take from the answer to the new version running.
 INSTALL_MAX_WAIT_S = 900.0
 INSTALL_CHECK_INTERVAL_S = 10.0
@@ -649,9 +651,13 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
             update_interval=FIRMWARE_CHECK_INTERVAL,
         )
         self.wallbox = wallbox
+        # Not set for the check that only reads the result of the search before.
+        self._search_due = True
+        self._cancel_search_result_read: CALLBACK_TYPE | None = None
 
     async def _async_update_data(self) -> FirmwareInfo:
-        """Read the versions and start the search whose result the next check reads."""
+        """Read the versions and let the Wallbox search for a new one."""
+        search_due, self._search_due = self._search_due, True
         entry = self.config_entry
         host = entry.data[CONF_HOST]
         try:
@@ -662,9 +668,10 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
                 token = await async_sign_in(self.hass, entry.data, self.wallbox.serial)
                 firmware = await async_read_firmware(self.hass, host, token)
                 self._async_settle_update_request(firmware)
-                if not self.wallbox.is_updating:
+                if search_due and not self.wallbox.is_updating:
                     with suppress(WebError):
                         await async_search_firmware(self.hass, host, token)
+                    self._async_schedule_search_result_read()
         except WebLoginRejected as err:
             # Starts reauthentication and stops further checks until a reload.
             raise ConfigEntryAuthFailed(
@@ -689,6 +696,33 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
             else FIRMWARE_CHECK_INTERVAL
         )
         return firmware
+
+    @callback
+    def _async_schedule_search_result_read(self) -> None:
+        """Read the versions again once the Wallbox had time to search."""
+        self._async_cancel_search_result_read()
+        if not self._shutdown_requested:
+            self._cancel_search_result_read = async_call_later(
+                self.hass, FIRMWARE_SEARCH_S, self._async_read_search_result
+            )
+
+    @callback
+    def _async_cancel_search_result_read(self) -> None:
+        """Drop the pending read after a search, if any."""
+        if self._cancel_search_result_read is not None:
+            self._cancel_search_result_read()
+            self._cancel_search_result_read = None
+
+    async def _async_read_search_result(self, _now: datetime) -> None:
+        """Read the versions without another search."""
+        self._cancel_search_result_read = None
+        self._search_due = False
+        await self.async_refresh()
+
+    async def async_shutdown(self) -> None:
+        """Stop the pending read together with the checks."""
+        await super().async_shutdown()
+        self._async_cancel_search_result_read()
 
     @callback
     def _async_settle_update_request(self, firmware: FirmwareInfo) -> None:

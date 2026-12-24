@@ -27,6 +27,8 @@ ACCEPTED = '{"login": {"status": "ok", "token": "secret-token"}}'
 REJECTED = '{"login": {"status": "parameter", "token": ""}}'
 LOCKED = '{"login": {"status": "locked", "token": ""}}'
 CHECK = ["login.php", "info.php", "update.php"]
+RESULT_READ = ["login.php", "info.php"]
+SEARCH_TIME = timedelta(minutes=5)
 CHANGES = (
     "Version 2.10.0 (10.11.2026) <br>- §14a EnWG über EEBUS<br>- PHP-Update<br><br>"
     "Version 2.9.3 (27.07.2026) <br>- Neues Ereignisprotokoll<br><br>"
@@ -134,7 +136,7 @@ async def test_entity_shows_the_versions(
 async def test_check_reads_and_searches_once_a_day(
     serve, set_up_and_check, pass_time, aioclient_mock
 ) -> None:
-    """Sign in once per check and never request an installation."""
+    """Sign in for the check and for its result and never request an installation."""
     serve()
 
     await set_up_and_check()
@@ -144,10 +146,59 @@ async def test_check_reads_and_searches_once_a_day(
         {"action": "get_version", "client": "-1", "user": "secret-token"},
         {"action": "search_update_online_async", "user": "secret-token"},
     ]
+    await pass_time(SEARCH_TIME)
+    assert _pages(aioclient_mock) == [*CHECK, *RESULT_READ]
     await pass_time(timedelta(hours=23))
-    assert _pages(aioclient_mock) == CHECK
+    assert _pages(aioclient_mock) == [*CHECK, *RESULT_READ]
     await pass_time(timedelta(hours=1))
+    assert _pages(aioclient_mock) == [*CHECK, *RESULT_READ, *CHECK]
+
+
+async def test_found_version_shows_up_after_the_search(
+    serve, set_up_and_check, pass_time, state_of
+) -> None:
+    """Do not wait for the next day to read the result of the search."""
+    serve(latest="2.9.3")
+    await set_up_and_check()
+    assert state_of("update", "firmware") == STATE_OFF
+
+    serve(latest="2.10.0")
+    await pass_time(SEARCH_TIME)
+
+    assert state_of("update", "firmware") == STATE_ON
+
+
+async def test_requested_check_searches_and_delays_the_pending_read(
+    hass, serve, set_up_and_check, pass_time, entity_id_of, aioclient_mock
+) -> None:
+    """Read the result once, after the latest search."""
+    serve()
+    await set_up_and_check()
+    await pass_time(SEARCH_TIME / 2)
+
+    await (
+        hass.data["update"]
+        .get_entity(entity_id_of("update", "firmware"))
+        .async_update()
+    )
+    await pass_time(SEARCH_TIME / 2 + timedelta(seconds=10))
     assert _pages(aioclient_mock) == CHECK * 2
+
+    await pass_time(SEARCH_TIME / 2)
+    assert _pages(aioclient_mock) == [*CHECK * 2, *RESULT_READ]
+
+
+async def test_unload_drops_the_pending_read(
+    hass, web_entry, serve, set_up_and_check, pass_time, aioclient_mock
+) -> None:
+    """Send nothing for an entry that is not loaded."""
+    serve()
+    await set_up_and_check()
+
+    assert await hass.config_entries.async_unload(web_entry.entry_id)
+    await pass_time(SEARCH_TIME)
+
+    assert _pages(aioclient_mock) == CHECK
 
 
 async def test_release_notes_are_served(
