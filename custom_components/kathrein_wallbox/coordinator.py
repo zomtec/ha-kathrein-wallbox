@@ -331,10 +331,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 finally:
                     if setpoint is not None:
                         await self._async_restore_setpoint(setpoint)
+                        # Also after a failed phase write, unless a pause was set.
+                        if self._setpoint != EMS_CHARGING_PAUSED_A:
+                            self._async_schedule_settle_read()
             await self.async_refresh()
-            # Charging resumes after a pause, unless a pause was set meanwhile.
-            if setpoint is not None and self._setpoint != EMS_CHARGING_PAUSED_A:
-                self._async_schedule_settle_read()
 
     @callback
     def _async_schedule_settle_read(self) -> None:

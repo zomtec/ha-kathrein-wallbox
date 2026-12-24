@@ -580,3 +580,44 @@ async def test_next_switch_drops_the_pending_read(
     release.set()
     await switch
     assert state == "9000"
+
+
+@pytest.mark.parametrize(
+    ("fail_phases", "pause", "expected"),
+    [(True, False, "9000"), (False, True, "0")],
+    ids=["phase_write_fails", "paused_during_the_wait"],
+)
+async def test_read_after_switch_follows_whether_charging_resumes(
+    hass,
+    mock_modbus_unit,
+    charging,
+    held_wait,
+    setup_integration,
+    entity_id_of,
+    state_of,
+    fail_phases,
+    pause,
+    expected,
+) -> None:
+    """Read again after a failed phase write, but not after a pause."""
+    started, release = held_wait
+    mock_modbus_unit.holding[GRANTED_POWER] = 0
+    await setup_integration()
+    if fail_phases:
+        mock_modbus_unit.fail_write(RELAY_MATRIX, ModbusError("rejected"))
+    switch = hass.async_create_task(_async_select(hass, entity_id_of))
+    await started.wait()
+    if pause:
+        await _async_set_current(hass, entity_id_of, 0)
+    release.set()
+    if fail_phases:
+        with pytest.raises(HomeAssistantError):
+            await switch
+    else:
+        await switch
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    mock_modbus_unit.holding[GRANTED_POWER] = 9000
+    await _async_pass_settle_time(hass)
+
+    assert state_of(SENSOR_DOMAIN, "granted_power") == expected
