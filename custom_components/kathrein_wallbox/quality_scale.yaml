@@ -70,7 +70,5 @@ rules:
 
   # Platinum
   async-dependency: done
-  inject-websession:
-    status: exempt
-    comment: The integration does not use HTTP.
+  inject-websession: done
   strict-typing: done

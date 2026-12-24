@@ -15,6 +15,7 @@ from aiohttp import (
     ClientRequest,
     ClientResponse,
     ClientTimeout,
+    ConnectionTimeoutError,
     ServerDisconnectedError,
 )
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
@@ -31,7 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 
 LOGIN_PATH = "/wallbox/login.php"
 RESTART_PATH = "/wallbox/test.php"
-REQUEST_TIMEOUT = ClientTimeout(total=10)
+REQUEST_TIMEOUT = ClientTimeout(total=10, sock_connect=5)
 
 
 class WebError(Exception):
@@ -79,7 +80,9 @@ async def _async_get(
             middlewares=(_async_send_once,),
         ) as response:
             if response.status == HTTPStatus.OK:
-                return await response.text()
+                return await response.text(errors="replace")
+    except ConnectionTimeoutError:
+        pass  # Nothing was sent, unlike with the other timeouts.
     except ClientPayloadError, TimeoutError:
         error = WebAnswerLost
     except ClientError, ValueError:
