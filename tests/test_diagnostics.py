@@ -4,7 +4,7 @@ import json
 
 import pytest
 from conftest import HOST, SERIAL
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from modbus_connection import (
     IllegalDataAddressError,
     ModbusConnectionError,
@@ -174,3 +174,20 @@ def test_redact_proxy_host_that_contains_the_wallbox_host(entry, hass) -> None:
         _redact_text(entry, "garage-evcc:1502 garage:502")
         == "**REDACTED**:1502 **REDACTED**:502"
     )
+
+
+async def test_diagnostics_omit_the_web_interface_credentials(
+    hass, hass_client, entry, setup_integration
+) -> None:
+    """Keep username and password out of the diagnostics."""
+    hass.config_entries.async_update_entry(
+        entry,
+        data={**entry.data, CONF_USERNAME: "web-owner", CONF_PASSWORD: "web-secret"},
+    )
+    await setup_integration()
+
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+
+    # The test helper returns only the part written by this integration.
+    assert "web-owner" not in json.dumps(diagnostics)
+    assert "web-secret" not in json.dumps(diagnostics)

@@ -128,11 +128,15 @@
             "name": "Pokročilé",
             "data": {
               "proxy_host": "Hostitel proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Uživatelské jméno webového rozhraní",
+              "password": "Heslo webového rozhraní"
             },
             "data_description": {
               "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
-              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "username": "Uživatelské jméno pro webové rozhraní nabíjecí stanice. Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice.",
+              "password": "Heslo pro webové rozhraní. Home Assistant je ukládá nešifrovaně ve své konfiguraci, která je i součástí záloh."
             }
           }
         }
@@ -157,11 +161,15 @@
             "name": "Pokročilé",
             "data": {
               "proxy_host": "Hostitel proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Uživatelské jméno webového rozhraní",
+              "password": "Heslo webového rozhraní"
             },
             "data_description": {
               "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
-              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "username": "Uživatelské jméno pro webové rozhraní nabíjecí stanice. Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice.",
+              "password": "Heslo pro webové rozhraní. Home Assistant je ukládá nešifrovaně ve své konfiguraci, která je i součástí záloh."
             }
           }
         }
@@ -183,26 +191,49 @@
             "name": "Pokročilé",
             "data": {
               "proxy_host": "Hostitel proxy Modbus",
-              "proxy_port": "Port proxy Modbus"
+              "proxy_port": "Port proxy Modbus",
+              "username": "Uživatelské jméno webového rozhraní",
+              "password": "Heslo webového rozhraní",
+              "remove_credentials": "Odebrat přihlašovací údaje webového rozhraní"
             },
             "data_description": {
               "proxy_host": "Potřebné jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy a používá výše uvedené ID jednotky. Pro přímé připojení ponechte prázdné.",
-              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy."
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "username": "Uživatelské jméno pro webové rozhraní nabíjecí stanice. Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice.",
+              "password": "Heslo pro webové rozhraní. Home Assistant je ukládá nešifrovaně ve své konfiguraci, která je i součástí záloh. Chcete-li zachovat uložené heslo, ponechte pole prázdné.",
+              "remove_credentials": "Smaže uložené uživatelské jméno a heslo. Na Modbus to nemá vliv."
             }
           }
+        }
+      },
+      "reauth_confirm": {
+        "title": "Znovu se přihlásit k webovému rozhraní",
+        "description": "Webové rozhraní {title} již nepřijímá uložené přihlašovací údaje. Čtení a ovládání přes Modbus pokračuje.",
+        "data": {
+          "username": "Uživatelské jméno webového rozhraní",
+          "password": "Heslo webového rozhraní"
+        },
+        "data_description": {
+          "username": "Uživatelské jméno pro webové rozhraní nabíjecí stanice. Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice.",
+          "password": "Heslo pro webové rozhraní. Home Assistant je ukládá nešifrovaně ve své konfiguraci, která je i součástí záloh."
         }
       }
     },
     "error": {
       "cannot_connect": "Připojení se nezdařilo. Zkontrolujte adresu a zda je server Modbus povolen ve webovém rozhraní wallboxu v nabídce \"Settings > Modbus TCP control\".",
       "incomplete_proxy": "Zadejte hostitele i port proxy Modbus, nebo ponechte obě pole prázdná.",
-      "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo."
+      "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo.",
+      "incomplete_credentials": "Zadejte uživatelské jméno i heslo webového rozhraní, nebo ponechte obě pole prázdná.",
+      "invalid_auth": "Webové rozhraní odmítlo uživatelské jméno nebo heslo.",
+      "web_cannot_connect": "Webové rozhraní neodpovídá podle očekávání. Zkontrolujte, zda je jako hostitel zadána samotná nabíjecí stanice, a ne proxy Modbus.",
+      "web_other_wallbox": "Na adrese hostitele odpovídá jiná nabíjecí stanice než ta nastavená. Zkontrolujte adresy."
     },
     "abort": {
       "already_configured": "Tato nabíjecí stanice je již nakonfigurována.",
       "already_in_progress": "Nastavení této nabíjecí stanice již probíhá.",
       "reconfigure_successful": "Nastavení připojení bylo aktualizováno.",
-      "unique_id_mismatch": "Zařízení na této adrese je jiná nabíjecí stanice, než která se právě konfiguruje."
+      "unique_id_mismatch": "Zařízení na této adrese je jiná nabíjecí stanice, než která se právě konfiguruje.",
+      "reauth_successful": "Přihlašovací údaje byly aktualizovány."
     }
   },
   "options": {

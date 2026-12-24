@@ -58,7 +58,7 @@ Copy `custom_components/kathrein_wallbox` into the `custom_components` directory
 3. Choose a polling interval. It defaults to `15` seconds and can be set from `5` to `300` seconds.
 4. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant).
 
-To change the host, port, unit ID, or Modbus proxy later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
+To change the host, port, unit ID, Modbus proxy, or web interface credentials later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
 
 The Wallbox must report mapping version `0x0002` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
 
@@ -67,6 +67,16 @@ The Wallbox must report mapping version `0x0002` and a readable serial number du
 If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Advanced**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Host** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
 
 Entries that already have the proxy as **Host** keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Advanced**. To connect directly again, clear both proxy fields.
+
+### Web interface credentials
+
+Some functions, such as restarting the Wallbox, are only available through its web interface and not through Modbus. To use them, enter the username and password of the web interface under **Advanced**, during setup or in **Reconfigure**. They are optional; everything else works without them.
+
+- The integration tests the credentials when you save them. Before that, it compares the serial number at **Host**, so the password is not sent to a different Wallbox. If the host does not answer through Modbus, for example because the Wallbox accepts no second connection next to a proxy, this check is skipped.
+- Home Assistant stores the password unencrypted in its configuration, which is also part of backups. It is never written to logs or diagnostics.
+- The connection uses HTTPS. The Wallbox has a self-signed certificate, so the integration cannot verify that it is talking to the real device. Use the credentials only in a network you trust.
+- If the Wallbox rejects the stored credentials later, Home Assistant asks for new ones. Modbus keeps working.
+- To delete the credentials, turn on **Remove web interface credentials** in **Reconfigure**.
 
 ### Discovery
 

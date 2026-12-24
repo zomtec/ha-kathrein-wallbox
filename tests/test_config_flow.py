@@ -2,9 +2,11 @@
 
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 from unittest.mock import patch
 
 import pytest
+from aiohttp import ClientError
 from homeassistant.config_entries import (
     SOURCE_DHCP,
     SOURCE_IGNORE,
@@ -35,6 +37,7 @@ from custom_components.kathrein_wallbox.model import (
 
 DEVICE_TYPE_REGISTERS = [0x4B57, 0x422D, 0x4143, 0x3131]
 OTHER_SERIAL = "G0R7654321"
+EMPTY_ADVANCED = dict.fromkeys(("proxy_host", "proxy_port", "username", "password"))
 PROXY = {"proxy_host": "proxy.local", "proxy_port": 1502}
 
 
@@ -230,7 +233,7 @@ async def test_user_flow_prefills_the_defaults(
         "unit_id": 0,
         "scan_interval": 15,
         "allow_control": False,
-        "advanced": {"proxy_host": None, "proxy_port": None},
+        "advanced": EMPTY_ADVANCED,
     }
 
 
@@ -242,7 +245,7 @@ async def test_reconfigure_prefills_and_keeps_cleared_fields(
     result = await wallbox_entry.start_reconfigure_flow(hass)
     assert _prefilled(result) == {
         **CONNECTION,
-        "advanced": {"proxy_host": None, "proxy_port": None},
+        "advanced": EMPTY_ADVANCED,
     }
 
     result = await hass.config_entries.flow.async_configure(
@@ -703,7 +706,7 @@ async def test_reconfigure_prefills_and_removes_the_proxy(
 ) -> None:
     """Connect directly once both proxy fields are cleared, keeping other data."""
     result = await proxy_entry.start_reconfigure_flow(hass)
-    assert _prefilled(result) == {**CONNECTION, "advanced": PROXY}
+    assert _prefilled(result) == {**CONNECTION, "advanced": EMPTY_ADVANCED | PROXY}
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, "advanced": {}}
@@ -744,3 +747,193 @@ async def test_dhcp_discovery_follows_the_wallbox_behind_a_proxy(
         "meter_detected": True,
         "host": expected_host,
     }
+
+
+# The password needs escaping in a URL, where the Wallbox expects it.
+CREDENTIALS = {"username": "owner", "password": "p&ss +%ä"}
+NEW_CREDENTIALS = {"username": "owner", "password": "new-password"}
+ACCEPTED = '{"login": {"token": "secret-token"}}'
+REJECTED = '{"login": {"status": "parameter", "token": ""}}'
+
+
+def _serve_login(aioclient_mock, credentials: dict, text: str = ACCEPTED, **kwargs):
+    """Answer a login with exactly these credentials as text/html, like the Wallbox."""
+    aioclient_mock.get(
+        "https://wallbox.local/wallbox/login.php",
+        params={
+            "action": "login",
+            "account": credentials["username"],
+            "pass": credentials["password"],
+        },
+        text=text,
+        headers={"Content-Type": "text/html; charset=UTF-8"},
+        **kwargs,
+    )
+
+
+@pytest.fixture
+def web_entry(hass, enable_custom_integrations, serial) -> MockConfigEntry:
+    """Add a Wallbox entry with stored web interface credentials."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=serial,
+        data={**CONNECTION, **CREDENTIALS},
+        options=OPTIONS,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _async_reconfigure(hass, entry, user_input: dict) -> dict:
+    result = await entry.start_reconfigure_flow(hass)
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, **user_input}
+    )
+
+
+async def test_user_flow_tests_and_stores_the_credentials(
+    hass, enable_custom_integrations, wallbox_unit, aioclient_mock
+) -> None:
+    """Sign in once and store the credentials, but not the token."""
+    _serve_login(aioclient_mock, CREDENTIALS)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, "advanced": CREDENTIALS}
+    )
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == {**CONNECTION, **CREDENTIALS}
+    assert aioclient_mock.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected_error"),
+    [
+        ({"text": REJECTED}, "invalid_auth"),
+        ({"text": "<html></html>"}, "web_cannot_connect"),
+        ({"text": "[]"}, "web_cannot_connect"),
+        ({"text": '{"login": {"token": null}}'}, "web_cannot_connect"),
+        ({"status": HTTPStatus.NOT_FOUND}, "web_cannot_connect"),
+        ({"exc": TimeoutError()}, "web_cannot_connect"),
+        (
+            {"exc": ClientError("https://wallbox.local/?pass=p%26ss secret-token")},
+            "web_cannot_connect",
+        ),
+    ],
+)
+async def test_flow_reports_a_failed_login_without_secrets(
+    hass, wallbox_entry, wallbox_unit, aioclient_mock, caplog, answer, expected_error
+) -> None:
+    """Show the matching error, change nothing and keep secrets out of the log."""
+    _serve_login(aioclient_mock, CREDENTIALS, **answer)
+
+    result = await _async_reconfigure(hass, wallbox_entry, {"advanced": CREDENTIALS})
+
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": expected_error}
+    assert wallbox_entry.data == CONNECTION
+    assert aioclient_mock.call_count == 1
+    for secret in (CREDENTIALS["password"], "p%26ss", "secret-token"):
+        assert secret not in caplog.text
+
+
+@pytest.mark.parametrize("field", ["username", "password"])
+async def test_flow_rejects_incomplete_credentials(
+    hass, wallbox_entry, wallbox_unit, aioclient_mock, field: str
+) -> None:
+    """Ask for username and password instead of ignoring a single one."""
+    result = await _async_reconfigure(
+        hass, wallbox_entry, {"advanced": {field: CREDENTIALS[field]}}
+    )
+
+    assert result["errors"] == {"base": "incomplete_credentials"}
+    assert aioclient_mock.call_count == 0
+
+
+async def test_reconfigure_does_not_send_the_password_to_another_wallbox(
+    hass, proxy_entry, wallbox_hosts, mock_modbus_unit, aioclient_mock
+) -> None:
+    """Refuse credentials if host and proxy lead to different Wallboxes."""
+    wallbox_hosts[PROXY["proxy_host"]] = _serve_wallbox(mock_modbus_unit)
+    wallbox_hosts["wallbox.local"] = _other_wallbox()
+
+    result = await _async_reconfigure(
+        hass, proxy_entry, {"advanced": PROXY | CREDENTIALS}
+    )
+
+    assert result["errors"] == {"base": "web_other_wallbox"}
+    assert aioclient_mock.call_count == 0
+
+
+async def test_reconfigure_accepts_a_host_without_a_second_modbus_connection(
+    hass, proxy_entry, wallbox_hosts, mock_modbus_unit, aioclient_mock
+) -> None:
+    """Sign in although the Wallbox answers Modbus only through the proxy."""
+    wallbox_hosts[PROXY["proxy_host"]] = _serve_wallbox(mock_modbus_unit)
+    wallbox_hosts["wallbox.local"] = _unreachable_wallbox()
+    _serve_login(aioclient_mock, CREDENTIALS)
+
+    result = await _async_reconfigure(
+        hass, proxy_entry, {"advanced": PROXY | CREDENTIALS}
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert proxy_entry.data.items() >= CREDENTIALS.items()
+
+
+async def test_reconfigure_never_shows_and_keeps_the_password(
+    hass, web_entry, wallbox_unit, aioclient_mock
+) -> None:
+    """Keep empty credentials without another login if the host stays the same."""
+    result = await web_entry.start_reconfigure_flow(hass)
+    assert _prefilled(result)["advanced"] == {
+        **EMPTY_ADVANCED,
+        "username": "owner",
+        "remove_credentials": None,
+    }
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, "advanced": {"username": "owner"}}
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert web_entry.data == {**CONNECTION, **CREDENTIALS}
+    assert aioclient_mock.call_count == 0
+
+
+async def test_reconfigure_removes_the_credentials(
+    hass, web_entry, wallbox_unit, aioclient_mock
+) -> None:
+    """Delete username and password on request."""
+    result = await _async_reconfigure(
+        hass, web_entry, {"advanced": {"username": "owner", "remove_credentials": True}}
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert web_entry.data == CONNECTION
+    assert aioclient_mock.call_count == 0
+
+
+async def test_reauth_replaces_rejected_credentials(
+    hass, web_entry, wallbox_unit, aioclient_mock
+) -> None:
+    """Ask again after a rejected login and store the accepted credentials."""
+    _serve_login(aioclient_mock, CREDENTIALS, REJECTED)
+    _serve_login(aioclient_mock, NEW_CREDENTIALS)
+    result = await web_entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
+    assert _prefilled(result) == {"username": "owner", "password": None}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], CREDENTIALS
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], NEW_CREDENTIALS
+    )
+    assert result["reason"] == "reauth_successful"
+    assert web_entry.data == {**CONNECTION, **NEW_CREDENTIALS}
