@@ -226,7 +226,7 @@
       "incomplete_credentials": "Ange både användarnamn och lösenord för webbgränssnittet, eller lämna båda tomma.",
       "invalid_auth": "Webbgränssnittet avvisade användarnamnet eller lösenordet.",
       "web_cannot_connect": "Webbgränssnittet svarar inte som förväntat. Kontrollera att värden är själva laddboxen och inte en Modbus-proxy.",
-      "web_other_wallbox": "En annan laddbox svarar på värdadressen än via Modbus-proxyn. Kontrollera båda adresserna."
+      "web_other_wallbox": "En annan laddbox än den konfigurerade svarar på värdadressen. Kontrollera adresserna."
     },
     "abort": {
       "already_configured": "Den här laddboxen är redan konfigurerad.",

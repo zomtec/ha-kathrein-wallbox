@@ -226,7 +226,7 @@
       "incomplete_credentials": "Zadejte uživatelské jméno i heslo webového rozhraní, nebo ponechte obě pole prázdná.",
       "invalid_auth": "Webové rozhraní odmítlo uživatelské jméno nebo heslo.",
       "web_cannot_connect": "Webové rozhraní neodpovídá podle očekávání. Zkontrolujte, zda je jako hostitel zadána samotná nabíjecí stanice, a ne proxy Modbus.",
-      "web_other_wallbox": "Na adrese hostitele odpovídá jiná nabíjecí stanice než přes proxy Modbus. Zkontrolujte obě adresy."
+      "web_other_wallbox": "Na adrese hostitele odpovídá jiná nabíjecí stanice než ta nastavená. Zkontrolujte adresy."
     },
     "abort": {
       "already_configured": "Tato nabíjecí stanice je již nakonfigurována.",

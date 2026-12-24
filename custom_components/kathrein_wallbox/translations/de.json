@@ -226,7 +226,7 @@
       "incomplete_credentials": "Benutzername und Passwort der Weboberfläche müssen beide angegeben oder beide leer sein.",
       "invalid_auth": "Die Weboberfläche hat den Benutzernamen oder das Passwort abgelehnt.",
       "web_cannot_connect": "Die Weboberfläche antwortet nicht wie erwartet. Prüfe, ob als Host die Wallbox selbst und kein Modbus Proxy eingetragen ist.",
-      "web_other_wallbox": "Unter dem Host antwortet eine andere Wallbox als über den Modbus Proxy. Prüfe beide Adressen."
+      "web_other_wallbox": "Unter dem Host antwortet eine andere Wallbox als die eingerichtete. Prüfe die Adressen."
     },
     "abort": {
       "already_configured": "Diese Wallbox ist bereits eingerichtet.",

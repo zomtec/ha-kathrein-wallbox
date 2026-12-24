@@ -3,7 +3,15 @@
 import json
 from http import HTTPStatus
 
-from aiohttp import ClientError, ClientTimeout
+from aiohttp import (
+    ClientError,
+    ClientHandlerType,
+    ClientOSError,
+    ClientRequest,
+    ClientResponse,
+    ClientTimeout,
+    ServerDisconnectedError,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from yarl import URL
@@ -20,6 +28,17 @@ class WebLoginRejected(WebError):
     """Raised when the web interface does not accept the credentials."""
 
 
+async def _async_send_once(
+    request: ClientRequest, handler: ClientHandlerType
+) -> ClientResponse:
+    """Hide a lost connection from aiohttp, which would send the request again."""
+    try:
+        return await handler(request)
+    except ClientOSError, ServerDisconnectedError:
+        pass
+    raise WebError
+
+
 async def _async_get(
     hass: HomeAssistant, host: str, path: str, query: dict[str, str]
 ) -> str:
@@ -29,7 +48,10 @@ async def _async_get(
     try:
         url = URL.build(scheme="https", host=host, path=path, query=query)
         async with session.get(
-            url, timeout=REQUEST_TIMEOUT, allow_redirects=False
+            url,
+            timeout=REQUEST_TIMEOUT,
+            allow_redirects=False,
+            middlewares=(_async_send_once,),
         ) as response:
             if response.status == HTTPStatus.OK:
                 return await response.text()

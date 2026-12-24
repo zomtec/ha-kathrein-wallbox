@@ -1,9 +1,12 @@
 """Tests for the access to the Wallbox web interface."""
 
+import asyncio
 import traceback
+from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientError
+from yarl import URL
 
 from custom_components.kathrein_wallbox.web import WebError, async_login
 
@@ -37,3 +40,26 @@ async def test_login_error_does_not_carry_the_original_error(
     assert raised.value.__context__ is None
     assert raised.value.__cause__ is None
     assert "secret" not in "".join(traceback.format_exception_only(raised.value))
+
+
+async def test_login_is_sent_only_once(hass, socket_enabled) -> None:
+    """Do not repeat a request after the Wallbox closed the connection."""
+    requests: list[bytes] = []
+
+    async def _close_without_answer(reader, writer) -> None:
+        requests.append(await reader.readuntil(b"\r\n\r\n"))
+        writer.close()
+
+    server = await asyncio.start_server(_close_without_answer, "127.0.0.1", 0)
+    url = URL.build(
+        scheme="http", host="127.0.0.1", port=server.sockets[0].getsockname()[1]
+    )
+    async with server:
+        with (
+            patch("custom_components.kathrein_wallbox.web.URL.build", return_value=url),
+            pytest.raises(WebError) as raised,
+        ):
+            await async_login(hass, "127.0.0.1", "owner", "secret")
+
+    assert len(requests) == 1
+    assert raised.value.__context__ is None

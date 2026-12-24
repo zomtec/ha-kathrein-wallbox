@@ -226,7 +226,7 @@
       "incomplete_credentials": "Angi både brukernavn og passord for webgrensesnittet, eller la begge feltene stå tomme.",
       "invalid_auth": "Webgrensesnittet avviste brukernavnet eller passordet.",
       "web_cannot_connect": "Webgrensesnittet svarer ikke som forventet. Kontroller at verten er selve ladeboksen og ikke en Modbus-proxy.",
-      "web_other_wallbox": "En annen ladeboks svarer på vertsadressen enn via Modbus-proxyen. Kontroller begge adressene."
+      "web_other_wallbox": "En annen ladeboks enn den konfigurerte svarer på vertsadressen. Kontroller adressene."
     },
     "abort": {
       "already_configured": "Denne ladeboksen er allerede konfigurert.",

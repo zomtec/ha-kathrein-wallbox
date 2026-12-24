@@ -226,7 +226,7 @@
       "incomplete_credentials": "Podaj nazwę użytkownika i hasło interfejsu WWW albo pozostaw oba pola puste.",
       "invalid_auth": "Interfejs WWW odrzucił nazwę użytkownika lub hasło.",
       "web_cannot_connect": "Interfejs WWW nie odpowiada zgodnie z oczekiwaniami. Sprawdź, czy jako host podano sam wallbox, a nie proxy Modbus.",
-      "web_other_wallbox": "Pod adresem hosta odpowiada inny wallbox niż przez proxy Modbus. Sprawdź oba adresy."
+      "web_other_wallbox": "Pod adresem hosta odpowiada inny wallbox niż skonfigurowany. Sprawdź adresy."
     },
     "abort": {
       "already_configured": "Ten wallbox jest już skonfigurowany.",
