@@ -302,7 +302,7 @@
       "message": "Die Zielleistung muss 0 W (Laden pausieren) oder mindestens {min_power} W betragen."
     },
     "target_power_gap_11_kw": {
-      "message": "Wallboxen mit 11 kW laden einphasig mit höchstens {max_power} W und dreiphasig mit mindestens {min_power} W. Werte dazwischen sind nicht möglich."
+      "message": "Wallboxen mit 11 kW laden einphasig mit {min_single_phase} bis {max_single_phase} W und dreiphasig mit {min_three_phases} bis {max_three_phases} W. Werte dazwischen sind nicht möglich."
     },
     "write_failed": {
       "message": "Schreiben auf die Wallbox nicht möglich: {error}"

@@ -302,7 +302,7 @@
       "message": "Måleffekten måste vara 0 W (pausa laddningen) eller minst {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "Laddboxar på 11 kW laddar på en fas med högst {max_power} W och på tre faser med minst {min_power} W. Värden däremellan är inte möjliga."
+      "message": "Laddboxar på 11 kW laddar på en fas med {min_single_phase} till {max_single_phase} W och på tre faser med {min_three_phases} till {max_three_phases} W. Värden däremellan är inte möjliga."
     },
     "write_failed": {
       "message": "Det gick inte att skriva till laddboxen: {error}"

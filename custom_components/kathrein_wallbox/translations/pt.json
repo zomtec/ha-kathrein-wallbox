@@ -302,7 +302,7 @@
       "message": "A potência alvo deve ser 0 W (pausar o carregamento) ou de pelo menos {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "As wallbox de 11 kW carregam numa fase com, no máximo, {max_power} W e em três fases com, no mínimo, {min_power} W. Os valores intermédios não são possíveis."
+      "message": "As wallbox de 11 kW carregam numa fase com {min_single_phase} a {max_single_phase} W e em três fases com {min_three_phases} a {max_three_phases} W. Os valores intermédios não são possíveis."
     },
     "write_failed": {
       "message": "Não foi possível escrever na wallbox: {error}"

@@ -302,7 +302,7 @@
       "message": "Moc docelowa musi wynosić 0 W (wstrzymanie ładowania) lub co najmniej {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "Wallboxy 11 kW ładują jednofazowo z mocą co najwyżej {max_power} W, a trójfazowo z mocą co najmniej {min_power} W. Wartości pośrednie nie są możliwe."
+      "message": "Wallboxy 11 kW ładują jednofazowo z mocą od {min_single_phase} do {max_single_phase} W, a trójfazowo z mocą od {min_three_phases} do {max_three_phases} W. Wartości pośrednie nie są możliwe."
     },
     "write_failed": {
       "message": "Nie można zapisać do wallboxa: {error}"

@@ -302,7 +302,7 @@
       "message": "Måleffekten skal være 0 W (pause opladning) eller mindst {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "Ladebokse på 11 kW oplader på én fase med højst {max_power} W og på tre faser med mindst {min_power} W. Værdier derimellem er ikke mulige."
+      "message": "Ladebokse på 11 kW oplader på én fase med {min_single_phase} til {max_single_phase} W og på tre faser med {min_three_phases} til {max_three_phases} W. Værdier derimellem er ikke mulige."
     },
     "write_failed": {
       "message": "Kunne ikke skrive til ladeboksen: {error}"

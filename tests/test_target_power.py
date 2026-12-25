@@ -144,6 +144,21 @@ async def test_unsupported_target_power_is_rejected(
     assert wallbox.writes == []
 
 
+async def test_gap_error_names_both_ranges(setup_integration, set_number) -> None:
+    """Tell the user every power an 11 kW Wallbox can charge with."""
+    await setup_integration()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await set_number(4000)
+
+    assert error.value.translation_placeholders == {
+        "min_single_phase": "1380",
+        "max_single_phase": "3680",
+        "min_three_phases": "4140",
+        "max_three_phases": "11040",
+    }
+
+
 async def test_22_kw_wallbox_accepts_its_full_range(
     hass, wallbox, setup_integration, set_number, entity_id_of
 ) -> None:

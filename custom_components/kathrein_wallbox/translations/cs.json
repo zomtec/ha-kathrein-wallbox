@@ -302,7 +302,7 @@
       "message": "Cílový výkon musí být 0 W (pozastavení nabíjení) nebo alespoň {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "Nabíjecí stanice s výkonem 11 kW nabíjejí jednofázově nejvýše {max_power} W a třífázově nejméně {min_power} W. Hodnoty mezi tím nejsou možné."
+      "message": "Nabíjecí stanice s výkonem 11 kW nabíjejí jednofázově výkonem {min_single_phase} až {max_single_phase} W a třífázově výkonem {min_three_phases} až {max_three_phases} W. Hodnoty mezi tím nejsou možné."
     },
     "write_failed": {
       "message": "Zápis do nabíjecí stanice se nezdařil: {error}"

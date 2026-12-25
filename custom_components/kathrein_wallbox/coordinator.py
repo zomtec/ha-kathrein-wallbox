@@ -57,6 +57,7 @@ from .model import (
     EMS_TARGET_POWER_PAUSED_W,
     MAX_CURRENT_11_KW_A,
     MAX_SINGLE_PHASE_POWER_11_KW_W,
+    MAX_TARGET_POWER_11_KW_W,
     NOMINAL_VOLTAGE_V,
     ChargingState,
     WallboxDevice,
@@ -681,8 +682,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_domain=DOMAIN,
                 translation_key="target_power_gap_11_kw",
                 translation_placeholders={
-                    "max_power": str(MAX_SINGLE_PHASE_POWER_11_KW_W),
-                    "min_power": str(EMS_MIN_THREE_PHASE_POWER_W),
+                    "min_single_phase": str(EMS_MIN_TARGET_POWER_W),
+                    "max_single_phase": str(MAX_SINGLE_PHASE_POWER_11_KW_W),
+                    "min_three_phases": str(EMS_MIN_THREE_PHASE_POWER_W),
+                    "max_three_phases": str(MAX_TARGET_POWER_11_KW_W),
                 },
             )
 

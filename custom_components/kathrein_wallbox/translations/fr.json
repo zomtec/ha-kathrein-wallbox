@@ -302,7 +302,7 @@
       "message": "La puissance cible doit être de 0 W (mise en pause de la charge) ou d’au moins {min_power} W."
     },
     "target_power_gap_11_kw": {
-      "message": "Les wallbox de 11 kW chargent en monophasé avec {max_power} W au maximum et en triphasé avec {min_power} W au minimum. Les valeurs intermédiaires ne sont pas possibles."
+      "message": "Les wallbox de 11 kW chargent en monophasé de {min_single_phase} à {max_single_phase} W et en triphasé de {min_three_phases} à {max_three_phases} W. Les valeurs intermédiaires ne sont pas possibles."
     },
     "write_failed": {
       "message": "Impossible d’écrire sur la wallbox : {error}"
