@@ -122,11 +122,11 @@ class KathreinTargetPowerNumber(KathreinWallboxEntity, NumberEntity):
 
     @property
     def native_value(self) -> int | None:
-        """Return the target power, or None if current or phases were set instead."""
+        """Return the target power, also if current and phases were set instead."""
         ems = self.coordinator.device.ems_control
         if not isinstance(ems, WallboxTargetPowerControl):
             return None
-        return ems.active_target_power
+        return ems.effective_target_power
 
     async def async_set_native_value(self, value: float) -> None:
         """Write a validated target power; 0 W pauses charging."""

@@ -180,19 +180,26 @@ async def test_22_kw_wallbox_accepts_its_full_range(
         (0, 0, 7, "0"),
         (2300, 10000, 1, "2300"),
         (6900, 10000, 7, "6900"),
+        # Shown as set, although the current is rounded to mA.
+        (5000, 7246, 7, "5000"),
+        (4140, 5999, 7, "4140"),
         # The Wallbox delays three phases and charges on one phase until then.
         (6900, 10000, 1, "6900"),
-        (6900, 0, 7, STATE_UNKNOWN),
-        (6900, 13000, 7, STATE_UNKNOWN),
-        (2300, 10000, 7, STATE_UNKNOWN),
-        (0, 16000, 7, STATE_UNKNOWN),
+        # Current or phases were set instead.
+        (6900, 0, 7, "0"),
+        (6900, 13000, 7, "8970"),
+        (6900, 13000, 1, "2990"),
+        (2300, 10000, 7, "6900"),
+        (0, 16000, 7, "11040"),
+        (0, 32000, 1, "7360"),
         (6900, 0xFFFF, 7, STATE_UNKNOWN),
+        (6900, 10000, 2, STATE_UNKNOWN),
     ],
 )
-async def test_outdated_target_power_is_unknown(
+async def test_target_power_follows_current_and_phases(
     wallbox, setup_integration, state_of, power, current, phases, expected
 ) -> None:
-    """Hide a target power once current or phases were set differently."""
+    """Show the power that applies, whichever setpoint was written last."""
     _set(wallbox, power=power, current=current, phases=phases)
 
     await setup_integration()
@@ -229,7 +236,7 @@ async def test_current_leaves_an_applied_target_power_alone(
     await set_number(13, "ems_charging_current")
 
     assert wallbox.writes == [ENABLE_EMS, (CHARGING_CURRENT, [13000])]
-    assert state_of(NUMBER_DOMAIN, KEY) == STATE_UNKNOWN
+    assert state_of(NUMBER_DOMAIN, KEY) == "8970"
 
 
 async def test_turning_ems_off_replaces_a_waiting_three_phase_power(
@@ -265,7 +272,7 @@ async def test_phase_switch_clears_a_three_phase_power(
         (RELAY_MATRIX, [1]),
         (CHARGING_CURRENT, [10000]),
     ]
-    assert state_of(NUMBER_DOMAIN, KEY) == STATE_UNKNOWN
+    assert state_of(NUMBER_DOMAIN, KEY) == "2300"
 
 
 @pytest.mark.parametrize(("current", "replacement"), [(10000, 2300), (0xFFFF, 0)])
