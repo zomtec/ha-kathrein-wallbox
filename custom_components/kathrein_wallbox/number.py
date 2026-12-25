@@ -129,7 +129,7 @@ class KathreinTargetPowerNumber(KathreinWallboxEntity, NumberEntity):
         return ems.effective_target_power
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write a validated target power; 0 W pauses charging."""
+        """Write a validated target power, rounded down; 0 W pauses charging."""
         self.coordinator.validate_target_power(value)
         await self.coordinator.async_set_target_power(int(value))
 

@@ -63,6 +63,7 @@ from .model import (
     WallboxDevice,
     WallboxTargetPowerControl,
     finite,
+    round_down_target_power,
 )
 from .web import (
     UPDATE_START_MAX_S,
@@ -200,7 +201,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._keep_alive_interval: timedelta | None = None
         self._cancel_keep_alive: CALLBACK_TYPE | None = None
         self._keep_alive_failed = False
-        # The charging current last written or read; the keep-alive rewrites it.
+        # The charging current last written or read, for the keep-alive. None after a
+        # target power until the current the Wallbox derives from it is read.
         self._setpoint: float | None = None
         # Held by EMS reads and writes, so no read overtakes a newer write.
         self._ems_lock = asyncio.Lock()
@@ -362,8 +364,9 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         await self.async_refresh()
 
     async def async_set_target_power(self, power: int) -> None:
-        """Write the EMS target power, which also enables EMS control."""
+        """Write the EMS target power for whole amperes and enable EMS control."""
         self.validate_control_allowed()
+        power = round_down_target_power(power)
         async with self._report_write_errors(), self._ems_lock:
             if self._held_setpoint is not None and power != EMS_TARGET_POWER_PAUSED_W:
                 # Waits for the relays like a charging current.
@@ -725,17 +728,27 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._keep_alive_interval = None
 
     async def _async_keep_alive(self, _now: datetime) -> None:
-        """Rewrite the charging current setpoint to reset the EMS timeout."""
+        """Rewrite the charging current setpoint to reset the EMS timeout.
+
+        It also holds the current of a target power. The target power itself is
+        never rewritten, as it can be older than the current.
+        """
+        ems = self.device.ems_control
         async with self._ems_lock:
             # The entry may have been unloaded while waiting for the lock.
-            if (
-                self._shutdown_requested
-                or not self.device.ems_control.is_enabled
-                or self._setpoint is None
-            ):
+            if self._shutdown_requested or self._setpoint is None:
                 return
             try:
-                await self.device.ems_control.write("charging_current", self._setpoint)
+                # The pause of a phase switch must stay, whatever is read.
+                if self._held_setpoint is None:
+                    await self._async_read_setpoint()
+                if (
+                    self._shutdown_requested
+                    or not ems.is_enabled
+                    or self._setpoint is None
+                ):
+                    return
+                await ems.write("charging_current", self._setpoint)
             except ModbusError as err:
                 if not self._keep_alive_failed:
                     _LOGGER.warning("EMS keep-alive write failed: %s", err)
@@ -744,6 +757,18 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         if self._keep_alive_failed:
             _LOGGER.info("EMS keep-alive write succeeded again")
         self._keep_alive_failed = False
+
+    async def _async_read_setpoint(self) -> None:
+        """Read the setpoint, as another energy manager may have written it."""
+        ems = self.device.ems_control
+        try:
+            await ems.async_update()
+        except UNREACHABLE_ERRORS:
+            raise
+        except ModbusError:
+            # The last known setpoint still keeps the Wallbox from falling back.
+            return
+        self._setpoint = ems.charging_current
 
 
 class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):

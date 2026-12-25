@@ -158,6 +158,7 @@ With mapping version `0x0003`, the Wallbox can derive the charging current and t
 
 Other values are rejected with an error and nothing is written. The limits assume 230 V, so the actual power can differ slightly.
 
+- The target power is rounded down to whole amperes before it is written: in steps of `230` W on one phase and `690` W on three phases. For example, `5000` W becomes `4830` W (`7` A on three phases), and the entity then shows `4830` W.
 - The Wallbox switches the phases itself. It switches to one phase at once, but to three phases only `60 s` after the last single-phase target power. Until then it charges on one phase.
 - Writing a target power turns on EMS control.
 - The last setting wins. If you set a charging current, select phases, or turn EMS control off while the Wallbox still waits to switch to three phases, the integration first replaces the waiting target power, so it cannot take effect later. Another energy manager that writes current or phases does not do this.
@@ -185,7 +186,9 @@ Switches that another system, such as evcc, performs itself are not affected.
 
 ### EMS keep-alive
 
-With an EMS timeout period above `0 s` (register `0x00A3`), the Wallbox falls back to the timeout fallback phases and current unless a setpoint is written again before the timeout expires. The integration does this automatically while control by Home Assistant is allowed and EMS control is enabled: it rewrites the current charging-current setpoint (`0x00A2`) every half timeout period, but never more often than every `5 s`. For example, it writes every `30 s` for a `60 s` timeout and every `5 s` for an `8 s` timeout. A timeout of `5 s` or less cannot be kept alive reliably.
+With an EMS timeout period above `0 s` (register `0x00A3`), the Wallbox falls back to the timeout fallback phases and current unless a setpoint is written again before the timeout expires. The integration does this automatically while control by Home Assistant is allowed and EMS control is enabled: it reads the charging-current setpoint (`0x00A2`) and writes the same value again every half timeout period, but never more often than every `5 s`. For example, it writes every `30 s` for a `60 s` timeout and every `5 s` for an `8 s` timeout. A timeout of `5 s` or less cannot be kept alive reliably.
+
+This also keeps a [target power](#target-power) alive, because the Wallbox stores the current it derives from it in the same register. The target power itself (`0x00A6`) is never rewritten, so it cannot replace a charging current that was set later. The setpoint is read right before each write, so a value another energy manager has set since the last poll is kept as well.
 
 With a timeout of `0 s`, or while control is not allowed, no keep-alive is written.
 
