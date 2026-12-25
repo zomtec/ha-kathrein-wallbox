@@ -31,13 +31,13 @@ from .const import (
     DEFAULT_UNIT_ID,
     DEVICE_NAME,
     DOMAIN,
-    EXPECTED_MAPPING_VERSION,
     MAX_PORT,
     MAX_SCAN_INTERVAL_SECONDS,
     MAX_UNIT_ID,
     MIN_PORT,
     MIN_SCAN_INTERVAL_SECONDS,
     MIN_UNIT_ID,
+    SUPPORTED_MAPPING_VERSIONS,
     get_allow_control,
     get_scan_interval,
     without_proxy,
@@ -162,7 +162,10 @@ async def _async_validate_input(
 ) -> tuple[str, str]:
     """Check the mapping version and retrieve the device identity."""
     identity = await async_read_identity(hass, user_input)
-    if identity.mapping_version != EXPECTED_MAPPING_VERSION or not identity.serial:
+    if (
+        identity.mapping_version not in SUPPORTED_MAPPING_VERSIONS
+        or not identity.serial
+    ):
         raise InvalidWallbox
     return identity.serial, identity.device_type or DEVICE_NAME
 

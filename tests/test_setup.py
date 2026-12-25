@@ -20,7 +20,7 @@ from custom_components.kathrein_wallbox.const import (
     CONF_PROXY_HOST,
     CONF_PROXY_PORT,
     DOMAIN,
-    EXPECTED_MAPPING_VERSION,
+    SUPPORTED_MAPPING_VERSIONS,
 )
 from custom_components.kathrein_wallbox.model import (
     MAPPING_VERSION_ADDRESS,
@@ -95,7 +95,7 @@ async def test_swapped_address_is_refused_until_discovery_finds_the_wallbox(
         "G0R7654321", length=SERIAL_REGISTER_COUNT
     )
     for unit in (mock_modbus_unit, other_unit):
-        unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION]
+        unit.holding[MAPPING_VERSION_ADDRESS] = [SUPPORTED_MAPPING_VERSIONS[-1]]
     units = {HOST: other_unit, NEW_HOST: mock_modbus_unit}
 
     @asynccontextmanager

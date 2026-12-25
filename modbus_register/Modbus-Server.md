@@ -1,47 +1,51 @@
-# KATHREIN-Wallbox – ModBus-Server – Register-Mapping
+# KATHREIN-Wallbox – Modbus-Server – Register-Mapping
 
 Text extracted from the PDF. Layout and spacing are preserved in text blocks.
 
 ## PDF page 1
 
 ```text
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping
-Release Version    1.5
-Release Date       20.10.2025
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping
+Release Version    1.6
+Release Date       01.11.2026
 
 
 
 Change History
- Release Version   Release Date   Comment
-       1.0          20.08.2024    1st Release
-       1.1          09.09.2024    Layout improved and comments added
-                                   UTC to Local Date and Time
+ Release Version    Release Date   Comment
+       1.0           20.08.2024    1st Release
+       1.1           09.09.2024    Layout improved and comments added
+                                   • UTC to Local Date and Time
        1.2          24.10.2024
-                                   Meter-Frequency added
-       1.3          04.11.2024    Comments added
-                                   Unit changed from kWh to Wh at Register 0x005C (Total Energy since production)
-                                    Value was correct in Wh, but unit was wrong at kWh
+                                   • Meter-Frequency added
+       1.3          04.11.2024     Comments added
+                                   • Unit changed from kWh to Wh at Register 0x005C (Total Energy since production)
+                                     Value was correct in Wh, but unit was wrong at kWh
        1.4          11.06.2025
-                                   Tag-Info added at Register 0x0070
-                                    These registers represents the tag, that authorized the current charging-session
-                                   Mapping-Version increased from 0x0001 to 0x0002
-       1.5          20.10.2025     Register for authentication via ModBus added
-                                   Register for charging-actions (Start / Stop) added
+                                   • Tag-Info added at Register 0x0070
+                                     These registers represents the tag, that authorized the current charging-session
+                                   • Mapping-Version increased from 0x0001 to 0x0002
+       1.5          20.10.2025     • Register for authentication via ModBus added
+                                   • Register for charging-actions (Start / Stop) added
+                                   • New EMS Target Power register added at 0x00A6 (166)
+       1.6          01.11.2026
+                                   • Mapping-Version increased from 0x0002 to 0x0003
 
 
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
+
 ## PDF page 2
 
 ```text
 Communication Interface
-The KATHREIN-ModBus-Server can be accessed via standard ModBus-TCP protocol according to IEC 61158 and IEC 61784-2 (CPF 15/1).
+The KATHREIN-Modbus-Server can be accessed via standard Modbus-TCP protocol according to IEC 61158 and IEC 61784-2 (CPF 15/1).
 Hereby the associated IPv4-address of the Wallbox and the port 502 are required.
 At the moment, the Unit-ID is ignored, but 0x00 (Broadcast) is recommended for future compatibility.
-The ModBus-Server functionality has to be generally enabled or disabled in the easyOperate configuration panel.
-By factory-default, ModBus-Server is disabled.
+The Modbus-Server functionality has to be generally enabled or disabled in the easyOperate configuration panel.
+By factory-default, Modbus-Server is disabled.
 
 
 ModBus-TCP Protocol Frame
@@ -66,14 +70,15 @@ Data Types
 
 
 Registers Access and Function Codes
-The KATHREIN-ModBus-Server just responds on Holding-Registers:
+The KATHREIN-Modbus-Server just responds on Holding-Registers:
 Read multiple registers    0x03
 Write multiple registers   0x10
 Write single register      0x06
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
+
 ## PDF page 3
 
 ```text
@@ -82,7 +87,7 @@ Register Table (Holding-Registers)
  Address     Count     Count                   Name                          Description
                                                                              The decimal-version of this register-mapping
   0x0000        1        2      UINT16      R    Header: Mapping-Version
-                                                                             Current Version = 0x0002
+                                                                             Current Version = 0x0003
   0x0001        8        16     STRING      R    Device: Number              Format          : "620xxxxx(-yyyy)"
   0x0009        8        16     STRING      R    Device: Type                Format          : "ACxx(E)"
   0x0011        8        16     STRING      R    Device: Serial              Format          : "G0Rxxxxxxx"
@@ -116,7 +121,7 @@ Register Table (Holding-Registers)
                                                                              Seconds since 01.01.1970 00:00:00
   0x001F       17        34     BINARY      R    Reserved 1 3)               Reserved (all byte = 0x00)
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
 
 ## PDF page 4
@@ -157,7 +162,7 @@ KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
 
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
 
 ## PDF page 5
@@ -200,7 +205,7 @@ KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
 
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
 
 ## PDF page 6
@@ -246,72 +251,82 @@ KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
   0x009A        6        12     BINARY      R    Reserved 3 3)                   Reserved (all byte = 0x00)
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
 
 ## PDF page 7
 
 ```text
-                                                 EMS-Control:                 0x8000         : Enable EMS-Control
+                                                 EMS-Control:                  0x8000         : Enable EMS-Control
   0x00A0        1        2      UINT16     R/W
-                                                 Control-Register             Default = 0x0000 (EMS-Control disabled)
-                                                                              according to Relais-Capability
-                                                                              0x0001          : Line 1
+                                                 Control-Register              Default = 0x0000 (EMS-Control disabled)
+                                                                               according to Relais-Capability
+                                                                               0x0001          : Line 1
                                                  EMS-Control:
-  0x00A1        1        2      UINT16     R/W                                0x0002          : Line 2 (reserved for future)
+  0x00A1        1        2      UINT16     R/W                                 0x0002          : Line 2 (reserved for future)
                                                  Setpoint Relais-Matrix 1)
-                                                                              0x0004          : Line 3 (reserved for future)
-                                                                              Default = 0x0007 (3 Lines)
-                                                                              0              : Charging Paused
-                                               EMS-Control:                   6000 … 32000 : Charging
-  0x00A2        1        2      UINT16     R/W                                                                                         mA
-                                               Setpoint Charging Current      0xFFFF         : Charging Cancel
-                                                                              Default = max. Current according to Power-Class
-                                                                              0               : Timeout deactivated
-                                               EMS-Control:                   >0              : Timeout activated
-  0x00A3        1        2      UINT16     R/W                                                                                         sec
-                                               Timeout Period                 (each Setpoint-Write-Cycle resets the Timer)
-                                                                              Default = 0 (Timeout deactivated)
-                                                                              0x0001         : Line 1
-                                               EMS-Control:                   0x0002         : Line 2
+                                                                               0x0004          : Line 3 (reserved for future)
+                                                                               Default = 0x0007 (3 Lines)
+                                                                               0              : Charging Paused
+                                               EMS-Control:                    6000 … 32000 : Charging
+  0x00A2        1        2      UINT16     R/W                                                                                       mA
+                                               Setpoint Charging Current       0xFFFF         : Charging Cancel
+                                                                               Default = max. Current according to Power-Class
+                                                                               0               : Timeout deactivated
+                                               EMS-Control:                    >0              : Timeout activated
+  0x00A3        1        2      UINT16     R/W                                                                                       sec
+                                               Timeout Period                  (each Setpoint-Write-Cycle resets the Timer)
+                                                                               Default = 0 (Timeout deactivated)
+                                                                               0x0001         : Line 1
+                                               EMS-Control:                    0x0002         : Line 2
   0x00A4        1        2      UINT16     R/W
-                                               Timeout Fallback Pattern 2)    0x0004         : Line 3
-                                                                              Default = 0x0007 (3 Lines)
-                                                                              Timeout fallback charging current
+                                               Timeout Fallback Pattern 2)     0x0004         : Line 3
+                                                                               Default = 0x0007 (3 Lines)
+                                                                               Timeout fallback charging current
                                                  EMS-Control:
-  0x00A5        1        2      UINT16     R/W                                0, 6000 … 32000                                          mA
+  0x00A5        1        2      UINT16     R/W                                 0, 6000 … 32000                                       mA
                                                  Timeout Fallback Current
-                                                                              Default = 6000
-  0x00A6       10        20     BINARY     R/W Reserved 4 3)                  Reserved (all byte = 0x00)
-                                                                              Tag-ID for authentication via register ”Tag-Action”
+                                                                               Default = 6000
+                                                                               0                 : Charging Paused
+                                                                               1380 … 4139       : Single-phase Charging
+                                                 EMS-Control:
+  0x00A6        1        2      UINT16     R/W                                 4140 … 22080 : Three-phase Charging                   W
+                                                 EMS Target Power5)
+                                                                               Writing to this register automatically enables EMS-
+                                                                               Control.
+  0x00A7        9        18     BINARY     R/W Reserved 4 3)                   Reserved (all byte = 0x00)
+                                                                               Tag-ID for authentication via register ”Tag-Action”
   0x00B0       16        32     STRING     R/W Authentication: Tag-ID 4)
-                                                                              terminated by 0x00 or maximum length
-                                                                              0x0000            : RFID
- 0x00C0         1        2      UINT16     R/W Authentication: Tag-Type 4)    0x0001            : MAC (EV-MAC via ISO 15118)
-                                                                              ...               :...
-                                                                              Action is active for 60 seconds until EV is connected.
-                                                                              If EV is connected after a timeout of 60 seconds, this
-                                                 Authentication: Tag-Action
- 0x00C1         1        2      UINT16     R/W   4)                           action will be discarded.
-                                                                              0x0001            : Start charging
-                                                                              0x0002            : Stop charging
+                                                                               terminated by 0x00 or maximum length
+                                                 Authentication: Tag-Type 4)
+                                                                               0x0000           : RFID
+ 0x00C0         1        2      UINT16     R/W                                 0x0001           : MAC (EV-MAC via ISO 15118)
+                                                                               ...              :...
 
 
-
-
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```
 
 ## PDF page 8
 
 ```text
+                                                                                 Action is active for 60 seconds until EV is connected.
+                                                                                 If EV is connected after a timeout of 60 seconds, this
+                                                    Authentication: Tag-Action
+  0x00C1         1         2      UINT16      R/W   4)                           action will be discarded.
+                                                                                 0x0001            : Start charging
+                                                                                 0x0002            : Stop charging
+
+
 1) "Setpoint Relais-Matrix" will be used in interaction with “Setpoint Charging Current" command.
 2) A combination of the 3 Lines is possible, according to the Relais-Capability. Unsupported Lines are ignored.
 3) Reserved for future use.
 4) Functionality has to be enabled / configured in easyOperate
+5) The wallbox automatically calculates charging current and phase configuration. Switching to single-phase is immediate. Three-phase commands are
+delayed until 60 seconds after the last single-phase command.
 
 
 
 
-KATHREIN-Wallbox – ModBus-Server – Register-Mapping V1.5
+KATHREIN-Wallbox – Modbus-Server – Register-Mapping V1.6
 ```

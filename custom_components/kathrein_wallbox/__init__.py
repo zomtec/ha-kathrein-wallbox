@@ -10,9 +10,9 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_UNIT_ID,
     DOMAIN,
-    EXPECTED_MAPPING_VERSION,
     ISSUES_URL,
     PLATFORMS,
+    SUPPORTED_MAPPING_VERSIONS,
     get_modbus_params,
 )
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
@@ -84,7 +84,7 @@ def _async_check_mapping_version(
     # No register map has version 0, so it says nothing about the firmware.
     if not version:
         return
-    if version == EXPECTED_MAPPING_VERSION:
+    if version in SUPPORTED_MAPPING_VERSIONS:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     ir.async_create_issue(
@@ -98,7 +98,7 @@ def _async_check_mapping_version(
         translation_placeholders={
             "title": entry.title,
             "mapping_version": str(version),
-            "supported_version": str(EXPECTED_MAPPING_VERSION),
+            "supported_version": " / ".join(map(str, SUPPORTED_MAPPING_VERSIONS)),
             "issues_url": ISSUES_URL,
         },
     )
