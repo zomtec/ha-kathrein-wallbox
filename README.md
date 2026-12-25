@@ -20,14 +20,14 @@ The integration targets the KATHREIN KWB-AC series:
 
 | Model | Status |
 | --- | --- |
-| KWB-AC20 | Should work if the Wallbox reports mapping version `0x0002`. |
+| KWB-AC20 | Should work if the Wallbox reports mapping version `0x0002` or `0x0003`. |
 | KWB-AC35 | Tested. |
-| KWB-AC40 | Should work if the Wallbox reports mapping version `0x0002`. |
-| KWB-AC40 E | Should work if the Wallbox reports mapping version `0x0002`. |
-| KWB-AC60 | Should work if the Wallbox reports mapping version `0x0002`. |
-| KWB-AC60 E | Should work if the Wallbox reports mapping version `0x0002`. |
+| KWB-AC40 | Should work if the Wallbox reports mapping version `0x0002` or `0x0003`. |
+| KWB-AC40 E | Should work if the Wallbox reports mapping version `0x0002` or `0x0003`. |
+| KWB-AC60 | Should work if the Wallbox reports mapping version `0x0002` or `0x0003`. |
+| KWB-AC60 E | Should work if the Wallbox reports mapping version `0x0002` or `0x0003`. |
 
-The setup flow rejects Wallboxes that do not report mapping version `0x0002`. If you use a model other than the KWB-AC35, please report whether it works by [opening an issue](https://github.com/zomtec/ha-kathrein-wallbox/issues).
+The setup flow rejects Wallboxes that report neither mapping version `0x0002` nor `0x0003`. If you use a model other than the KWB-AC35, please report whether it works by [opening an issue](https://github.com/zomtec/ha-kathrein-wallbox/issues).
 
 ## Installation
 
@@ -60,7 +60,7 @@ Copy `custom_components/kathrein_wallbox` into the `custom_components` directory
 
 To change the host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
 
-The Wallbox must report mapping version `0x0002` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
+The Wallbox must report mapping version `0x0002` or `0x0003` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
 
 ### Modbus proxy
 
@@ -306,17 +306,17 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 | Symptom | Checks |
 | --- | --- |
 | Cannot connect during setup | Confirm the host, port, and unit ID; make sure the Modbus server is enabled in the Wallbox web interface under **Settings > Modbus TCP control** and the Home Assistant host can reach the Wallbox on the network. |
-| Device is not supported | Confirm the device reports mapping version `0x0002` and a readable serial number. |
+| Device is not supported | Confirm the device reports mapping version `0x0002` or `0x0003` and a readable serial number. |
 | Meter entities are missing or unavailable | Meter data is optional. Check the meter diagnostics binary sensor and the reference ranges above. If the Wallbox has a meter that was not detected, reload the integration to repeat the check; the meter entities are created once it is detected. |
 | Repair issue about an invalid phase rotation | The Wallbox reports a line mapping marked as invalid phase rotation (L1-L3-L2, L2-L1-L3 or L3-L2-L1). Have the supply connection and the line mapping set during installation checked by a qualified electrician. The integration checks the line mapping only at startup; reload the integration or restart Home Assistant after the fix. |
-| Repair issue about an unsupported mapping version | The Wallbox reports a register mapping version other than `0x0002`, for example after a firmware update. Reading and control continue, but values may be wrong and commands may reach the wrong register, so check them and [open an issue](https://github.com/zomtec/ha-kathrein-wallbox/issues). The integration checks the version when it is loaded and after a failed poll, so a restart short enough to fall between two polls is only noticed at the next load. The issue disappears once the Wallbox reports `0x0002` again or an updated integration supports the new version. |
+| Repair issue about an unsupported mapping version | The Wallbox reports a register mapping version other than `0x0002` and `0x0003`, for example after a firmware update. Reading and control continue, but values may be wrong and commands may reach the wrong register, so check them and [open an issue](https://github.com/zomtec/ha-kathrein-wallbox/issues). The integration checks the version when it is loaded and after a failed poll, so a restart short enough to fall between two polls is only noticed at the next load. The issue disappears once the Wallbox reports a supported version again or an updated integration supports the new version. |
 | Need more information for a report | Download diagnostics from the Kathrein Wallbox config entry under **Settings > Devices & services** and attach them to an issue, after reviewing the data. |
 
 Since Home Assistant 2026.11, the repair issues of a disabled Wallbox are hidden. Since 2026.12, a Wallbox that does not answer is logged at info instead of error level.
 
 ## Compatibility and register notes
 
-The integration uses local Modbus TCP and was developed against Register Mapping V1.5. The setup flow checks mapping version `0x0002`; this does not establish compatibility with every Wallbox model or firmware. Verify readings and write behavior on your specific device before relying on automated control.
+The integration uses local Modbus TCP and was developed against Register Mapping V1.5 and V1.6. The setup flow checks for mapping version `0x0002` or `0x0003`; this does not establish compatibility with every Wallbox model or firmware. Verify readings and write behavior on your specific device before relying on automated control.
 
 The register manual describes FLOAT32 values as IEEE 754 but does not specify word order. The integration currently decodes them using big-endian word order; compare measurements with the Wallbox before relying on them. The manual describes register `0x005C` as energy in Wh. Session energy uses the UINT32 counter at `0x0069`, also in Wh.
 

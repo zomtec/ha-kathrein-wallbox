@@ -29,8 +29,8 @@ CONF_METER_DETECTED = "meter_detected"
 CONF_UPDATE_REQUEST = "update_request"
 # Off by default so Home Assistant does not fight an existing energy manager.
 DEFAULT_ALLOW_CONTROL = False
-# Register mapping version this integration supports.
-EXPECTED_MAPPING_VERSION = 0x0002
+# Register mapping versions this integration supports, oldest first.
+SUPPORTED_MAPPING_VERSIONS = (0x0002, 0x0003)
 ISSUES_URL = "https://github.com/zomtec/ha-kathrein-wallbox/issues"
 
 PLATFORMS = (

@@ -13,7 +13,7 @@ from custom_components.kathrein_wallbox.const import (
     CONF_ALLOW_CONTROL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
-    EXPECTED_MAPPING_VERSION,
+    SUPPORTED_MAPPING_VERSIONS,
     get_allow_control,
     get_scan_interval,
 )
@@ -173,7 +173,7 @@ def test_get_allow_control_is_opt_in(options, expected) -> None:
 
 async def test_identity_reads_mapping_version_and_serial(mock_modbus_unit) -> None:
     """Decode the version and null-terminated serial used by config flow."""
-    mock_modbus_unit.holding[0x0000] = EXPECTED_MAPPING_VERSION
+    mock_modbus_unit.holding[0x0000] = SUPPORTED_MAPPING_VERSIONS[-1]
     mock_modbus_unit.holding[0x0011] = [
         0x4730,
         0x5231,
@@ -188,7 +188,7 @@ async def test_identity_reads_mapping_version_and_serial(mock_modbus_unit) -> No
     identity = WallboxIdentity(mock_modbus_unit)
     await identity.async_update()
 
-    assert identity.mapping_version == 0x0002
+    assert identity.mapping_version == 0x0003
     assert identity.serial == "G0R1234567"
 
 

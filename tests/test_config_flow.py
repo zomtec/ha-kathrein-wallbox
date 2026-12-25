@@ -27,7 +27,7 @@ from custom_components.kathrein_wallbox.const import (
     DEFAULT_UNIT_ID,
     DEVICE_NAME,
     DOMAIN,
-    EXPECTED_MAPPING_VERSION,
+    SUPPORTED_MAPPING_VERSIONS,
 )
 from custom_components.kathrein_wallbox.model import (
     DEVICE_TYPE_ADDRESS,
@@ -48,7 +48,7 @@ PROXY = {"proxy_host": "proxy.local", "proxy_port": 1502}
 
 def _serve_wallbox(unit: MockModbusUnit) -> MockModbusUnit:
     """Add the identity of a supported Wallbox to the unit."""
-    unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION]
+    unit.holding[MAPPING_VERSION_ADDRESS] = [SUPPORTED_MAPPING_VERSIONS[-1]]
     unit.holding[DEVICE_TYPE_ADDRESS] = DEVICE_TYPE_REGISTERS
     return unit
 
@@ -156,6 +156,28 @@ def skip_entry_setup():
         "custom_components.kathrein_wallbox.async_setup_entry", return_value=True
     ):
         yield
+
+
+@pytest.mark.parametrize("version", SUPPORTED_MAPPING_VERSIONS)
+async def test_flows_accept_every_supported_mapping_version(
+    hass, wallbox_entry, wallbox_hosts, wallbox_unit, serial, version
+) -> None:
+    """Reconfigure and follow a moved Wallbox with an older or newer register map."""
+    wallbox_unit.holding[MAPPING_VERSION_ADDRESS] = [version]
+    wallbox_hosts["new-wallbox.local"] = wallbox_unit
+    result = await wallbox_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
+    )
+    assert result["reason"] == "reconfigure_successful"
+
+    wallbox_hosts["new-wallbox.local"] = _unreachable_wallbox()
+    wallbox_hosts[DISCOVERED_IP] = wallbox_unit
+    await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
+    )
+
+    assert wallbox_entry.data == {**CONNECTION, "host": DISCOVERED_IP}
 
 
 async def test_user_flow_aborts_for_already_configured_wallbox(
@@ -305,7 +327,7 @@ async def test_options_flow_updates_options(hass, wallbox_entry) -> None:
 
 
 def _report_wrong_mapping(unit: MockModbusUnit) -> None:
-    unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION + 1]
+    unit.holding[MAPPING_VERSION_ADDRESS] = [SUPPORTED_MAPPING_VERSIONS[-1] + 1]
 
 
 def _report_no_serial(unit: MockModbusUnit) -> None:
@@ -322,7 +344,7 @@ def _fail_to_connect(unit: MockModbusUnit) -> None:
 
 def _repair(unit: MockModbusUnit, serial: str) -> None:
     unit.fail_requests(None)
-    unit.holding[MAPPING_VERSION_ADDRESS] = [EXPECTED_MAPPING_VERSION]
+    unit.holding[MAPPING_VERSION_ADDRESS] = [SUPPORTED_MAPPING_VERSIONS[-1]]
     unit.holding[SERIAL_ADDRESS] = encode_string(serial, length=SERIAL_REGISTER_COUNT)
 
 

@@ -109,7 +109,7 @@ async def test_repair_issues_are_linked_only_where_supported(
     """Pass the config entry to both repair issues only if Home Assistant takes it."""
     monkeypatch.setattr(integration, "CAN_LINK_ISSUES", can_link)
     mock_modbus_unit.holding[LINE_MAPPING_ADDRESS] = 1
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
 
     with patch.object(ir, "async_create_issue") as create_issue:
         await setup_integration()
@@ -132,7 +132,7 @@ async def test_disabling_entry_hides_repair_issues(
 ) -> None:
     """Hide the repair issues of a disabled Wallbox."""
     mock_modbus_unit.holding[LINE_MAPPING_ADDRESS] = 1
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
     await setup_integration()
     issues = [
         issue

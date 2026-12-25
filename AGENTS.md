@@ -116,8 +116,8 @@ everything with Home Assistant 2027.6 at the latest:**
   services consume decoded properties and constants, not raw addresses.
 - Writable register addresses used by services belong in named constants, not literals
   scattered across the code.
-- Keep the supported mapping version (`0x0002`) check in the config flow. A new mapping
-  version requires updating `modbus_register/Modbus-Server.md` and asking the user.
+- Keep the supported mapping version (`0x0002`, `0x0003`) check in the config flow. A new
+  mapping version requires updating `modbus_register/Modbus-Server.md` and asking the user.
 - Document units and scaling of every register where it is defined.
 
 ## 5. Code quality

@@ -93,7 +93,7 @@ def _mapping_issue(hass, entry) -> ir.IssueEntry | None:
     )
 
 
-@pytest.mark.parametrize("version", [1, 3])
+@pytest.mark.parametrize("version", [1, 4])
 async def test_unsupported_mapping_version_creates_issue(
     hass, entry, mock_modbus_unit, setup_integration, version
 ) -> None:
@@ -109,17 +109,17 @@ async def test_unsupported_mapping_version_creates_issue(
     assert issue.translation_placeholders == {
         "title": entry.title,
         "mapping_version": str(version),
-        "supported_version": "2",
+        "supported_version": "2 / 3",
         "issues_url": ISSUES_URL,
     }
     assert entry.state is ConfigEntryState.LOADED
 
 
-@pytest.mark.parametrize("version", [0, 2])
+@pytest.mark.parametrize("version", [0, 2, 3])
 async def test_supported_or_missing_mapping_version_creates_no_issue(
     hass, entry, mock_modbus_unit, setup_integration, version
 ) -> None:
-    """Stay quiet for the supported version and for an empty register."""
+    """Stay quiet for the supported versions and for an empty register."""
     mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = version
     await setup_integration()
 
@@ -145,7 +145,7 @@ async def test_mapping_version_is_not_read_while_polls_succeed(
     mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 2
     await setup_integration()
 
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
     await poll()
 
     assert _mapping_issue(hass, entry) is None
@@ -158,7 +158,7 @@ async def test_firmware_update_is_noticed_after_an_outage(
     mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 2
     await setup_integration()
 
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
     await outage()
     await poll()
     assert _mapping_issue(hass, entry) is not None
@@ -176,7 +176,7 @@ async def test_lost_connection_in_any_block_triggers_the_check(
     """Check again after an essential or an optional read loses the connection."""
     mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 2
     await setup_integration()
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
 
     mock_modbus_unit.fail_read(address, ModbusConnectionError("down"))
     await poll()
@@ -189,7 +189,7 @@ async def test_lost_connection_in_any_block_triggers_the_check(
 @pytest.mark.parametrize(
     "error", [ModbusTimeoutError("slow"), IllegalDataAddressError("no")]
 )
-@pytest.mark.parametrize("version", [2, 3])
+@pytest.mark.parametrize("version", [2, 4])
 async def test_failed_version_read_is_retried(
     hass, entry, mock_modbus_unit, setup_integration, poll, outage, version, error
 ) -> None:
@@ -198,7 +198,7 @@ async def test_failed_version_read_is_retried(
     await setup_integration()
     before = _mapping_issue(hass, entry)
 
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 5 - version
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 6 - version
     await outage()
     mock_modbus_unit.fail_read(MAPPING_VERSION_ADDRESS, error)
     await poll()
@@ -206,14 +206,14 @@ async def test_failed_version_read_is_retried(
 
     mock_modbus_unit.fail_read(MAPPING_VERSION_ADDRESS, None)
     await poll()
-    assert (_mapping_issue(hass, entry) is None) == (version == 3)
+    assert (_mapping_issue(hass, entry) is None) == (version == 4)
 
 
 async def test_removing_entry_removes_mapping_issue(
     hass, entry, mock_modbus_unit, setup_integration
 ) -> None:
     """Drop the mapping version issue together with the Wallbox."""
-    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 3
+    mock_modbus_unit.holding[MAPPING_VERSION_ADDRESS] = 4
     await setup_integration()
 
     assert await hass.config_entries.async_remove(entry.entry_id)
