@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from http import HTTPStatus
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from aiohttp import ClientError
@@ -12,6 +12,7 @@ from homeassistant.config_entries import (
     SOURCE_IGNORE,
     SOURCE_USER,
     ConfigEntryDisabler,
+    ConfigEntryState,
 )
 from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import HomeAssistantError
@@ -324,6 +325,103 @@ async def test_options_flow_updates_options(hass, wallbox_entry) -> None:
     assert result["type"] == "create_entry"
     assert wallbox_entry.options == {"scan_interval": 30, "allow_control": False}
     assert wallbox_entry.data == CONNECTION
+
+
+@pytest.fixture
+def mapping_version() -> int:
+    """Report a register map with the target power."""
+    return 3
+
+
+@pytest.fixture
+def loaded_entry(hass, wallbox_entry, mapping_version) -> MockConfigEntry:
+    """Return the entry of a Wallbox that has been set up."""
+    identity = Mock(supports_target_power=mapping_version >= 3)
+    wallbox_entry.runtime_data = Mock(device=Mock(identity=identity))
+    wallbox_entry.mock_state(hass, ConfigEntryState.LOADED)
+    return wallbox_entry
+
+
+async def test_options_flow_shows_the_control_method(hass, loaded_entry) -> None:
+    """Offer the method below the control permission while control is allowed."""
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+    assert list(_prefilled(result).items()) == [
+        ("scan_interval", 20),
+        ("allow_control", True),
+        ("control_method", "current_and_phases"),
+    ]
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"control_method": "target_power"}
+    )
+
+    assert result["type"] == "create_entry"
+    assert loaded_entry.options == {**OPTIONS, "control_method": "target_power"}
+
+
+async def test_options_flow_asks_for_the_method_once_control_is_allowed(
+    hass, loaded_entry
+) -> None:
+    """Ask in a second step and suggest the method chosen before."""
+    hass.config_entries.async_update_entry(
+        loaded_entry, options={"allow_control": False, "control_method": "target_power"}
+    )
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+    assert _prefilled(result) == {"scan_interval": 15, "allow_control": False}
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"allow_control": True}
+    )
+    assert result["step_id"] == "control_method"
+    assert _prefilled(result) == {"control_method": "target_power"}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+
+    assert result["type"] == "create_entry"
+    assert loaded_entry.options == {
+        "scan_interval": 15,
+        "allow_control": True,
+        "control_method": "target_power",
+    }
+
+
+@pytest.mark.parametrize("mapping_version", [2])
+async def test_options_flow_hides_the_method_without_target_power(
+    hass, loaded_entry
+) -> None:
+    """Offer no choice for a register map that only has current and phases."""
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+
+    assert _prefilled(result) == OPTIONS
+
+
+@pytest.mark.parametrize(
+    ("version", "allow_control", "asks"),
+    [(3, True, True), (3, False, False), (2, True, False)],
+)
+async def test_user_flow_asks_for_the_control_method(
+    hass, enable_custom_integrations, wallbox_unit, version, allow_control, asks
+) -> None:
+    """Ask only if control is allowed and the Wallbox offers both methods."""
+    wallbox_unit.holding[MAPPING_VERSION_ADDRESS] = [version]
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {**CONNECTION, "allow_control": allow_control, **NO_SECTIONS},
+    )
+    options = {"scan_interval": 15, "allow_control": allow_control}
+    if asks:
+        assert result["step_id"] == "control_method"
+        assert _prefilled(result) == {"control_method": "current_and_phases"}
+        options["control_method"] = "target_power"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"control_method": "target_power"}
+        )
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == CONNECTION
+    assert result["options"] == options
 
 
 def _report_wrong_mapping(unit: MockModbusUnit) -> None:

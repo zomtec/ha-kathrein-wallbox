@@ -33,6 +33,9 @@ MAX_CURRENT_11_KW_A = 16
 EMS_CHARGING_PAUSED_A = 0
 EMS_MIN_CHARGING_CURRENT_A = 6
 EMS_MAX_CHARGING_CURRENT_A = 32
+# The Wallbox sets the CP duty cycle in 0.1 % steps and cuts off the rest.
+EMS_CURRENT_STEP_MA = 60
+EMS_CURRENT_STEP_A = EMS_CURRENT_STEP_MA * AMPERES_PER_MILLIAMPERE
 # The Wallbox derives current and phases from a target power (0 W pauses): up to
 # 4139 W it charges on one phase, above on three.
 NOMINAL_VOLTAGE_V = 230
@@ -375,10 +378,10 @@ class WallboxEMSControl(Component):
         )
 
 
-def round_down_target_power(power: int) -> int:
-    """Return the highest target power up to this one that means whole amperes."""
-    phases = 3 if power >= EMS_MIN_THREE_PHASE_POWER_W else 1
-    return power - power % (NOMINAL_VOLTAGE_V * phases)
+def round_down_current(current: float) -> float:
+    """Return the current the Wallbox releases for this one through the CP signal."""
+    steps = round(current / AMPERES_PER_MILLIAMPERE) // EMS_CURRENT_STEP_MA
+    return round(steps * EMS_CURRENT_STEP_A, 2)
 
 
 class WallboxTargetPowerControl(WallboxEMSControl):

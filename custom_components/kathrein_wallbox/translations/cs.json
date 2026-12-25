@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Nabíjecí proud a fáze",
+        "target_power": "Cílový výkon"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Fáze 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Požadovaný proud",
-          "description": "Proud požadovaný systémem EMS v ampérech: 0 nebo 6 až 32 A po krocích 1 A. Hodnota 0 A pozastaví nabíjení a nepovolí žádný nabíjecí proud."
+          "description": "Proud požadovaný systémem EMS v ampérech: 0 nebo 6 až 32 A, zaokrouhleno dolů na kroky po 0,06 A stejně jako v nabíjecí stanici. Hodnota 0 A pozastaví nabíjení a nepovolí žádný nabíjecí proud."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Záložní proud",
-          "description": "Záložní proud v ampérech: 0 nebo 6 až 32 A po krocích 1 A. Hodnota 0 A pozastaví nabíjení a nepovolí žádný nabíjecí proud."
+          "description": "Záložní proud v ampérech: 0 nebo 6 až 32 A, zaokrouhleno dolů na kroky po 0,06 A stejně jako v nabíjecí stanici. Hodnota 0 A pozastaví nabíjení a nepovolí žádný nabíjecí proud."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Zvolte způsob řízení",
+        "description": "Tuto nabíjecí stanici lze řídit dvěma způsoby. Volbu lze později změnit v možnostech integrace.",
+        "data": {
+          "control_method": "Způsob řízení"
+        },
+        "data_description": {
+          "control_method": "Nabíjecí proud a fáze: obojí zadáváte sami. Cílový výkon: zadáváte výkon a nabíjecí stanice sama zvolí proud a fáze. Vytvoří se pouze ovládací prvky zvoleného způsobu."
+        }
+      },
       "reconfigure": {
         "title": "Upravit připojení nabíjecí stanice Kathrein",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Nastavení dotazování a řízení",
         "data": {
           "scan_interval": "Interval dotazování (sekundy)",
-          "allow_control": "Povolit řízení z Home Assistantu"
+          "allow_control": "Povolit řízení z Home Assistantu",
+          "control_method": "Způsob řízení"
         },
         "data_description": {
           "scan_interval": "Jak často Home Assistant čte data z nabíjecí stanice, v sekundách: 5 až 300 s. Výchozí hodnota je 15 s.",
-          "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc."
+          "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc.",
+          "control_method": "Nabíjecí proud a fáze: obojí zadáváte sami. Cílový výkon: zadáváte výkon a nabíjecí stanice sama zvolí proud a fáze. Vytvoří se pouze ovládací prvky zvoleného způsobu."
+        }
+      },
+      "control_method": {
+        "title": "Zvolte způsob řízení",
+        "data": {
+          "control_method": "Způsob řízení"
+        },
+        "data_description": {
+          "control_method": "Nabíjecí proud a fáze: obojí zadáváte sami. Cílový výkon: zadáváte výkon a nabíjecí stanice sama zvolí proud a fáze. Vytvoří se pouze ovládací prvky zvoleného způsobu."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Řízení z Home Assistantu není povoleno. Nejprve jej povolte v možnostech integrace."
     },
+    "target_power_control": {
+      "message": "Integrace řídí nabíjecí stanici pomocí cílového výkonu. Chcete-li nastavit nabíjecí proud nebo fáze, změňte nejprve způsob řízení v možnostech integrace."
+    },
     "current_below_minimum": {
       "message": "Nabíjecí proud EMS musí být 0 A (pozastavení nabíjení) nebo alespoň {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "Nabíjecí proud EMS musí být zadán v celých ampérech, například 6 A nebo 16 A."
     },
     "current_limit_11_kw": {
       "message": "Nabíjecí stanice s výkonem 11 kW podporují maximální nabíjecí proud EMS {max_current} A."

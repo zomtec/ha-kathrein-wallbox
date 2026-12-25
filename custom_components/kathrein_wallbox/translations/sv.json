@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Laddström och faser",
+        "target_power": "Måleffekt"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Fas 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Strömvärde",
-          "description": "Laddström som EMS begär, i ampere: 0 eller 6 till 32 A i steg om 1 A. 0 A pausar laddningen och ger ingen tillgänglig laddström."
+          "description": "Laddström som EMS begär, i ampere: 0 eller 6 till 32 A, avrundat nedåt till steg om 0,06 A precis som i laddboxen. 0 A pausar laddningen och ger ingen tillgänglig laddström."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Reservström",
-          "description": "Reservström i ampere: 0 eller 6 till 32 A i steg om 1 A. 0 A pausar laddningen och ger ingen tillgänglig laddström."
+          "description": "Reservström i ampere: 0 eller 6 till 32 A, avrundat nedåt till steg om 0,06 A precis som i laddboxen. 0 A pausar laddningen och ger ingen tillgänglig laddström."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Välj styrmetod",
+        "description": "Den här laddboxen kan styras på två sätt. Du kan ändra valet senare i integrationens alternativ.",
+        "data": {
+          "control_method": "Styrmetod"
+        },
+        "data_description": {
+          "control_method": "Laddström och faser: Du anger båda själv. Måleffekt: Du anger effekten och laddboxen väljer själv ström och faser. Endast reglagen för den valda metoden skapas."
+        }
+      },
       "reconfigure": {
         "title": "Ändra anslutningen till Kathrein-laddboxen",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Inställningar för avläsning och styrning",
         "data": {
           "scan_interval": "Avläsningsintervall (sekunder)",
-          "allow_control": "Tillåt styrning från Home Assistant"
+          "allow_control": "Tillåt styrning från Home Assistant",
+          "control_method": "Styrmetod"
         },
         "data_description": {
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
-          "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc."
+          "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc.",
+          "control_method": "Laddström och faser: Du anger båda själv. Måleffekt: Du anger effekten och laddboxen väljer själv ström och faser. Endast reglagen för den valda metoden skapas."
+        }
+      },
+      "control_method": {
+        "title": "Välj styrmetod",
+        "data": {
+          "control_method": "Styrmetod"
+        },
+        "data_description": {
+          "control_method": "Laddström och faser: Du anger båda själv. Måleffekt: Du anger effekten och laddboxen väljer själv ström och faser. Endast reglagen för den valda metoden skapas."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Styrning från Home Assistant är inte tillåten. Tillåt den först i integrationens alternativ."
     },
+    "target_power_control": {
+      "message": "Integrationen styr laddboxen med måleffekten. Ändra först styrmetoden i integrationens alternativ för att ange laddström eller faser."
+    },
     "current_below_minimum": {
       "message": "EMS-laddströmmen måste vara 0 A (pausa laddningen) eller minst {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "EMS-laddströmmen måste anges i hela ampere, till exempel 6 A eller 16 A."
     },
     "current_limit_11_kw": {
       "message": "Laddboxar på 11 kW stöder en maximal EMS-laddström på {max_current} A."

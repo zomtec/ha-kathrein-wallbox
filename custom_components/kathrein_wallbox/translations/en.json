@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Charging current and phases",
+        "target_power": "Target power"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Phase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Current setpoint",
-          "description": "EMS charging current in amps: 0 or 6 to 32 A in 1 A steps. 0 A pauses charging and grants no charging current."
+          "description": "EMS charging current in amps: 0 or 6 to 32 A, rounded down to 0.06 A steps like the Wallbox does. 0 A pauses charging and grants no charging current."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Fallback current",
-          "description": "Fallback current in amps: 0 or 6 to 32 A in 1 A steps. 0 A pauses charging and grants no charging current."
+          "description": "Fallback current in amps: 0 or 6 to 32 A, rounded down to 0.06 A steps like the Wallbox does. 0 A pauses charging and grants no charging current."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Choose the control method",
+        "description": "This Wallbox can be controlled in two ways. You can change this later in the integration options.",
+        "data": {
+          "control_method": "Control method"
+        },
+        "data_description": {
+          "control_method": "Charging current and phases: you set both yourself. Target power: you set the power, and the Wallbox chooses the current and the phases itself. Only the controls of the chosen method are created."
+        }
+      },
       "reconfigure": {
         "title": "Update Kathrein Wallbox connection",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Polling and control settings",
         "data": {
           "scan_interval": "Polling interval (seconds)",
-          "allow_control": "Allow control by Home Assistant"
+          "allow_control": "Allow control by Home Assistant",
+          "control_method": "Control method"
         },
         "data_description": {
           "scan_interval": "How often Home Assistant reads the Wallbox, in seconds: 5 to 300 s. The default is 15 s.",
-          "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc."
+          "allow_control": "Lets Home Assistant change the charging current and phases of the Wallbox through entities and actions. If an EMS timeout is set on the Wallbox, Home Assistant repeats the setpoints regularly so the Wallbox does not drop back to its fallback values. Off by default so Home Assistant does not interfere with another energy manager such as evcc.",
+          "control_method": "Charging current and phases: you set both yourself. Target power: you set the power, and the Wallbox chooses the current and the phases itself. Only the controls of the chosen method are created."
+        }
+      },
+      "control_method": {
+        "title": "Choose the control method",
+        "data": {
+          "control_method": "Control method"
+        },
+        "data_description": {
+          "control_method": "Charging current and phases: you set both yourself. Target power: you set the power, and the Wallbox chooses the current and the phases itself. Only the controls of the chosen method are created."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Control by Home Assistant is not allowed. Allow it in the integration options first."
     },
+    "target_power_control": {
+      "message": "The integration is set to control the Wallbox by target power. To set the charging current or the phases, change the control method in the integration options first."
+    },
     "current_below_minimum": {
       "message": "EMS charging current must be 0 A to pause charging or at least {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "EMS charging current must be set in whole amperes, for example 6 A or 16 A."
     },
     "current_limit_11_kw": {
       "message": "11 kW Wallboxes support a maximum EMS charging current of {max_current} A."

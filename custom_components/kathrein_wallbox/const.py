@@ -22,6 +22,11 @@ DEFAULT_SCAN_INTERVAL = timedelta(seconds=15)
 MIN_SCAN_INTERVAL_SECONDS = 5
 MAX_SCAN_INTERVAL_SECONDS = 300
 CONF_ALLOW_CONTROL = "allow_control"
+# Setpoints Home Assistant writes; only asked for if the Wallbox offers both methods.
+CONF_CONTROL_METHOD = "control_method"
+CONTROL_METHOD_CURRENT = "current_and_phases"
+CONTROL_METHOD_POWER = "target_power"
+CONTROL_METHODS = (CONTROL_METHOD_CURRENT, CONTROL_METHOD_POWER)
 # Result of the meter check; a detected meter is never reported missing again.
 CONF_METER_DETECTED = "meter_detected"
 # Version and time of an update request whose result is not known yet. Stored, so no
@@ -76,3 +81,8 @@ def get_scan_interval(entry: ConfigEntry) -> timedelta:
 def get_allow_control(entry: ConfigEntry) -> bool:
     """Return whether the user allows Home Assistant to write to the Wallbox."""
     return bool(entry.options.get(CONF_ALLOW_CONTROL, DEFAULT_ALLOW_CONTROL))
+
+
+def get_control_method(entry: ConfigEntry) -> str:
+    """Return the chosen control method; a Wallbox may not support the target power."""
+    return str(entry.options.get(CONF_CONTROL_METHOD, CONTROL_METHOD_CURRENT))

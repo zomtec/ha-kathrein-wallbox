@@ -268,13 +268,13 @@ async def test_failed_switch_reports_the_error(
 @pytest.mark.parametrize(
     ("values", "during_wait", "after_switch"),
     [
-        ([8], [ENABLE_EMS], [TO_PHASE_1, (CHARGING_CURRENT, [8000])]),
+        ([8], [ENABLE_EMS], [TO_PHASE_1, (CHARGING_CURRENT, [7980])]),
         ([0], [ENABLE_EMS, PAUSE], [TO_PHASE_1]),
         ([8, 0], [ENABLE_EMS, ENABLE_EMS, PAUSE], [TO_PHASE_1]),
         (
             [0, 8],
             [ENABLE_EMS, PAUSE, ENABLE_EMS],
-            [TO_PHASE_1, (CHARGING_CURRENT, [8000])],
+            [TO_PHASE_1, (CHARGING_CURRENT, [7980])],
         ),
     ],
     ids=["current", "pause", "current_then_pause", "pause_then_current"],
@@ -326,7 +326,7 @@ async def test_failed_switch_still_applies_a_new_setpoint(
     with pytest.raises(HomeAssistantError):
         await switch
 
-    assert mock_modbus_unit.holding[CHARGING_CURRENT] == 8000
+    assert mock_modbus_unit.holding[CHARGING_CURRENT] == 7980
 
 
 @pytest.mark.parametrize("operation", ["read", "write"])
@@ -398,7 +398,7 @@ async def test_queued_switch_restores_a_setpoint_set_during_the_first(
     assert mock_modbus_unit.writes[-3:] == [
         PAUSE,
         TO_THREE_PHASES,
-        (CHARGING_CURRENT, [8000]),
+        (CHARGING_CURRENT, [7980]),
     ]
 
 

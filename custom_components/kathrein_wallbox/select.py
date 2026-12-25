@@ -36,7 +36,7 @@ async def async_setup_entry(
         Platform.SELECT,
         RELAY_MATRIX_DESCRIPTION.key,
         KathreinRelayMatrixSelect,
-        allowed=coordinator.control_allowed,
+        allowed=coordinator.controls_current,
     )
 
 

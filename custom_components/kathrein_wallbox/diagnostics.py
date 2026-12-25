@@ -13,6 +13,7 @@ from .const import (
     CONF_METER_DETECTED,
     CONF_PROXY_HOST,
     get_allow_control,
+    get_control_method,
     get_scan_interval,
 )
 from .coordinator import KathreinConfigEntry, KathreinCoordinator
@@ -140,6 +141,7 @@ async def async_get_config_entry_diagnostics(
         "entry_state": entry.state.value,
         "scan_interval_seconds": get_scan_interval(entry).total_seconds(),
         "allow_control": get_allow_control(entry),
+        "control_method": get_control_method(entry),
     }
     # runtime_data only exists while the entry is loaded.
     if entry.state is not ConfigEntryState.LOADED:

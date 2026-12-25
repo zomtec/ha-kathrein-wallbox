@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Laadstroom en fasen",
+        "target_power": "Doelvermogen"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Fase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Laadstroominstelling",
-          "description": "Door het EMS gevraagde laadstroom in ampère: 0 of 6 tot 32 A in stappen van 1 A. 0 A pauzeert het laden en geeft geen laadstroom vrij."
+          "description": "Door het EMS gevraagde laadstroom in ampère: 0 of 6 tot 32 A, naar beneden afgerond op stappen van 0,06 A zoals de wallbox doet. 0 A pauzeert het laden en geeft geen laadstroom vrij."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Terugvalstroom",
-          "description": "Terugvalstroom in ampère: 0 of 6 tot 32 A in stappen van 1 A. 0 A pauzeert het laden en geeft geen laadstroom vrij."
+          "description": "Terugvalstroom in ampère: 0 of 6 tot 32 A, naar beneden afgerond op stappen van 0,06 A zoals de wallbox doet. 0 A pauzeert het laden en geeft geen laadstroom vrij."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Regelmethode kiezen",
+        "description": "Deze wallbox kan op twee manieren worden geregeld. Je kunt de keuze later wijzigen in de opties van de integratie.",
+        "data": {
+          "control_method": "Regelmethode"
+        },
+        "data_description": {
+          "control_method": "Laadstroom en fasen: je stelt beide zelf in. Doelvermogen: je stelt het vermogen in en de wallbox kiest zelf de stroom en de fasen. Alleen de bedieningselementen van de gekozen methode worden aangemaakt."
+        }
+      },
       "reconfigure": {
         "title": "Verbinding met Kathrein-wallbox wijzigen",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Poll- en regelinstellingen",
         "data": {
           "scan_interval": "Pollinterval (seconden)",
-          "allow_control": "Regeling door Home Assistant toestaan"
+          "allow_control": "Regeling door Home Assistant toestaan",
+          "control_method": "Regelmethode"
         },
         "data_description": {
           "scan_interval": "Hoe vaak Home Assistant de wallbox uitleest, in seconden: 5 tot 300 s. De standaardwaarde is 15 s.",
-          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit."
+          "allow_control": "Laat Home Assistant de laadstroom en fasen van de wallbox via entiteiten en acties wijzigen. Als op de wallbox een EMS-time-out is ingesteld, herhaalt Home Assistant de setpoints regelmatig zodat de wallbox niet terugvalt op zijn terugvalwaarden. Standaard uit zodat Home Assistant een ander energiebeheersysteem zoals evcc niet in de weg zit.",
+          "control_method": "Laadstroom en fasen: je stelt beide zelf in. Doelvermogen: je stelt het vermogen in en de wallbox kiest zelf de stroom en de fasen. Alleen de bedieningselementen van de gekozen methode worden aangemaakt."
+        }
+      },
+      "control_method": {
+        "title": "Regelmethode kiezen",
+        "data": {
+          "control_method": "Regelmethode"
+        },
+        "data_description": {
+          "control_method": "Laadstroom en fasen: je stelt beide zelf in. Doelvermogen: je stelt het vermogen in en de wallbox kiest zelf de stroom en de fasen. Alleen de bedieningselementen van de gekozen methode worden aangemaakt."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Regeling door Home Assistant is niet toegestaan. Sta dit eerst toe in de opties van de integratie."
     },
+    "target_power_control": {
+      "message": "De integratie regelt de wallbox via het doelvermogen. Wijzig eerst de regelmethode in de opties van de integratie om de laadstroom of de fasen in te stellen."
+    },
     "current_below_minimum": {
       "message": "De EMS-laadstroom moet 0 A (laden pauzeren) of minimaal {min_current} A zijn."
-    },
-    "current_not_whole": {
-      "message": "De EMS-laadstroom moet in hele ampères worden opgegeven, bijvoorbeeld 6 A of 16 A."
     },
     "current_limit_11_kw": {
       "message": "Wallboxen van 11 kW ondersteunen een maximale EMS-laadstroom van {max_current} A."
