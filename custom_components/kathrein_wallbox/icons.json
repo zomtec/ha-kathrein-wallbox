@@ -3,6 +3,9 @@
     "number": {
       "ems_charging_current": {
         "default": "mdi:current-ac"
+      },
+      "ems_target_power": {
+        "default": "mdi:flash"
       }
     },
     "select": {

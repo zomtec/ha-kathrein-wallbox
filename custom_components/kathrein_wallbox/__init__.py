@@ -117,9 +117,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: KathreinConfigEntry) -> 
     )
     _async_check_phase_rotation(hass, entry, coordinator.device.identity)
 
+    identity = coordinator.device.identity
+    supports_target_power = identity.supports_target_power
+
     @callback
     def _async_on_poll() -> None:
-        _async_check_mapping_version(hass, entry, coordinator.device.identity)
+        _async_check_mapping_version(hass, entry, identity)
+        # A firmware update can add the target power; its entity needs a reload.
+        if (
+            identity.mapping_version
+            and identity.supports_target_power != supports_target_power
+            and not coordinator.is_updating
+        ):
+            hass.config_entries.async_schedule_reload(entry.entry_id)
 
     _async_on_poll()
     entry.async_on_unload(coordinator.async_add_listener(_async_on_poll))

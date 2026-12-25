@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "Le courant de charge EMS ne doit pas dépasser {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "La puissance cible doit être indiquée en watts entiers."
+    },
+    "target_power_below_minimum": {
+      "message": "La puissance cible doit être de 0 W (mise en pause de la charge) ou d’au moins {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Les wallbox de 11 kW chargent en monophasé avec {max_power} W au maximum et en triphasé avec {min_power} W au minimum. Les valeurs intermédiaires ne sont pas possibles."
+    },
     "write_failed": {
       "message": "Impossible d’écrire sur la wallbox : {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Courant de charge"
+      },
+      "ems_target_power": {
+        "name": "Puissance cible"
       }
     },
     "select": {

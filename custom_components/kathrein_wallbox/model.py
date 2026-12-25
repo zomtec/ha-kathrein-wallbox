@@ -33,6 +33,18 @@ MAX_CURRENT_11_KW_A = 16
 EMS_CHARGING_PAUSED_A = 0
 EMS_MIN_CHARGING_CURRENT_A = 6
 EMS_MAX_CHARGING_CURRENT_A = 32
+# The Wallbox derives current and phases from a target power (0 W pauses): up to
+# 4139 W it charges on one phase, above on three.
+NOMINAL_VOLTAGE_V = 230
+EMS_TARGET_POWER_PAUSED_W = 0
+EMS_MIN_TARGET_POWER_W = EMS_MIN_CHARGING_CURRENT_A * NOMINAL_VOLTAGE_V
+EMS_MIN_THREE_PHASE_POWER_W = 3 * EMS_MIN_TARGET_POWER_W
+EMS_MAX_SINGLE_PHASE_POWER_W = EMS_MIN_THREE_PHASE_POWER_W - 1
+EMS_MAX_TARGET_POWER_W = 3 * EMS_MAX_CHARGING_CURRENT_A * NOMINAL_VOLTAGE_V
+MAX_TARGET_POWER_11_KW_W = 3 * MAX_CURRENT_11_KW_A * NOMINAL_VOLTAGE_V
+MAX_SINGLE_PHASE_POWER_11_KW_W = MAX_CURRENT_11_KW_A * NOMINAL_VOLTAGE_V
+# Tolerates how the Wallbox rounds the current it derives from a target power.
+TARGET_POWER_CURRENT_TOLERANCE_A = 0.05
 # EMS timeout periods offered by the services; 0 disables the timeout.
 EMS_TIMEOUT_PERIODS_S = (0, 30, 60, 120, 180, 300, 600)
 
@@ -85,6 +97,9 @@ EMS_CHARGING_CURRENT_ADDRESS = 0x00A2
 EMS_TIMEOUT_PERIOD_ADDRESS = 0x00A3
 EMS_TIMEOUT_FALLBACK_RELAY_MATRIX_ADDRESS = 0x00A4
 EMS_TIMEOUT_FALLBACK_CURRENT_ADDRESS = 0x00A5
+# Reserved before mapping version 3.
+EMS_TARGET_POWER_ADDRESS = 0x00A6
+TARGET_POWER_MAPPING_VERSION = 0x0003
 
 # Device info register: bits 0-1 hold the power class, bit 4 is set for a plug.
 DEVICE_INFO_POWER_CLASS_MASK = 0x0003
@@ -208,6 +223,14 @@ class WallboxIdentity(Component):
     def device_type(self) -> str | None:
         """Return the model name of the Wallbox."""
         return _terminated(self.device_type_text)
+
+    @property
+    def supports_target_power(self) -> bool:
+        """Return whether the register map has the EMS target power."""
+        return (
+            self.mapping_version is not None
+            and self.mapping_version >= TARGET_POWER_MAPPING_VERSION
+        )
 
     @property
     def is_11_kw(self) -> bool:
@@ -350,6 +373,42 @@ class WallboxEMSControl(Component):
         )
 
 
+class WallboxTargetPowerControl(WallboxEMSControl):
+    """EMS control registers from mapping version 3 on, with the target power."""
+
+    target_power = integer(
+        EMS_TARGET_POWER_ADDRESS, signed=False, writable=True, unit="W"
+    )
+
+    @property
+    def is_three_phase_power(self) -> bool:
+        """Return whether the last target power asks for three phases."""
+        return (
+            self.target_power is not None
+            and self.target_power >= EMS_MIN_THREE_PHASE_POWER_W
+        )
+
+    @property
+    def waits_for_three_phases(self) -> bool:
+        """Return whether the Wallbox may still delay a switch to three phases."""
+        return self.is_three_phase_power and self.relay_matrix == RelayMatrix.PHASE_1
+
+    @property
+    def active_target_power(self) -> int | None:
+        """Return the target power unless current or phases were set differently."""
+        power, current = self.target_power, self.charging_current
+        if power is None or current is None:
+            return None
+        phases = 3 if self.is_three_phase_power else 1
+        expected = min(power / NOMINAL_VOLTAGE_V / phases, EMS_MAX_CHARGING_CURRENT_A)
+        if abs(current - expected) > TARGET_POWER_CURRENT_TOLERANCE_A:
+            return None
+        # Three-phase power may run on one phase for a while, but not vice versa.
+        if power and phases == 1 and self.relay_matrix != RelayMatrix.PHASE_1:
+            return None
+        return power
+
+
 # Component names are the WallboxDevice attributes the coordinator polls.
 COMPONENT_IDENTITY = "identity"
 COMPONENT_EVSE = "evse"
@@ -366,7 +425,9 @@ class WallboxDevice(Device):
         super().__init__(unit)
         self.identity = WallboxIdentity(unit)
         self.evse = WallboxEVSE(unit)
+        # Replaced during setup if the register map has the target power.
         self.ems_control = WallboxEMSControl(unit)
+        self._ems_unit = unit
         self.charging_session = WallboxChargingSession(unit)
         self.meter = WallboxMeter(unit)
         self.session_energy = WallboxSessionEnergy(unit)
@@ -374,6 +435,8 @@ class WallboxDevice(Device):
     async def _async_setup(self) -> None:
         """Read the device identity once before the first poll."""
         await self.identity.async_update()
+        if self.identity.supports_target_power:
+            self.ems_control = WallboxTargetPowerControl(self._ems_unit)
 
 
 async def async_read_identity(

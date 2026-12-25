@@ -1,0 +1,424 @@
+"""Tests for the EMS target power of register mapping version 3."""
+
+import asyncio
+from datetime import timedelta
+
+import pytest
+from homeassistant.components.number import (
+    ATTR_MAX,
+    ATTR_MIN,
+    ATTR_VALUE,
+    DOMAIN as NUMBER_DOMAIN,
+    SERVICE_SET_VALUE,
+)
+from homeassistant.components.select import (
+    ATTR_OPTION,
+    DOMAIN as SELECT_DOMAIN,
+    SERVICE_SELECT_OPTION,
+)
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
+from modbus_connection import ModbusConnectionError, ModbusError
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.kathrein_wallbox import coordinator as coordinator_module
+from custom_components.kathrein_wallbox.const import DOMAIN
+
+MAPPING_VERSION = 0x0000
+DEVICE_INFO = 0x0019
+EMS_CONTROL = 0x00A0
+RELAY_MATRIX = 0x00A1
+CHARGING_CURRENT = 0x00A2
+TIMEOUT_PERIOD = 0x00A3
+TARGET_POWER = 0x00A6
+KEY = "ems_target_power"
+ENABLE_EMS = (EMS_CONTROL, [0x8000])
+
+
+@pytest.fixture(autouse=True)
+def short_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shorten the wait of a phase switch."""
+    monkeypatch.setattr(coordinator_module, "PHASE_SWITCH_MAX_WAIT_S", 0.01)
+    monkeypatch.setattr(coordinator_module, "PHASE_SWITCH_CHECK_INTERVAL_S", 0.001)
+
+
+@pytest.fixture(autouse=True)
+def wallbox(mock_modbus_unit):
+    """Return an 11 kW Wallbox that supports the target power."""
+    unit = mock_modbus_unit
+    unit.holding[MAPPING_VERSION] = 3
+    unit.holding[DEVICE_INFO] = 0x0001
+    unit.holding[EMS_CONTROL] = 0x8000
+
+    def _derive(event) -> None:
+        """Set current and phases like the Wallbox, without a delay."""
+        if event.address != TARGET_POWER:
+            return
+        power = event.values[0]
+        phases = 3 if power >= 4140 else 1
+        unit.holding[CHARGING_CURRENT] = power * 1000 // (230 * phases)
+        if power:
+            unit.holding[RELAY_MATRIX] = 7 if phases == 3 else 1
+
+    unit.on_write(_derive)
+    return unit
+
+
+def _set(unit, *, power: int, current: int, phases: int) -> None:
+    unit.holding[TARGET_POWER] = power
+    unit.holding[CHARGING_CURRENT] = current
+    unit.holding[RELAY_MATRIX] = phases
+
+
+@pytest.fixture
+def set_number(hass, entity_id_of):
+    """Return a function that sets a number entity."""
+
+    async def _async_set(value: float, key: str = KEY) -> None:
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: entity_id_of(NUMBER_DOMAIN, key), ATTR_VALUE: value},
+            blocking=True,
+        )
+
+    return _async_set
+
+
+@pytest.fixture
+def select_phases(hass, entity_id_of):
+    """Return a function that selects the phases."""
+
+    async def _async_select(option: str) -> None:
+        await hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {
+                ATTR_ENTITY_ID: entity_id_of(SELECT_DOMAIN, "ems_relay_matrix"),
+                ATTR_OPTION: option,
+            },
+            blocking=True,
+        )
+
+    return _async_select
+
+
+@pytest.mark.parametrize("power", [0, 1380, 3680, 4140, 11040])
+async def test_target_power_is_written_and_read_back(
+    wallbox, setup_integration, set_number, state_of, power
+) -> None:
+    """Write only the target power and show it right away."""
+    await setup_integration()
+
+    await set_number(power)
+
+    assert wallbox.writes == [(TARGET_POWER, [power])]
+    assert state_of(NUMBER_DOMAIN, KEY) == str(power)
+
+
+@pytest.mark.parametrize(
+    ("device_info", "value", "translation_key"),
+    [
+        (1, 1, "target_power_below_minimum"),
+        (1, 1379, "target_power_below_minimum"),
+        (1, 2000.5, "target_power_not_whole"),
+        (1, 3681, "target_power_gap_11_kw"),
+        (1, 4139, "target_power_gap_11_kw"),
+        (1, 11041, "out_of_range"),
+        (2, 22081, "out_of_range"),
+    ],
+)
+async def test_unsupported_target_power_is_rejected(
+    wallbox, setup_integration, set_number, device_info, value, translation_key
+) -> None:
+    """Reject values the Wallbox cannot charge with instead of changing them."""
+    wallbox.holding[DEVICE_INFO] = device_info
+    await setup_integration()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await set_number(value)
+
+    assert error.value.translation_key == translation_key
+    assert wallbox.writes == []
+
+
+async def test_22_kw_wallbox_accepts_its_full_range(
+    hass, wallbox, setup_integration, set_number, entity_id_of
+) -> None:
+    """Allow up to 32 A on three phases and 4139 W on one phase."""
+    wallbox.holding[DEVICE_INFO] = 0x0002
+    await setup_integration()
+    attributes = hass.states.get(entity_id_of(NUMBER_DOMAIN, KEY)).attributes
+    assert (attributes[ATTR_MIN], attributes[ATTR_MAX]) == (0, 22080)
+
+    await set_number(4139)
+    await set_number(22080)
+
+    assert wallbox.writes == [(TARGET_POWER, [4139]), (TARGET_POWER, [22080])]
+
+
+@pytest.mark.parametrize(
+    ("power", "current", "phases", "expected"),
+    [
+        (0, 0, 7, "0"),
+        (2300, 10000, 1, "2300"),
+        (6900, 10000, 7, "6900"),
+        # The Wallbox delays three phases and charges on one phase until then.
+        (6900, 10000, 1, "6900"),
+        (6900, 0, 7, STATE_UNKNOWN),
+        (6900, 13000, 7, STATE_UNKNOWN),
+        (2300, 10000, 7, STATE_UNKNOWN),
+        (0, 16000, 7, STATE_UNKNOWN),
+        (6900, 0xFFFF, 7, STATE_UNKNOWN),
+    ],
+)
+async def test_outdated_target_power_is_unknown(
+    wallbox, setup_integration, state_of, power, current, phases, expected
+) -> None:
+    """Hide a target power once current or phases were set differently."""
+    _set(wallbox, power=power, current=current, phases=phases)
+
+    await setup_integration()
+
+    assert state_of(NUMBER_DOMAIN, KEY) == expected
+
+
+@pytest.mark.parametrize(
+    ("current", "replacement"), [(0, 0), (6, 1380), (10, 2300), (16, 3680)]
+)
+async def test_current_replaces_a_waiting_three_phase_power(
+    wallbox, setup_integration, set_number, current, replacement
+) -> None:
+    """Keep a waiting target power from ending a pause or changing the current."""
+    await setup_integration()
+    _set(wallbox, power=11040, current=16000, phases=1)
+
+    await set_number(current, "ems_charging_current")
+
+    assert wallbox.writes == [
+        ENABLE_EMS,
+        (TARGET_POWER, [replacement]),
+        (CHARGING_CURRENT, [current * 1000]),
+    ]
+
+
+async def test_current_leaves_an_applied_target_power_alone(
+    wallbox, setup_integration, set_number, state_of
+) -> None:
+    """Write only the current if no switch to three phases is waiting."""
+    _set(wallbox, power=6900, current=10000, phases=7)
+    await setup_integration()
+
+    await set_number(13, "ems_charging_current")
+
+    assert wallbox.writes == [ENABLE_EMS, (CHARGING_CURRENT, [13000])]
+    assert state_of(NUMBER_DOMAIN, KEY) == STATE_UNKNOWN
+
+
+async def test_turning_ems_off_replaces_a_waiting_three_phase_power(
+    hass, entry, wallbox, setup_integration
+) -> None:
+    """Keep the Wallbox from applying the target power after EMS control is off."""
+    _set(wallbox, power=6900, current=10000, phases=1)
+    await setup_integration()
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
+
+    await hass.services.async_call(
+        DOMAIN,
+        "set_ems_control_enabled",
+        {"device_id": device.id, "enabled": False},
+        blocking=True,
+    )
+
+    assert wallbox.writes == [(TARGET_POWER, [2300]), (EMS_CONTROL, [0])]
+
+
+async def test_phase_switch_clears_a_three_phase_power(
+    wallbox, setup_integration, select_phases, state_of
+) -> None:
+    """Pause through the target power, then keep the selected phase."""
+    _set(wallbox, power=6900, current=10000, phases=7)
+    await setup_integration()
+
+    await select_phases("phase_1")
+
+    assert wallbox.writes == [
+        ENABLE_EMS,
+        (TARGET_POWER, [0]),
+        (RELAY_MATRIX, [1]),
+        (CHARGING_CURRENT, [10000]),
+    ]
+    assert state_of(NUMBER_DOMAIN, KEY) == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(("current", "replacement"), [(10000, 2300), (0xFFFF, 0)])
+async def test_selecting_the_current_phase_cancels_a_waiting_switch(
+    wallbox, setup_integration, select_phases, current, replacement
+) -> None:
+    """Stay on one phase without a pause if three phases were only waiting."""
+    _set(wallbox, power=6900, current=current, phases=1)
+    await setup_integration()
+
+    await select_phases("phase_1")
+
+    assert wallbox.writes == [
+        ENABLE_EMS,
+        (TARGET_POWER, [replacement]),
+        (RELAY_MATRIX, [1]),
+    ]
+
+
+@pytest.fixture
+def held_wait(monkeypatch: pytest.MonkeyPatch) -> tuple[asyncio.Event, asyncio.Event]:
+    """Hold the wait of a phase switch: return its started and release events."""
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def _async_wait(self) -> None:
+        started.set()
+        await release.wait()
+
+    monkeypatch.setattr(
+        coordinator_module.KathreinCoordinator,
+        "_async_wait_for_current_to_stop",
+        _async_wait,
+    )
+    return started, release
+
+
+@pytest.mark.parametrize(
+    ("settings", "during", "after"),
+    [
+        ([(KEY, 6900)], [], [(TARGET_POWER, [6900])]),
+        ([(KEY, 0)], [(TARGET_POWER, [0])], []),
+        ([(KEY, 6900), (KEY, 0)], [(TARGET_POWER, [0])], []),
+        (
+            [(KEY, 6900), ("ems_charging_current", 8)],
+            [ENABLE_EMS],
+            [(CHARGING_CURRENT, [8000])],
+        ),
+    ],
+    ids=["power", "pause", "power-then-pause", "power-then-current"],
+)
+async def test_last_setting_during_a_phase_switch_wins(
+    hass,
+    wallbox,
+    setup_integration,
+    set_number,
+    select_phases,
+    held_wait,
+    settings,
+    during,
+    after,
+) -> None:
+    """Pause at once, but let a new power wait for the relays."""
+    started, release = held_wait
+    _set(wallbox, power=2300, current=10000, phases=1)
+    await setup_integration()
+    switch = hass.async_create_task(select_phases("three_phases"))
+    await started.wait()
+    wallbox.writes.clear()
+
+    for key, value in settings:
+        await set_number(value, key)
+    assert wallbox.writes == during
+
+    release.set()
+    await switch
+    assert wallbox.writes == [*during, (RELAY_MATRIX, [7]), *after]
+
+
+async def test_keep_alive_rewrites_the_derived_current(
+    hass, wallbox, setup_integration, set_number
+) -> None:
+    """Reset the EMS timeout with the current the Wallbox derived."""
+    wallbox.holding[TIMEOUT_PERIOD] = 60
+    await setup_integration()
+    await set_number(5000)
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done()
+
+    assert wallbox.writes == [(TARGET_POWER, [5000]), (CHARGING_CURRENT, [7246])]
+
+
+async def test_keep_alive_waits_for_the_derived_current(
+    hass, entry, wallbox, setup_integration, set_number
+) -> None:
+    """Never write the old current over a target power that was not read back."""
+    _set(wallbox, power=0, current=16000, phases=7)
+    wallbox.holding[TIMEOUT_PERIOD] = 60
+    await setup_integration()
+    wallbox.fail_read(CHARGING_CURRENT, ModbusError("busy"))
+    await set_number(5000)
+
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+
+    assert wallbox.writes == [(TARGET_POWER, [5000])]
+
+
+async def test_failed_write_is_reported(wallbox, setup_integration, set_number) -> None:
+    """Surface a failed register write as a Home Assistant error."""
+    await setup_integration()
+    wallbox.fail_write(TARGET_POWER, ModbusError("rejected"))
+
+    with pytest.raises(HomeAssistantError) as error:
+        await set_number(5000)
+
+    assert error.value.translation_key == "write_failed"
+
+
+def _entity_id(hass, serial) -> str | None:
+    return er.async_get(hass).async_get_entity_id(
+        NUMBER_DOMAIN, DOMAIN, f"{serial}_{KEY}"
+    )
+
+
+@pytest.mark.parametrize(("version", "allow_control"), [(2, True), (3, False)])
+async def test_target_power_needs_version_3_and_control(
+    hass, wallbox, setup_integration, serial, version
+) -> None:
+    """Create no entity for older register maps or without control allowed."""
+    wallbox.holding[MAPPING_VERSION] = version
+
+    await setup_integration()
+
+    assert _entity_id(hass, serial) is None
+
+
+async def test_version_2_never_touches_the_register(
+    wallbox, setup_integration, set_number, select_phases
+) -> None:
+    """Neither read nor write the register while the map reserves it."""
+    wallbox.holding[MAPPING_VERSION] = 2
+    _set(wallbox, power=6900, current=10000, phases=1)
+    wallbox.fail_read(TARGET_POWER, ModbusError("reserved"))
+    await setup_integration()
+
+    await set_number(8, "ems_charging_current")
+    await select_phases("three_phases")
+
+    assert TARGET_POWER not in [address for address, _ in wallbox.writes]
+
+
+async def test_firmware_update_adds_and_removes_the_entity(
+    hass, wallbox, setup_integration, poll, serial
+) -> None:
+    """Reload by itself once the Wallbox is back with another register map."""
+
+    async def _async_change_version(version: int) -> None:
+        wallbox.holding[MAPPING_VERSION] = version
+        wallbox.fail_requests(ModbusConnectionError("down"))
+        await poll()
+        wallbox.fail_requests(None)
+        await poll()
+
+    wallbox.holding[MAPPING_VERSION] = 2
+    await setup_integration()
+
+    await _async_change_version(3)
+    assert _entity_id(hass, serial) is not None
+
+    await _async_change_version(2)
+    assert _entity_id(hass, serial) is None

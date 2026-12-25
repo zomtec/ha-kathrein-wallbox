@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "EMS charging current must not exceed {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "Target power must be set in whole watts."
+    },
+    "target_power_below_minimum": {
+      "message": "Target power must be 0 W to pause charging or at least {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "11 kW Wallboxes charge on one phase with at most {max_power} W and on three phases with at least {min_power} W. Values in between are not possible."
+    },
     "write_failed": {
       "message": "Unable to write to the Wallbox: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Charging current"
+      },
+      "ems_target_power": {
+        "name": "Target power"
       }
     },
     "select": {

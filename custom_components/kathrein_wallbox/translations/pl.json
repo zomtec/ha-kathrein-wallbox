@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "Prąd ładowania EMS nie może przekraczać {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "Moc docelowa musi być podana w pełnych watach."
+    },
+    "target_power_below_minimum": {
+      "message": "Moc docelowa musi wynosić 0 W (wstrzymanie ładowania) lub co najmniej {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Wallboxy 11 kW ładują jednofazowo z mocą co najwyżej {max_power} W, a trójfazowo z mocą co najmniej {min_power} W. Wartości pośrednie nie są możliwe."
+    },
     "write_failed": {
       "message": "Nie można zapisać do wallboxa: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Prąd ładowania"
+      },
+      "ems_target_power": {
+        "name": "Moc docelowa"
       }
     },
     "select": {

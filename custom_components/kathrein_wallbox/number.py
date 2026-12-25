@@ -1,4 +1,4 @@
-"""Number platform for the Kathrein Wallbox EMS charging current."""
+"""Number platform for the Kathrein Wallbox EMS setpoints."""
 
 from homeassistant.components.number import (
     NumberDeviceClass,
@@ -6,7 +6,7 @@ from homeassistant.components.number import (
     NumberEntityDescription,
     NumberMode,
 )
-from homeassistant.const import Platform, UnitOfElectricCurrent
+from homeassistant.const import Platform, UnitOfElectricCurrent, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -15,8 +15,12 @@ from .entity import KathreinWallboxEntity, async_setup_optional_entity
 from .model import (
     EMS_CHARGING_PAUSED_A,
     EMS_MAX_CHARGING_CURRENT_A,
+    EMS_MAX_TARGET_POWER_W,
     EMS_MIN_CHARGING_CURRENT_A,
+    EMS_TARGET_POWER_PAUSED_W,
     MAX_CURRENT_11_KW_A,
+    MAX_TARGET_POWER_11_KW_W,
+    WallboxTargetPowerControl,
 )
 
 PARALLEL_UPDATES = 1
@@ -32,13 +36,24 @@ CHARGING_CURRENT_DESCRIPTION = NumberEntityDescription(
     mode=NumberMode.BOX,
 )
 
+TARGET_POWER_DESCRIPTION = NumberEntityDescription(
+    key="ems_target_power",
+    translation_key="ems_target_power",
+    device_class=NumberDeviceClass.POWER,
+    native_unit_of_measurement=UnitOfPower.WATT,
+    native_min_value=EMS_TARGET_POWER_PAUSED_W,
+    native_max_value=EMS_MAX_TARGET_POWER_W,
+    native_step=1,
+    mode=NumberMode.BOX,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: KathreinConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the EMS charging current control."""
+    """Set up the EMS charging current and target power controls."""
     coordinator = entry.runtime_data
     async_setup_optional_entity(
         hass,
@@ -48,6 +63,16 @@ async def async_setup_entry(
         CHARGING_CURRENT_DESCRIPTION.key,
         KathreinChargingCurrentNumber,
         allowed=coordinator.control_allowed,
+    )
+    async_setup_optional_entity(
+        hass,
+        coordinator,
+        async_add_entities,
+        Platform.NUMBER,
+        TARGET_POWER_DESCRIPTION.key,
+        KathreinTargetPowerNumber,
+        allowed=coordinator.control_allowed
+        and coordinator.device.identity.supports_target_power,
     )
 
 
@@ -79,6 +104,34 @@ class KathreinChargingCurrentNumber(KathreinWallboxEntity, NumberEntity):
         await self.coordinator.async_write_ems(
             "charging_current", int(value), enable_ems=True
         )
+
+
+class KathreinTargetPowerNumber(KathreinWallboxEntity, NumberEntity):
+    """Set the EMS target power; the Wallbox derives current and phases from it."""
+
+    def __init__(self, coordinator: KathreinCoordinator) -> None:
+        super().__init__(coordinator, TARGET_POWER_DESCRIPTION.key)
+        self.entity_description = TARGET_POWER_DESCRIPTION
+
+    @property
+    def native_max_value(self) -> float:
+        """Limit the target power to the power class of the Wallbox."""
+        if self.coordinator.device.identity.is_11_kw:
+            return MAX_TARGET_POWER_11_KW_W
+        return super().native_max_value
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the target power, or None if current or phases were set instead."""
+        ems = self.coordinator.device.ems_control
+        if not isinstance(ems, WallboxTargetPowerControl):
+            return None
+        return ems.active_target_power
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Write a validated target power; 0 W pauses charging."""
+        self.coordinator.validate_target_power(value)
+        await self.coordinator.async_set_target_power(int(value))
 
 
 def _is_valid_setpoint(current: float) -> bool:

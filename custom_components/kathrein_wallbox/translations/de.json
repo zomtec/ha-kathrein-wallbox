@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "Der EMS Ladestrom darf höchstens {max_current} A betragen."
     },
+    "target_power_not_whole": {
+      "message": "Die Zielleistung muss in ganzen Watt angegeben werden."
+    },
+    "target_power_below_minimum": {
+      "message": "Die Zielleistung muss 0 W (Laden pausieren) oder mindestens {min_power} W betragen."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Wallboxen mit 11 kW laden einphasig mit höchstens {max_power} W und dreiphasig mit mindestens {min_power} W. Werte dazwischen sind nicht möglich."
+    },
     "write_failed": {
       "message": "Schreiben auf die Wallbox nicht möglich: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Ladestrom"
+      },
+      "ems_target_power": {
+        "name": "Zielleistung"
       }
     },
     "select": {

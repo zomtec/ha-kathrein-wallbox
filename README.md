@@ -95,7 +95,7 @@ On every start, the integration also compares the serial number with the one of 
 | Charging | Charging state, session duration and energy, granted charging current and power; authorization tag and session ID of the current or last charging session. |
 | EVSE diagnostics | Proximity pilot (PP) and control pilot (CP) states; relay states; EVSE fault flags. |
 | EMS | Readbacks for the timeout period and the timeout fallback phases and current. |
-| EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). |
+| EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). With mapping version `0x0003`, also a `Target power` number input box in W, see [Target power](#target-power). |
 | EMS diagnostics | `EMS control` binary sensor showing whether EMS control is active, whether turned on by Home Assistant or by another energy manager. |
 | Restart | `Restart` button. Created only when a [web interface password](#web-interface-password) is stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
 | Firmware | `Firmware` update entity with the installed and the latest version and the release notes. Created only when a [web interface password](#web-interface-password) is stored. See [Firmware updates](#firmware-updates). |
@@ -116,7 +116,7 @@ Home Assistant does not change charging current or phases until you turn on **Al
 While control is not allowed:
 
 - all sensors and binary sensors keep updating;
-- the `Charging current` number and the `Phases` select are not created;
+- the `Charging current` and `Target power` numbers and the `Phases` select are not created;
 - every EMS service except `set_ems_control_enabled` is rejected with an error and writes nothing;
 - the [EMS keep-alive](#ems-keep-alive) does not run.
 
@@ -134,6 +134,7 @@ The number and select entities write the same EMS registers as the services belo
 | --- | --- | --- |
 | `Charging current` number | `0x00A2` | `0` pauses charging; otherwise `6` to `32` A in 1 A steps, or `6` to `16` A on an 11 kW Wallbox. `1` to `5` A and values that are not whole amperes are rejected with an error and nothing is written, as with the services. |
 | `Phases` select | `0x00A1` | `Phase 1` or `3 Phases`. |
+| `Target power` number | `0x00A6` | Only with mapping version `0x0003`. `0` pauses charging; see [Target power](#target-power) for the other values. |
 
 These entities only exist while control by Home Assistant is allowed. Every write from them first enables EMS control (`0x00A0`).
 
@@ -146,6 +147,23 @@ To hand the Wallbox back to its own control, call `set_ems_control_enabled` with
 
 After every write, from these entities or from the services, the integration reads the Wallbox again so the readback sensors update right away.
 
+### Target power
+
+With mapping version `0x0003`, the Wallbox can derive the charging current and the phases from a target power. Set it with the `Target power` number instead of setting `Charging current` and `Phases`:
+
+| Wallbox | Pause | One phase | Three phases |
+| --- | --- | --- | --- |
+| 11 kW | `0` W | `1380` to `3680` W | `4140` to `11040` W |
+| 22 kW | `0` W | `1380` to `4139` W | `4140` to `22080` W |
+
+Other values are rejected with an error and nothing is written. The limits assume 230 V, so the actual power can differ slightly.
+
+- The Wallbox switches the phases itself. It switches to one phase at once, but to three phases only `60 s` after the last single-phase target power. Until then it charges on one phase.
+- Writing a target power turns on EMS control.
+- The last setting wins. If you set a charging current, select phases, or turn EMS control off while the Wallbox still waits to switch to three phases, the integration first replaces the waiting target power, so it cannot take effect later. Another energy manager that writes current or phases does not do this.
+- The entity shows `unknown` once the current or the phases no longer match the target power, for example because another energy manager changed them.
+- The entity appears or disappears by itself when a firmware update changes the mapping version.
+
 ### Phase switching
 
 So that the relays switch without load, the `Phases` select and the `set_relay_matrix` action pause charging for the switch whenever the phases change while the charging current setpoint is between `0` and `32` A:
@@ -156,7 +174,7 @@ So that the relays switch without load, the `Phases` select and the `set_relay_m
 
 The select and the action finish only after these steps, so they can take a little over `5 s`. If the setpoint is `0` A or a cancel value, or the phases stay the same, only the phases are written. EMS control is enabled first, as with every write, also if it was off before.
 
-A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
+A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. The same applies to a target power. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
 
 If writing the phases fails, the integration restores the setpoint and reports the error. If restoring the setpoint fails, it is tried again every second for about `10 s`, and at least a second time; if that fails too, the error is reported and charging can stay paused until a new setpoint is written. Unloading the integration and stopping Home Assistant wait for a running switch.
 

@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "De EMS-laadstroom mag maximaal {max_current} A zijn."
     },
+    "target_power_not_whole": {
+      "message": "Het doelvermogen moet in hele watts worden opgegeven."
+    },
+    "target_power_below_minimum": {
+      "message": "Het doelvermogen moet 0 W (laden pauzeren) of minimaal {min_power} W zijn."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Wallboxen van 11 kW laden op één fase met maximaal {max_power} W en op drie fasen met minimaal {min_power} W. Waarden daartussen zijn niet mogelijk."
+    },
     "write_failed": {
       "message": "Schrijven naar de wallbox is mislukt: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Laadstroom"
+      },
+      "ems_target_power": {
+        "name": "Doelvermogen"
       }
     },
     "select": {

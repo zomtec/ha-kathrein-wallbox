@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "EMS-laddströmmen får inte överstiga {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "Måleffekten måste anges i hela watt."
+    },
+    "target_power_below_minimum": {
+      "message": "Måleffekten måste vara 0 W (pausa laddningen) eller minst {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Laddboxar på 11 kW laddar på en fas med högst {max_power} W och på tre faser med minst {min_power} W. Värden däremellan är inte möjliga."
+    },
     "write_failed": {
       "message": "Det gick inte att skriva till laddboxen: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Laddström"
+      },
+      "ems_target_power": {
+        "name": "Måleffekt"
       }
     },
     "select": {
