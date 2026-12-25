@@ -119,6 +119,33 @@ async def test_target_power_is_written_and_read_back(
 
 
 @pytest.mark.parametrize(
+    ("device_info", "value", "written"),
+    [
+        (1, 1609, 1380),
+        (1, 1610, 1610),
+        (1, 3679, 3450),
+        (1, 4829, 4140),
+        (1, 5000, 4830),
+        (1, 11039, 10350),
+        (2, 4139, 3910),
+        (2, 22079, 21390),
+    ],
+)
+async def test_target_power_is_rounded_down_to_whole_amperes(
+    wallbox, setup_integration, set_number, state_of, device_info, value, written
+) -> None:
+    """Write and show the power that whole amperes stand for."""
+    wallbox.holding[DEVICE_INFO] = device_info
+    await setup_integration()
+
+    await set_number(value)
+
+    assert wallbox.writes == [(TARGET_POWER, [written])]
+    assert wallbox.holding[CHARGING_CURRENT] % 1000 == 0
+    assert state_of(NUMBER_DOMAIN, KEY) == str(written)
+
+
+@pytest.mark.parametrize(
     ("device_info", "value", "translation_key"),
     [
         (1, 1, "target_power_below_minimum"),
@@ -171,7 +198,7 @@ async def test_22_kw_wallbox_accepts_its_full_range(
     await set_number(4139)
     await set_number(22080)
 
-    assert wallbox.writes == [(TARGET_POWER, [4139]), (TARGET_POWER, [22080])]
+    assert wallbox.writes == [(TARGET_POWER, [3910]), (TARGET_POWER, [22080])]
 
 
 @pytest.mark.parametrize(
@@ -312,7 +339,7 @@ def held_wait(monkeypatch: pytest.MonkeyPatch) -> tuple[asyncio.Event, asyncio.E
 @pytest.mark.parametrize(
     ("settings", "during", "after"),
     [
-        ([(KEY, 6900)], [], [(TARGET_POWER, [6900])]),
+        ([(KEY, 7000)], [], [(TARGET_POWER, [6900])]),
         ([(KEY, 0)], [(TARGET_POWER, [0])], []),
         ([(KEY, 6900), (KEY, 0)], [(TARGET_POWER, [0])], []),
         (
@@ -362,7 +389,7 @@ async def test_keep_alive_rewrites_the_derived_current(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
     await hass.async_block_till_done()
 
-    assert wallbox.writes == [(TARGET_POWER, [5000]), (CHARGING_CURRENT, [7246])]
+    assert wallbox.writes == [(TARGET_POWER, [4830]), (CHARGING_CURRENT, [7000])]
 
 
 async def test_keep_alive_waits_for_the_derived_current(
@@ -377,7 +404,84 @@ async def test_keep_alive_waits_for_the_derived_current(
 
     await entry.runtime_data._async_keep_alive(dt_util.utcnow())
 
-    assert wallbox.writes == [(TARGET_POWER, [5000])]
+    assert wallbox.writes == [(TARGET_POWER, [4830])]
+
+
+async def test_keep_alive_during_target_power_write_keeps_the_power(
+    hass, entry, monkeypatch, wallbox, setup_integration, set_number
+) -> None:
+    """Write no old current before the Wallbox derived the new one."""
+    _set(wallbox, power=0, current=16000, phases=7)
+    await setup_integration()
+    coordinator = entry.runtime_data
+    write = wallbox.write_register
+
+    async def _write(address: int, value: int) -> None:
+        await write(address, value)
+        if address != TARGET_POWER:
+            return
+        # Not derived yet, while a keep-alive already waits for the lock.
+        wallbox.holding[CHARGING_CURRENT] = 16000
+        hass.async_create_task(coordinator._async_keep_alive(dt_util.utcnow()))
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(wallbox, "write_register", _write)
+    await set_number(4830)
+    await hass.async_block_till_done()
+
+    assert (CHARGING_CURRENT, [16000]) not in wallbox.writes
+
+
+async def test_keep_alive_holds_the_pause_of_a_phase_switch(
+    hass, entry, wallbox, setup_integration, select_phases, held_wait
+) -> None:
+    """Keep the pause even if the Wallbox still reports the old current."""
+    started, release = held_wait
+    _set(wallbox, power=6900, current=10000, phases=7)
+    await setup_integration()
+    switch = hass.async_create_task(select_phases("phase_1"))
+    await started.wait()
+    wallbox.writes.clear()
+
+    wallbox.holding[CHARGING_CURRENT] = 10000
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+
+    during = list(wallbox.writes)
+    release.set()
+    await switch
+
+    assert during == [(CHARGING_CURRENT, [0])]
+
+
+async def test_keep_alive_keeps_the_setting_of_another_system(
+    entry, wallbox, setup_integration
+) -> None:
+    """Hold what applies now, whether a power or a current was set since the poll."""
+    _set(wallbox, power=6900, current=10000, phases=7)
+    await setup_integration()
+
+    _set(wallbox, power=6900, current=13000, phases=7)
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+    _set(wallbox, power=8280, current=12000, phases=7)
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+
+    assert wallbox.writes == [
+        (CHARGING_CURRENT, [13000]),
+        (CHARGING_CURRENT, [12000]),
+    ]
+
+
+async def test_keep_alive_leaves_a_waiting_three_phase_power_alone(
+    entry, wallbox, setup_integration
+) -> None:
+    """Neither rewrite nor replace a target power that waits for three phases."""
+    _set(wallbox, power=6900, current=10000, phases=1)
+    await setup_integration()
+
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+
+    assert wallbox.writes == [(CHARGING_CURRENT, [10000])]
+    assert wallbox.holding[TARGET_POWER] == 6900
 
 
 async def test_failed_write_is_reported(wallbox, setup_integration, set_number) -> None:

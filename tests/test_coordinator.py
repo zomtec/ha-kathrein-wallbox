@@ -595,6 +595,39 @@ async def test_keep_alive_waiting_during_unload_writes_nothing(
     assert _setpoint_writes(mock_modbus_unit) == []
 
 
+async def test_unload_during_keep_alive_read_writes_nothing(
+    hass, monkeypatch, entry, mock_modbus_unit, setup_integration
+) -> None:
+    """Drop a keep-alive that still read while the entry was unloaded."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    reading, release = _hold_next_ems_read(monkeypatch, mock_modbus_unit)
+    keep_alive = hass.async_create_task(
+        entry.runtime_data._async_keep_alive(dt_util.utcnow())
+    )
+    await reading.wait()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    release.set()
+    await keep_alive
+
+    assert _setpoint_writes(mock_modbus_unit) == []
+
+
+async def test_keep_alive_does_not_write_to_an_unreachable_wallbox(
+    entry, mock_modbus_unit, setup_integration, caplog
+) -> None:
+    """Wait for one timeout only, so that keep-alives do not pile up."""
+    _report_ems_setpoint(mock_modbus_unit, 60)
+    await setup_integration()
+    mock_modbus_unit.fail_read(EMS_CONTROL_ADDRESS, ModbusTimeoutError("timeout"))
+
+    await entry.runtime_data._async_keep_alive(dt_util.utcnow())
+
+    assert _setpoint_writes(mock_modbus_unit) == []
+    assert caplog.text.count("EMS keep-alive write failed") == 1
+
+
 async def test_unload_during_read_back_does_not_restart_keep_alive(
     hass, monkeypatch, entry, mock_modbus_unit, setup_integration, entity_id_of
 ) -> None:

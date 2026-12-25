@@ -375,6 +375,12 @@ class WallboxEMSControl(Component):
         )
 
 
+def round_down_target_power(power: int) -> int:
+    """Return the highest target power up to this one that means whole amperes."""
+    phases = 3 if power >= EMS_MIN_THREE_PHASE_POWER_W else 1
+    return power - power % (NOMINAL_VOLTAGE_V * phases)
+
+
 class WallboxTargetPowerControl(WallboxEMSControl):
     """EMS control registers from mapping version 3 on, with the target power."""
 
