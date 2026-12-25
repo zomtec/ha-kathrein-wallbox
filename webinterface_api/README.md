@@ -6,21 +6,15 @@ Unofficial description of the HTTP requests that the web interface of the Wallbo
 - This page: how access works, from signing in to signing out.
 - [commands.md](commands.md): all 103 commands in 12 PHP files.
 
-## Where this comes from
+## Tested on
 
 | | |
 |---|---|
-| Source | The web interface JavaScript (read 2026-12-24) and the PHP server source of the firmware 2.10.0 (`ACxx` device, `apiVersion` 4.7, `dbVersion` 25), read 2026-12-25 |
 | Device | KWB-AC35, firmware 2.10.0, `apiVersion` 4.7 |
 | Official documentation | None known for the HTTP API. A firmware update can change everything described here. The Modbus register map is documented officially, see [`../modbus_register/`](../modbus_register/). |
 
-The commands, their parameters, their access levels and the `status` values below were read
-from the PHP server source of the firmware; the access levels in particular are taken
-straight from the server's `checkAccess` logic. What the firmware does with each command,
-and the exact response fields, still follow the code rather than a live test, so treat
-anything not marked **Tested** as derived from the source, not confirmed on hardware. Only
-these were really run on the KWB-AC35, and they are marked **Tested** in
-[commands.md](commands.md):
+Only these requests were really run on the KWB-AC35, and they are marked **Tested** in
+[commands.md](commands.md). Treat everything else as not confirmed on hardware:
 
 | Request | Result |
 |---|---|
@@ -186,18 +180,17 @@ fi
 ### Differences between the accounts
 
 The login response does not contain a role, but **the Wallbox itself checks the account** on
-every command, for reading and for writing. The server stores a level with each account and
-checks it in its `checkAccess` logic. The levels, from low to high, are `user`, `keyaccount`,
-`operator`, `admin`, `supplier`, and a `reset` level used only when resetting passwords. The
-two accounts of the login page map to `operator` (the default "User") and `admin` (the
-"Installer"); `user` is the level of an RFID or phone login, and `supplier`/`reset` are
-factory levels not reachable with a normal password.
+every command, for reading and for writing. Each account has a level. The levels, from low to
+high, are `user`, `keyaccount`, `operator`, `admin`, `supplier`, and a `reset` level used only
+when resetting passwords. The two accounts of the login page map to `operator` (the default
+"User") and `admin` (the "Installer"); `user` is the level of an RFID or phone login, and
+`supplier`/`reset` are factory levels not reachable with a normal password.
 
-The eight reading commands that were refused for `admin` in the test
-(`get_schedule`, `get_price`, `get_puplic_access`, `get_mail_settings`, `get_reports`,
-`get_backup_config`, `get_checkin_settings`, `user_reload`) match the source exactly. The
-tables below list every command whose access differs between the two login accounts, read
-from the server source. A command the account may not use returns `parameter`, not `token`.
+The tables below list the commands whose access differs between the two login accounts. In
+the test, eight reading commands were refused for `admin`: `get_schedule`, `get_price`,
+`get_puplic_access`, `get_mail_settings`, `get_reports`, `get_backup_config`,
+`get_checkin_settings`, and `user_reload`. The other entries were not tested. A command the
+account may not use returns `parameter`, not `token`.
 
 **Only `operator` (not `admin`):**
 
@@ -224,7 +217,6 @@ from the server source. A command the account may not use returns `parameter`, n
 | `info.php` | `get_temperature_settings` |
 | `settings.php` | `sync_temperature_settings` |
 | `pairing.php` | `update_pairing_key` |
-| `test.php` | all (`led`, `audio`, `usb`, `system`, `reset`, `pairing`, `config`, `command_return`, `modbus`, `backup`, `account`) |
 | `reset.php` | `reset_passwords` |
 
 Every other command is allowed for both `operator` and `admin`. `get_serial`, `login`,
@@ -232,12 +224,11 @@ Every other command is allowed for both `operator` and `admin`. `get_serial`, `l
 public-page token.
 
 Note where the server is more permissive than the web interface: `reset_client` (factory
-reset) and `sync_io_ports` are allowed for **both** accounts in the source, even though the
-menus below show them only to the installer. Do not rely on the menu to keep an account away
+reset) and `sync_io_ports` are allowed for **both** accounts, even though the menus
+below show them only to the installer. Do not rely on the menu to keep an account away
 from a command.
 
-The menus of the web interface also differ. This was read only from the JavaScript; no
-command was found that is missing in [commands.md](commands.md):
+The menus of the web interface also differ:
 
 | Page | User (`operator`) | Installer (`admin`) | Commands |
 |---|---|---|---|
@@ -267,14 +258,10 @@ None of this was necessary for `get_version`, `search_update_online_async`, and 
 
 ## Not found or unknown
 
-- `login.php?action=update_pass` changes a password, but the server hardcodes it to the
-  `keyaccount` and notes "by now only key-user account can change pass", so it cannot change
-  the `operator` or `admin` password. `add_account` adds a `keyaccount`. No command to change
-  the `operator`/`admin` password was found.
+- `login.php?action=update_pass` changes only the password of the `keyaccount`, not that of
+  `operator` or `admin`. `add_account` adds a `keyaccount`. No command to change the
+  `operator`/`admin` password is known.
 - Restoring a database backup exists as `update.php?action=load_backup`; the web interface
   does not use it, and it was not tested.
 - No WebSocket or other push channel was found; the web interface polls.
-- Token lifetime, attempts until `locked`, and the per-account permissions are now read from
-  the source (see above): 30 minutes of inactivity, five failed sign-ins, and the access
-  tables.
-- Unknown: which Wallbox of a mesh `-1` addresses (not resolvable from the local source).
+- Unknown: which Wallbox of a mesh `-1` addresses.
