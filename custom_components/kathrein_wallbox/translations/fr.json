@@ -358,6 +358,9 @@
     "install_not_confirmed": {
       "message": "La mise à jour vers la version {version} a été demandée, mais la wallbox ne l’a pas confirmée. Vérifiez la version installée dans l’interface web avant de réessayer."
     },
+    "install_wrong_version": {
+      "message": "La wallbox a redémarré, mais elle utilise la version {installed_version} au lieu de la version {version}. La mise à jour n’a pas été installée."
+    },
     "install_running": {
       "message": "Cela n’est pas possible pendant l’installation d’une mise à jour du micrologiciel."
     }

@@ -358,6 +358,9 @@
     "install_not_confirmed": {
       "message": "Uppdateringen till version {version} begärdes, men laddboxen har inte bekräftat den. Kontrollera den installerade versionen i webbgränssnittet innan du försöker igen."
     },
+    "install_wrong_version": {
+      "message": "Laddboxen har startat om, men kör version {installed_version} i stället för {version}. Uppdateringen installerades inte."
+    },
     "install_running": {
       "message": "Detta är inte möjligt medan en uppdatering av den fasta programvaran installeras."
     }

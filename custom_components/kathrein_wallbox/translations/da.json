@@ -358,6 +358,9 @@
     "install_not_confirmed": {
       "message": "Der blev anmodet om opdateringen til version {version}, men ladeboksen har ikke bekræftet den. Kontrollér den installerede version i webgrænsefladen, før du prøver igen."
     },
+    "install_wrong_version": {
+      "message": "Ladeboksen er genstartet, men kører version {installed_version} i stedet for {version}. Opdateringen blev ikke installeret."
+    },
     "install_running": {
       "message": "Det er ikke muligt, mens en firmwareopdatering installeres."
     }

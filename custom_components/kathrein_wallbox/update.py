@@ -1,6 +1,7 @@
 """Update platform for the firmware of the Kathrein Wallbox."""
 
 import re
+from datetime import datetime, timedelta
 from html import unescape
 from typing import Any
 
@@ -11,8 +12,9 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 from homeassistant.const import CONF_PASSWORD, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import (
@@ -31,6 +33,10 @@ from .entity import (
 PARALLEL_UPDATES = 0
 
 FIRMWARE_KEY = "firmware"
+
+PROGRESS_INTERVAL = timedelta(seconds=2)
+# Only the expected version completes an update, however long the restart takes.
+MAX_UNCONFIRMED_PERCENTAGE = 99
 
 LINE_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 HTML_TAG = re.compile(r"</?[a-z!][^<>]*>", re.IGNORECASE)
@@ -142,6 +148,19 @@ class KathreinFirmwareEntity(
         """Return the latest version the Wallbox has found."""
         return self.coordinator.data.latest_version if self.available else None
 
+    @property
+    def update_percentage(self) -> int | None:
+        """Return the progress of the restart; none is known for the steps before."""
+        progress = self.coordinator.install_restart_progress
+        if progress is None:
+            return None
+        return min(int(progress * 100), MAX_UNCONFIRMED_PERCENTAGE)
+
+    @callback
+    def _async_show_progress(self, _now: datetime) -> None:
+        """Update the percentage between two answers of the Wallbox."""
+        self.async_write_ha_state()
+
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
         """Offer no version that Home Assistant cannot compare."""
         return _is_newer(latest_version, installed_version)
@@ -154,10 +173,16 @@ class KathreinFirmwareEntity(
     async def async_install(
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
-        """Install the latest version, without a percentage, as none is known."""
+        """Install the latest version and show the progress of the restart."""
         firmware = self.coordinator.data
         if not _is_newer(firmware.latest_version, firmware.installed_version):
             raise not_offered_error(firmware.latest_version)
         self._attr_in_progress = True
         self.async_write_ha_state()
-        await self.coordinator.async_install()
+        stop_progress = async_track_time_interval(
+            self.hass, self._async_show_progress, PROGRESS_INTERVAL
+        )
+        try:
+            await self.coordinator.async_install()
+        finally:
+            stop_progress()

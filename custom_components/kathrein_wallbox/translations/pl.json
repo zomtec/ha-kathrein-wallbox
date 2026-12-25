@@ -358,6 +358,9 @@
     "install_not_confirmed": {
       "message": "Zażądano aktualizacji do wersji {version}, ale wallbox jej nie potwierdził. Sprawdź zainstalowaną wersję w interfejsie WWW, zanim spróbujesz ponownie."
     },
+    "install_wrong_version": {
+      "message": "Wallbox uruchomił się ponownie, ale działa w wersji {installed_version} zamiast {version}. Aktualizacja nie została zainstalowana."
+    },
     "install_running": {
       "message": "Nie jest to możliwe podczas instalowania aktualizacji oprogramowania układowego."
     }
