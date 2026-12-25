@@ -161,7 +161,8 @@ Other values are rejected with an error and nothing is written. The limits assum
 - The Wallbox switches the phases itself. It switches to one phase at once, but to three phases only `60 s` after the last single-phase target power. Until then it charges on one phase.
 - Writing a target power turns on EMS control.
 - The last setting wins. If you set a charging current, select phases, or turn EMS control off while the Wallbox still waits to switch to three phases, the integration first replaces the waiting target power, so it cannot take effect later. Another energy manager that writes current or phases does not do this.
-- The entity shows `unknown` once the current or the phases no longer match the target power, for example because another energy manager changed them.
+- If the charging current or the phases are set instead, also by another energy manager, the entity shows the matching power, calculated with 230 V. For example, `10` A on three phases is `6900` W. Nothing is written to the Wallbox for that.
+- A 22 kW Wallbox can charge on one phase with more than `4139` W if you set the current and phases, for example `7360` W at `32` A. The entity shows this power, but setting the same value as target power charges on three phases.
 - The entity appears or disappears by itself when a firmware update changes the mapping version.
 
 ### Phase switching

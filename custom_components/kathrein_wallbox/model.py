@@ -191,6 +191,8 @@ class RelayState(IntFlag):
     RELAY_L3 = 0x0004
 
 
+# Number of phases behind a selectable relay matrix setpoint.
+PHASE_COUNTS: dict[int, int] = {RelayMatrix.PHASE_1: 1, RelayMatrix.THREE_PHASES: 3}
 # Selectable relay matrix setpoints; the manual reserves phases 2 and 3 for future use.
 EMS_RELAY_MATRIX_OPTIONS = {
     "phase_1": RelayMatrix.PHASE_1,
@@ -394,19 +396,29 @@ class WallboxTargetPowerControl(WallboxEMSControl):
         return self.is_three_phase_power and self.relay_matrix == RelayMatrix.PHASE_1
 
     @property
-    def active_target_power(self) -> int | None:
-        """Return the target power unless current or phases were set differently."""
-        power, current = self.target_power, self.charging_current
-        if power is None or current is None:
+    def effective_target_power(self) -> int | None:
+        """Return the target power, or the power that current and phases stand for."""
+        current = self.charging_current
+        if current == EMS_CHARGING_PAUSED_A:
+            return EMS_TARGET_POWER_PAUSED_W
+        if current is None:
             return None
-        phases = 3 if self.is_three_phase_power else 1
-        expected = min(power / NOMINAL_VOLTAGE_V / phases, EMS_MAX_CHARGING_CURRENT_A)
-        if abs(current - expected) > TARGET_POWER_CURRENT_TOLERANCE_A:
+        phases = PHASE_COUNTS.get(self.relay_matrix or 0)
+        set_phases = 3 if self.is_three_phase_power else 1
+        if (
+            self.target_power is not None
+            # A three-phase power may run on one phase for a while.
+            and (phases == set_phases or self.waits_for_three_phases)
+            and abs(current - self.target_power / NOMINAL_VOLTAGE_V / set_phases)
+            <= TARGET_POWER_CURRENT_TOLERANCE_A
+        ):
+            return self.target_power
+        # Also excludes the cancel value 0xFFFF.
+        if phases is None or not (
+            EMS_MIN_CHARGING_CURRENT_A <= current <= EMS_MAX_CHARGING_CURRENT_A
+        ):
             return None
-        # Three-phase power may run on one phase for a while, but not vice versa.
-        if power and phases == 1 and self.relay_matrix != RelayMatrix.PHASE_1:
-            return None
-        return power
+        return round(current * NOMINAL_VOLTAGE_V * phases)
 
 
 # Component names are the WallboxDevice attributes the coordinator polls.
