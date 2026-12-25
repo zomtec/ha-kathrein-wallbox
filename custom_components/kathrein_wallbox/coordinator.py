@@ -107,6 +107,10 @@ FIRMWARE_SEARCH_S = 300.0
 # How long the Wallbox may take from the answer to the new version running.
 INSTALL_MAX_WAIT_S = 900.0
 INSTALL_CHECK_INTERVAL_S = 10.0
+# The web interface expects the restart, which ends an update, to take this long.
+INSTALL_RESTART_S = 120.0
+# The Wallbox may still report the old version for a while after the restart.
+INSTALL_VERSION_SETTLE_S = 60.0
 # After this time an update whose result is unknown no longer blocks anything.
 INSTALL_MAX_RUN_S = UPDATE_START_MAX_S + INSTALL_MAX_WAIT_S
 # How often to check the version if a reload or restart interrupted the wait for it.
@@ -795,6 +799,15 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
         # Not set for the check that only reads the result of the search before.
         self._search_due = True
         self._cancel_search_result_read: CALLBACK_TYPE | None = None
+        # Loop time since which the Wallbox has not answered during an update.
+        self._install_silent_since: float | None = None
+
+    @property
+    def install_restart_progress(self) -> float | None:
+        """Return the elapsed share of the expected restart that ends an update."""
+        if self._install_silent_since is None:
+            return None
+        return (self.hass.loop.time() - self._install_silent_since) / INSTALL_RESTART_S
 
     async def _async_update_data(self) -> FirmwareInfo:
         """Read the versions and let the Wallbox search for a new one."""
@@ -891,6 +904,7 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
             raise
         finally:
             self.wallbox.installing = False
+            self._install_silent_since = None
 
     async def _async_start_update(self, shown: FirmwareInfo) -> str:
         """Start the update if nothing speaks against it and return the token."""
@@ -945,6 +959,8 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
         """Wait until the Wallbox runs the version, whose restart ends the token."""
         entry = self.config_entry
         valid_token: str | None = token
+        # Loop time after which an old version means that the update failed.
+        settled_at: float | None = None
         try:
             async with asyncio.timeout(INSTALL_MAX_WAIT_S):
                 # After a reload, the new coordinator checks the version instead.
@@ -961,13 +977,28 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
                             self.wallbox.async_clear_update_request()
                             self.async_set_updated_data(firmware)
                             return
+                        if settled_at is None:
+                            # The token still works, so there was no restart.
+                            self._install_silent_since = None
+                        elif self.hass.loop.time() >= settled_at:
+                            self._async_reject_version(firmware, version)
                     except WebTokenRejected:
                         valid_token = None
+                        # Another login can end the token too, but without silence.
+                        if (
+                            settled_at is None
+                            and self._install_silent_since is not None
+                        ):
+                            settled_at = (
+                                self.hass.loop.time() + INSTALL_VERSION_SETTLE_S
+                            )
                     except WebLoginLocked, WebLoginRejected:
                         # More logins would not help and could prolong a lock.
                         raise
                     except WebError:
                         _LOGGER.debug("The Wallbox does not answer during the update")
+                        if self._install_silent_since is None:
+                            self._install_silent_since = self.hass.loop.time()
                     await asyncio.sleep(INSTALL_CHECK_INTERVAL_S)
                 raise WebError
         except (TimeoutError, WebError) as err:
@@ -980,6 +1011,20 @@ class KathreinFirmwareCoordinator(DataUpdateCoordinator[FirmwareInfo]):
                 translation_key="install_not_confirmed",
                 translation_placeholders={"version": version},
             ) from err
+
+    @callback
+    def _async_reject_version(self, firmware: FirmwareInfo, version: str) -> None:
+        """Report an update after which the Wallbox runs a different version."""
+        self.wallbox.async_clear_update_request()
+        self.async_set_updated_data(firmware)
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="install_wrong_version",
+            translation_placeholders={
+                "version": version,
+                "installed_version": firmware.installed_version,
+            },
+        )
 
 
 type KathreinConfigEntry = ConfigEntry[KathreinCoordinator]

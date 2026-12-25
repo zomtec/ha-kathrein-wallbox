@@ -332,10 +332,11 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 
 ### Installing an update
 
-- The Wallbox downloads the update from the internet itself and restarts, so its other entities are unavailable for a while. Home Assistant shows the update as in progress, without a percentage, until the Wallbox reports the new version. This can take several minutes. Do not disconnect the Wallbox from power meanwhile.
+- The Wallbox downloads the update from the internet itself and restarts, so its other entities are unavailable for a while. Home Assistant shows the update as in progress, without a percentage while the Wallbox downloads and installs it. During the restart that follows, the progress runs from 0 to 99% within 120 seconds, the time the web interface expects a restart to take. The update is complete as soon as the Wallbox reports the new version, which can be earlier or later. This can take several minutes in total. Do not disconnect the Wallbox from power meanwhile.
 - The update is not started while the Wallbox is charging or its charging state is unknown. Stop charging first.
 - A Wallbox connected to others in a mesh is not updated. Use the web interface instead.
 - The `Restart` button, phase switches and a second update are rejected until the update has finished. If its result stays unknown, for example because Home Assistant was restarted meanwhile, they are rejected for up to 25 minutes. Right after a restart of the Wallbox, wait about 3 minutes before you start an update.
+- If the Wallbox still reports a different version one minute after its restart, Home Assistant reports that the update failed.
 - The request is sent only once. If the Wallbox does not confirm the new version in time, Home Assistant reports an error although the update may still be running or complete. Check the installed version in the web interface before you try again.
 - Older versions are not offered. To go back to one, use the web interface.
 

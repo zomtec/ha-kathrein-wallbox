@@ -385,6 +385,9 @@
     "install_not_confirmed": {
       "message": "Aktualizace na verzi {version} byla vyžádána, ale nabíjecí stanice ji nepotvrdila. Než to zkusíte znovu, zkontrolujte nainstalovanou verzi ve webovém rozhraní."
     },
+    "install_wrong_version": {
+      "message": "Nabíjecí stanice se restartovala, ale běží na ní verze {installed_version} místo {version}. Aktualizace nebyla nainstalována."
+    },
     "install_running": {
       "message": "To není možné, dokud se instaluje aktualizace firmwaru."
     }

@@ -385,6 +385,9 @@
     "install_not_confirmed": {
       "message": "Oppdateringen til versjon {version} ble forespurt, men ladeboksen har ikke bekreftet den. Kontroller den installerte versjonen i webgrensesnittet før du prøver igjen."
     },
+    "install_wrong_version": {
+      "message": "Ladeboksen startet på nytt, men kjører versjon {installed_version} i stedet for {version}. Oppdateringen ble ikke installert."
+    },
     "install_running": {
       "message": "Dette er ikke mulig mens en fastvareoppdatering installeres."
     }

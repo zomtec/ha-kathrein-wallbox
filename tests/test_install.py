@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.kathrein_wallbox import coordinator
+from custom_components.kathrein_wallbox import coordinator, update
 from custom_components.kathrein_wallbox.const import CONF_UPDATE_REQUEST, DOMAIN
 from custom_components.kathrein_wallbox.model import (
     CHARGING_STATE_ADDRESS,
@@ -50,8 +50,11 @@ class FakeWebInterface:
         # Requests that stay unanswered after the start, while the Wallbox restarts.
         self.restart_requests = 2
         self.updates = True
+        # Answers after the restart that still contain the old version.
+        self.stale_answers = 0
         self.requests: list[dict[str, str]] = []
         self.on_start = None
+        self.silenced = asyncio.Event()
         self._token = 0
         self._silent = 0
 
@@ -65,6 +68,7 @@ class FakeWebInterface:
         status = HTTPStatus.OK
         if self._silent:
             self._silent -= 1
+            self.silenced.set()
             raise TimeoutError
         match query["action"]:
             case "login" if self.login_status == "ok":
@@ -75,8 +79,12 @@ class FakeWebInterface:
             case _ if query["user"] != f"token-{self._token}":
                 answer = {"status": "token"}
             case "get_version":
+                installed = self.installed
+                if self.starts and self.stale_answers:
+                    self.stale_answers -= 1
+                    installed = "2.9.3"
                 table = {
-                    "linuxVersion": self.installed,
+                    "linuxVersion": installed,
                     "otiVersion": self.latest,
                     "otiInfo": "",
                 }
@@ -314,6 +322,93 @@ async def test_missing_confirmation_is_reported(
     assert raised.value.translation_placeholders == {"version": "2.10.0"}
     assert web.starts == [START]
     assert state_of("update", "firmware") == STATE_ON
+
+
+async def test_old_version_right_after_the_restart_is_no_failure(
+    web, install, state_of
+) -> None:
+    """Give the Wallbox time to report the version it started with."""
+    web.stale_answers = 3
+
+    await install()
+
+    assert state_of("update", "firmware") == STATE_OFF
+
+
+async def test_wrong_version_after_the_restart_is_reported(
+    web, web_entry, install, state_of, monkeypatch
+) -> None:
+    """Do not wait any longer once the Wallbox stays on another version."""
+    monkeypatch.setattr(coordinator, "INSTALL_VERSION_SETTLE_S", 0.01)
+    web.updates = False
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await install()
+
+    assert raised.value.translation_key == "install_wrong_version"
+    assert raised.value.translation_placeholders == {
+        "version": "2.10.0",
+        "installed_version": "2.9.3",
+    }
+    assert state_of("update", "firmware") == STATE_ON
+    assert CONF_UPDATE_REQUEST not in web_entry.data
+
+
+@pytest.mark.parametrize("ends_token", [True, False], ids=["other-login", "running"])
+async def test_old_version_without_a_restart_is_no_failure(
+    web, install, monkeypatch, ends_token
+) -> None:
+    """Keep waiting while the Wallbox is still installing."""
+    monkeypatch.setattr(coordinator, "INSTALL_VERSION_SETTLE_S", 0)
+    monkeypatch.setattr(coordinator, "INSTALL_MAX_WAIT_S", 0.1)
+    web.updates = False
+    web.restart_requests = 0
+
+    async def on_start() -> None:
+        if not ends_token:
+            web._token -= 1
+
+    web.on_start = on_start
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await install()
+
+    assert raised.value.translation_key == "install_not_confirmed"
+
+
+async def test_progress_runs_during_the_restart(
+    hass, web, install, entity_id_of
+) -> None:
+    """Show no percentage before the restart and never complete it unconfirmed."""
+    firmware = hass.data["update"].get_entity(entity_id_of("update", "firmware"))
+    web.restart_requests = 10**9
+    seen = []
+
+    async def show(silent_for: float | None) -> None:
+        firmware.coordinator._install_silent_since = (
+            None if silent_for is None else hass.loop.time() - silent_for
+        )
+        delay = update.PROGRESS_INTERVAL * 1.5 * (len(seen) + 1)
+        async_fire_time_changed(hass, dt_util.utcnow() + delay)
+        attributes = hass.states.get(firmware.entity_id).attributes
+        assert attributes["in_progress"] is True
+        seen.append(attributes["update_percentage"])
+
+    async def on_start() -> None:
+        await show(None)
+
+    web.on_start = on_start
+    task = asyncio.create_task(install())
+    await web.silenced.wait()
+    for silent_for in (0, 60, 119.9, 500):
+        await show(silent_for)
+    web._silent = 0
+    await task
+
+    assert seen == [None, 0, 50, 99, 99]
+    attributes = hass.states.get(firmware.entity_id).attributes
+    assert attributes["in_progress"] is False
+    assert attributes["update_percentage"] is None
 
 
 @pytest.mark.parametrize("status", ["parameter", "locked"])

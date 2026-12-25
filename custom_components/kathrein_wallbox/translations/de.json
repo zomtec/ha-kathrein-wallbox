@@ -385,6 +385,9 @@
     "install_not_confirmed": {
       "message": "Das Update auf Version {version} wurde angefordert, aber die Wallbox hat es nicht bestätigt. Prüfe die installierte Version in der Weboberfläche, bevor du es erneut versuchst."
     },
+    "install_wrong_version": {
+      "message": "Die Wallbox hat neu gestartet, läuft aber mit Version {installed_version} statt {version}. Das Update wurde nicht installiert."
+    },
     "install_running": {
       "message": "Das ist nicht möglich, während ein Firmware Update installiert wird."
     }
