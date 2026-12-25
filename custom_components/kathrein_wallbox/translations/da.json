@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "EMS-ladestrømmen må højst være {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "Måleffekten skal angives i hele watt."
+    },
+    "target_power_below_minimum": {
+      "message": "Måleffekten skal være 0 W (pause opladning) eller mindst {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Ladebokse på 11 kW oplader på én fase med {min_single_phase} til {max_single_phase} W og på tre faser med {min_three_phases} til {max_three_phases} W. Værdier derimellem er ikke mulige."
+    },
     "write_failed": {
       "message": "Kunne ikke skrive til ladeboksen: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Ladestrøm"
+      },
+      "ems_target_power": {
+        "name": "Måleffekt"
       }
     },
     "select": {

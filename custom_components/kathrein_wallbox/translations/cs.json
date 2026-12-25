@@ -295,6 +295,15 @@
     "current_above_maximum": {
       "message": "Nabíjecí proud EMS nesmí překročit {max_current} A."
     },
+    "target_power_not_whole": {
+      "message": "Cílový výkon musí být zadán v celých wattech."
+    },
+    "target_power_below_minimum": {
+      "message": "Cílový výkon musí být 0 W (pozastavení nabíjení) nebo alespoň {min_power} W."
+    },
+    "target_power_gap_11_kw": {
+      "message": "Nabíjecí stanice s výkonem 11 kW nabíjejí jednofázově výkonem {min_single_phase} až {max_single_phase} W a třífázově výkonem {min_three_phases} až {max_three_phases} W. Hodnoty mezi tím nejsou možné."
+    },
     "write_failed": {
       "message": "Zápis do nabíjecí stanice se nezdařil: {error}"
     },
@@ -357,6 +366,9 @@
     "number": {
       "ems_charging_current": {
         "name": "Nabíjecí proud"
+      },
+      "ems_target_power": {
+        "name": "Cílový výkon"
       }
     },
     "select": {

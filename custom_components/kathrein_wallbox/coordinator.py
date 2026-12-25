@@ -50,10 +50,18 @@ from .model import (
     EMS_CONTROL_DISABLED,
     EMS_CONTROL_ENABLED,
     EMS_MAX_CHARGING_CURRENT_A,
+    EMS_MAX_SINGLE_PHASE_POWER_W,
     EMS_MIN_CHARGING_CURRENT_A,
+    EMS_MIN_TARGET_POWER_W,
+    EMS_MIN_THREE_PHASE_POWER_W,
+    EMS_TARGET_POWER_PAUSED_W,
     MAX_CURRENT_11_KW_A,
+    MAX_SINGLE_PHASE_POWER_11_KW_W,
+    MAX_TARGET_POWER_11_KW_W,
+    NOMINAL_VOLTAGE_V,
     ChargingState,
     WallboxDevice,
+    WallboxTargetPowerControl,
     finite,
 )
 from .web import (
@@ -202,6 +210,8 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._phase_switch_lock = asyncio.Lock()
         # While a switch pauses charging: the setpoint to write once it is done.
         self._held_setpoint: float | None = None
+        # While a switch pauses charging: a target power to write instead.
+        self._held_target_power: int | None = None
         self._cancel_settle_read: CALLBACK_TYPE | None = None
         # Held from sign-in to the last request, as a new login may end the old one.
         self.web_lock = asyncio.Lock()
@@ -337,14 +347,66 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             for field, value in writes:
                 if field == "charging_current" and self._held_setpoint is not None:
                     self._held_setpoint = value
+                    self._held_target_power = None
                     # Only a pause goes out now; a current waits for the relays.
                     if value != EMS_CHARGING_PAUSED_A:
                         continue
+                if field == "charging_current":
+                    await self._async_drop_waiting_target_power(value)
+                elif value == EMS_CONTROL_DISABLED and field == "control_register":
+                    await self._async_drop_waiting_target_power()
                 await self.device.ems_control.write(field, value)
                 if field == "charging_current":
                     self._setpoint = value
         # A debounced refresh would delay the read-back of a quick second write.
         await self.async_refresh()
+
+    async def async_set_target_power(self, power: int) -> None:
+        """Write the EMS target power, which also enables EMS control."""
+        self.validate_control_allowed()
+        async with self._report_write_errors(), self._ems_lock:
+            if self._held_setpoint is not None and power != EMS_TARGET_POWER_PAUSED_W:
+                # Waits for the relays like a charging current.
+                self._held_target_power = power
+            else:
+                await self.device.ems_control.write("target_power", power)
+                if power == EMS_TARGET_POWER_PAUSED_W:
+                    self._setpoint = EMS_CHARGING_PAUSED_A
+                    self._held_target_power = None
+                    if self._held_setpoint is not None:
+                        self._held_setpoint = EMS_CHARGING_PAUSED_A
+                else:
+                    # Unknown until read, so the keep-alive writes no old current.
+                    self._setpoint = None
+        await self.async_refresh()
+
+    async def _async_drop_waiting_target_power(
+        self, current: float | None = None
+    ) -> None:
+        """Replace a target power the Wallbox would still apply later on.
+
+        A three-phase power can wait for up to a minute and would then overwrite
+        whatever was written since. A single-phase power for the same current
+        replaces it without interrupting charging.
+        """
+        ems = self.device.ems_control
+        if not isinstance(ems, WallboxTargetPowerControl):
+            return
+        # Read now, as the Wallbox may have switched since the last poll.
+        await ems.async_update()
+        if not ems.waits_for_three_phases:
+            return
+        if current is None:
+            current = ems.charging_current
+        power = EMS_TARGET_POWER_PAUSED_W
+        if (
+            current is not None
+            and EMS_MIN_CHARGING_CURRENT_A <= current <= EMS_MAX_CHARGING_CURRENT_A
+        ):
+            power = min(
+                round(current * NOMINAL_VOLTAGE_V), EMS_MAX_SINGLE_PHASE_POWER_W
+            )
+        await ems.write("target_power", power)
 
     @asynccontextmanager
     async def _report_write_errors(self) -> AsyncIterator[None]:
@@ -389,8 +451,10 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                             # A read left from the last switch would see this pause.
                             self._async_cancel_settle_read()
                             setpoint = self._held_setpoint = current
-                            await ems.write("charging_current", EMS_CHARGING_PAUSED_A)
+                            await self._async_pause_for_switch()
                             self._setpoint = EMS_CHARGING_PAUSED_A
+                        else:
+                            await self._async_drop_waiting_target_power()
                     if setpoint is not None:
                         # Without the EMS lock, so new setpoints get through.
                         await self._async_wait_for_current_to_stop()
@@ -403,6 +467,15 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                         if self._setpoint != EMS_CHARGING_PAUSED_A:
                             self._async_schedule_settle_read()
             await self.async_refresh()
+
+    async def _async_pause_for_switch(self) -> None:
+        """Pause charging, together with a three-phase target power if there is one."""
+        ems = self.device.ems_control
+        if isinstance(ems, WallboxTargetPowerControl) and ems.is_three_phase_power:
+            # It no longer applies and could undo the switch later on.
+            await ems.write("target_power", EMS_TARGET_POWER_PAUSED_W)
+        else:
+            await ems.write("charging_current", EMS_CHARGING_PAUSED_A)
 
     @callback
     def _async_schedule_settle_read(self) -> None:
@@ -466,14 +539,18 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 await asyncio.sleep(RESTORE_RETRY_INTERVAL_S)
         finally:
             self._held_setpoint = None
+            self._held_target_power = None
 
     async def _async_write_held_setpoint(self, previous: float) -> None:
         """Write the held setpoint unless a newer one is already in place."""
         ems = self.device.ems_control
         async with self._ems_lock:
             setpoint = self._held_setpoint
+            if self._held_target_power is not None:
+                await ems.write("target_power", self._held_target_power)
+                self._setpoint = None
             # A pause from Home Assistant has been written already.
-            if setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
+            elif setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
                 await ems.async_update()
                 current = ems.charging_current
                 # Another energy manager's setpoint beats the one from before.
@@ -484,6 +561,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                     self._setpoint = setpoint
             # Cleared under the lock, so no later write gets held and lost.
             self._held_setpoint = None
+            self._held_target_power = None
 
     async def async_wait_for_phase_switch(self) -> None:
         """Wait until no phase switch is running."""
@@ -577,6 +655,37 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_key="current_above_maximum",
                 translation_placeholders={
                     "max_current": str(EMS_MAX_CHARGING_CURRENT_A)
+                },
+            )
+
+    def validate_target_power(self, power: float) -> None:
+        """Reject target powers the Wallbox cannot charge with.
+
+        The number entity already limits the maximum.
+        """
+        if not power.is_integer():
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_power_not_whole",
+            )
+        if EMS_TARGET_POWER_PAUSED_W < power < EMS_MIN_TARGET_POWER_W:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_power_below_minimum",
+                translation_placeholders={"min_power": str(EMS_MIN_TARGET_POWER_W)},
+            )
+        if (
+            self.device.identity.is_11_kw
+            and MAX_SINGLE_PHASE_POWER_11_KW_W < power < EMS_MIN_THREE_PHASE_POWER_W
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_power_gap_11_kw",
+                translation_placeholders={
+                    "min_single_phase": str(EMS_MIN_TARGET_POWER_W),
+                    "max_single_phase": str(MAX_SINGLE_PHASE_POWER_11_KW_W),
+                    "min_three_phases": str(EMS_MIN_THREE_PHASE_POWER_W),
+                    "max_three_phases": str(MAX_TARGET_POWER_11_KW_W),
                 },
             )
 
