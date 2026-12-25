@@ -34,6 +34,7 @@ async def test_diagnostics_of_a_reachable_wallbox(
     assert diagnostics["entry_state"] == "loaded"
     assert diagnostics["scan_interval_seconds"] == 15
     assert diagnostics["allow_control"] is True
+    assert diagnostics["control_method"] == "current_and_phases"
     assert diagnostics["meter_detected"] is False
     assert diagnostics["mapping_version"] == 0
     assert diagnostics["last_update_success"] is True

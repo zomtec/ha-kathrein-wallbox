@@ -56,11 +56,11 @@ async def _async_call(hass, entry, service, service_data) -> None:
         (SERVICE_SET_EMS_CONTROL_ENABLED, {"enabled": False}, 0x00A0, 0),
         (SERVICE_SET_RELAY_MATRIX, {"value": "phase_1"}, 0x00A1, 1),
         (SERVICE_SET_RELAY_MATRIX, {"value": "three_phases"}, 0x00A1, 7),
-        (SERVICE_SET_CHARGING_CURRENT, {"value": "20"}, 0x00A2, 20000),
+        (SERVICE_SET_CHARGING_CURRENT, {"value": "20"}, 0x00A2, 19980),
         (SERVICE_SET_CHARGING_CURRENT, {"value": "0"}, 0x00A2, 0),
         (SERVICE_SET_CHARGING_CURRENT, {"value": 6}, 0x00A2, 6000),
-        (SERVICE_SET_CHARGING_CURRENT, {"value": 13}, 0x00A2, 13000),
-        (SERVICE_SET_CHARGING_CURRENT, {"value": 32.0}, 0x00A2, 32000),
+        (SERVICE_SET_CHARGING_CURRENT, {"value": 13}, 0x00A2, 12960),
+        (SERVICE_SET_CHARGING_CURRENT, {"value": 32.0}, 0x00A2, 31980),
         (SERVICE_SET_TIMEOUT_PERIOD, {"value": "0"}, 0x00A3, 0),
         (SERVICE_SET_TIMEOUT_PERIOD, {"value": 0}, 0x00A3, 0),
         (SERVICE_SET_TIMEOUT_PERIOD, {"value": "60"}, 0x00A3, 60),
@@ -72,7 +72,7 @@ async def _async_call(hass, entry, service, service_data) -> None:
             7,
         ),
         (SERVICE_SET_TIMEOUT_FALLBACK_CURRENT, {"value": "0"}, 0x00A5, 0),
-        (SERVICE_SET_TIMEOUT_FALLBACK_CURRENT, {"value": 7}, 0x00A5, 7000),
+        (SERVICE_SET_TIMEOUT_FALLBACK_CURRENT, {"value": 7}, 0x00A5, 6960),
     ],
 )
 async def test_ems_services_write_expected_register(
@@ -138,7 +138,7 @@ async def test_ems_services_reject_unsupported_values(
 @pytest.mark.parametrize(
     "service", [SERVICE_SET_CHARGING_CURRENT, SERVICE_SET_TIMEOUT_FALLBACK_CURRENT]
 )
-@pytest.mark.parametrize("value", [1, "5", -1])
+@pytest.mark.parametrize("value", [1, "5", 5.999, -1, "nan"])
 async def test_ems_services_reject_current_below_minimum(
     hass, mock_modbus_unit, ems_entry, service, value
 ) -> None:
@@ -154,7 +154,7 @@ async def test_ems_services_reject_current_below_minimum(
 @pytest.mark.parametrize(
     "service", [SERVICE_SET_CHARGING_CURRENT, SERVICE_SET_TIMEOUT_FALLBACK_CURRENT]
 )
-@pytest.mark.parametrize("value", [33, "40"])
+@pytest.mark.parametrize("value", [32.01, "40", "inf"])
 async def test_ems_services_reject_current_above_maximum(
     hass, mock_modbus_unit, ems_entry, service, value
 ) -> None:
@@ -177,14 +177,14 @@ async def test_ems_services_reject_current_above_maximum(
 async def test_11_kw_wallbox_accepts_maximum_ems_current(
     hass, mock_modbus_unit, entry, setup_integration, service, value, address
 ) -> None:
-    """Allow exactly 16 A on an 11 kW wallbox."""
+    """Allow 16 A on an 11 kW Wallbox, which releases 15.96 A."""
     mock_modbus_unit.holding[DEVICE_INFO_ADDRESS] = DEVICE_INFO_11_KW
     mock_modbus_unit.holding[EMS_CONTROL_ADDRESS] = 0x8000
     await setup_integration()
 
     await _async_call(hass, entry, service, {"value": value})
 
-    assert mock_modbus_unit.writes[-1] == (address, [16000])
+    assert mock_modbus_unit.writes[-1] == (address, [15960])
 
 
 @pytest.mark.parametrize(
@@ -199,7 +199,7 @@ async def test_11_kw_wallbox_rejects_ems_current_above_limit(
     await setup_integration()
 
     with pytest.raises(ServiceValidationError) as error:
-        await _async_call(hass, entry, service, {"value": "20"})
+        await _async_call(hass, entry, service, {"value": "16.01"})
 
     assert error.value.translation_key == "current_limit_11_kw"
     assert error.value.translation_placeholders == {"max_current": "16"}
@@ -207,18 +207,31 @@ async def test_11_kw_wallbox_rejects_ems_current_above_limit(
 
 
 @pytest.mark.parametrize(
-    "service", [SERVICE_SET_CHARGING_CURRENT, SERVICE_SET_TIMEOUT_FALLBACK_CURRENT]
+    ("service", "address"),
+    [
+        (SERVICE_SET_CHARGING_CURRENT, 0x00A2),
+        (SERVICE_SET_TIMEOUT_FALLBACK_CURRENT, 0x00A5),
+    ],
 )
-@pytest.mark.parametrize("value", [16.5, "6.5"])
-async def test_ems_services_reject_fractional_current(
-    hass, mock_modbus_unit, ems_entry, service, value
+@pytest.mark.parametrize(
+    ("value", "register"),
+    [
+        (6, 6000),
+        ("6.059", 6000),
+        (6.06, 6060),
+        (7.2, 7200),
+        (7.246, 7200),
+        (16.5, 16500),
+        (32, 31980),
+    ],
+)
+async def test_ems_services_round_currents_down_like_the_wallbox(
+    hass, mock_modbus_unit, ems_entry, service, address, value, register
 ) -> None:
-    """Reject fractions of an ampere with a translated error instead of rounding."""
-    with pytest.raises(ServiceValidationError) as error:
-        await _async_call(hass, ems_entry, service, {"value": value})
+    """Write what the Wallbox releases: whole steps of 0.06 A."""
+    await _async_call(hass, ems_entry, service, {"value": value})
 
-    assert error.value.translation_key == "current_not_whole"
-    assert mock_modbus_unit.writes == []
+    assert mock_modbus_unit.writes[-1] == (address, [register])
 
 
 def _other_device_id(hass) -> str:
@@ -330,7 +343,7 @@ async def test_ems_control_service_enables_disabled_ems_control(
     ("service", "value", "address", "register"),
     [
         (SERVICE_SET_RELAY_MATRIX, "phase_1", 0x00A1, 1),
-        (SERVICE_SET_CHARGING_CURRENT, 13, 0x00A2, 13000),
+        (SERVICE_SET_CHARGING_CURRENT, 13, 0x00A2, 12960),
     ],
 )
 async def test_ems_setpoint_services_enable_disabled_ems_control(

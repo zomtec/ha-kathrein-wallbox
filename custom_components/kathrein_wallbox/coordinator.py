@@ -34,9 +34,11 @@ from modbus_connection.model import UpdateReport
 from .const import (
     CONF_METER_DETECTED,
     CONF_UPDATE_REQUEST,
+    CONTROL_METHOD_POWER,
     DEVICE_NAME,
     DOMAIN,
     get_allow_control,
+    get_control_method,
     get_scan_interval,
 )
 from .model import (
@@ -63,7 +65,6 @@ from .model import (
     WallboxDevice,
     WallboxTargetPowerControl,
     finite,
-    round_down_target_power,
 )
 from .web import (
     UPDATE_START_MAX_S,
@@ -212,8 +213,6 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         self._phase_switch_lock = asyncio.Lock()
         # While a switch pauses charging: the setpoint to write once it is done.
         self._held_setpoint: float | None = None
-        # While a switch pauses charging: a target power to write instead.
-        self._held_target_power: int | None = None
         self._cancel_settle_read: CALLBACK_TYPE | None = None
         # Held from sign-in to the last request, as a new login may end the old one.
         self.web_lock = asyncio.Lock()
@@ -316,7 +315,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         )
 
     async def async_write_ems(
-        self, field: str, value: int, *, enable_ems: bool = False
+        self, field: str, value: float, *, enable_ems: bool = False
     ) -> None:
         """Write an allowed EMS field, optionally enabling EMS control first."""
         self.validate_control_allowed()
@@ -327,12 +326,12 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             await asyncio.shield(
                 self.config_entry.async_create_task(
                     self.hass,
-                    self._async_switch_phases(value, enable_ems=enable_ems),
+                    self._async_switch_phases(int(value), enable_ems=enable_ems),
                     "EMS phase switch",
                 )
             )
             return
-        writes = [(field, value)]
+        writes: list[tuple[str, float]] = [(field, value)]
         if enable_ems:
             # Setpoints only take effect while EMS control is enabled.
             writes.insert(0, ("control_register", EMS_CONTROL_ENABLED))
@@ -343,13 +342,12 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         value = EMS_CONTROL_ENABLED if enabled else EMS_CONTROL_DISABLED
         await self._async_write_ems_fields([("control_register", value)])
 
-    async def _async_write_ems_fields(self, writes: list[tuple[str, int]]) -> None:
+    async def _async_write_ems_fields(self, writes: list[tuple[str, float]]) -> None:
         """Write EMS fields in order, report device failures and refresh."""
         async with self._report_write_errors(), self._ems_lock:
             for field, value in writes:
                 if field == "charging_current" and self._held_setpoint is not None:
                     self._held_setpoint = value
-                    self._held_target_power = None
                     # Only a pause goes out now; a current waits for the relays.
                     if value != EMS_CHARGING_PAUSED_A:
                         continue
@@ -364,23 +362,15 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         await self.async_refresh()
 
     async def async_set_target_power(self, power: int) -> None:
-        """Write the EMS target power for whole amperes and enable EMS control."""
+        """Write the EMS target power, which also enables EMS control."""
         self.validate_control_allowed()
-        power = round_down_target_power(power)
         async with self._report_write_errors(), self._ems_lock:
-            if self._held_setpoint is not None and power != EMS_TARGET_POWER_PAUSED_W:
-                # Waits for the relays like a charging current.
-                self._held_target_power = power
-            else:
-                await self.device.ems_control.write("target_power", power)
-                if power == EMS_TARGET_POWER_PAUSED_W:
-                    self._setpoint = EMS_CHARGING_PAUSED_A
-                    self._held_target_power = None
-                    if self._held_setpoint is not None:
-                        self._held_setpoint = EMS_CHARGING_PAUSED_A
-                else:
-                    # Unknown until read, so the keep-alive writes no old current.
-                    self._setpoint = None
+            await self.device.ems_control.write("target_power", power)
+            # A derived current is unknown until read, so the keep-alive writes no
+            # old one.
+            self._setpoint = (
+                EMS_CHARGING_PAUSED_A if power == EMS_TARGET_POWER_PAUSED_W else None
+            )
         await self.async_refresh()
 
     async def _async_drop_waiting_target_power(
@@ -542,18 +532,14 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 await asyncio.sleep(RESTORE_RETRY_INTERVAL_S)
         finally:
             self._held_setpoint = None
-            self._held_target_power = None
 
     async def _async_write_held_setpoint(self, previous: float) -> None:
         """Write the held setpoint unless a newer one is already in place."""
         ems = self.device.ems_control
         async with self._ems_lock:
             setpoint = self._held_setpoint
-            if self._held_target_power is not None:
-                await ems.write("target_power", self._held_target_power)
-                self._setpoint = None
             # A pause from Home Assistant has been written already.
-            elif setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
+            if setpoint is not None and setpoint != EMS_CHARGING_PAUSED_A:
                 await ems.async_update()
                 current = ems.charging_current
                 # Another energy manager's setpoint beats the one from before.
@@ -564,7 +550,6 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                     self._setpoint = setpoint
             # Cleared under the lock, so no later write gets held and lost.
             self._held_setpoint = None
-            self._held_target_power = None
 
     async def async_wait_for_phase_switch(self) -> None:
         """Wait until no phase switch is running."""
@@ -631,14 +616,36 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_key="control_not_allowed",
             )
 
-    def validate_ems_current(self, current: float) -> None:
-        """Reject EMS currents the Wallbox cannot charge with."""
-        if not current.is_integer():
+    @property
+    def controls_target_power(self) -> bool:
+        """Return whether Home Assistant sets the target power."""
+        return (
+            self.control_allowed
+            # Fixed until the next setup, unlike the identity, so that the entities
+            # and the actions always agree.
+            and isinstance(self.device.ems_control, WallboxTargetPowerControl)
+            and get_control_method(self.config_entry) == CONTROL_METHOD_POWER
+        )
+
+    @property
+    def controls_current(self) -> bool:
+        """Return whether Home Assistant sets the charging current and the phases."""
+        return self.control_allowed and not self.controls_target_power
+
+    def validate_current_control(self) -> None:
+        """Reject a charging current or phases while the target power is set instead."""
+        if self.controls_target_power:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
-                translation_key="current_not_whole",
+                translation_key="target_power_control",
             )
-        if current != EMS_CHARGING_PAUSED_A and current < EMS_MIN_CHARGING_CURRENT_A:
+
+    def validate_ems_current(self, current: float) -> None:
+        """Reject EMS currents the Wallbox cannot charge with."""
+        # Negated, so that NaN is rejected as well.
+        if current != EMS_CHARGING_PAUSED_A and not (
+            current >= EMS_MIN_CHARGING_CURRENT_A
+        ):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="current_below_minimum",

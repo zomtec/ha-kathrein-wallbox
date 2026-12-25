@@ -16,6 +16,7 @@ from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .model import (
     EMS_RELAY_MATRIX_OPTIONS,
     EMS_TIMEOUT_PERIODS_S,
+    round_down_current,
 )
 
 ATTR_ENABLED = "enabled"
@@ -49,7 +50,7 @@ class EmsSetpointService:
     name: str
     field: str
     value_schema: Callable[[Any], Any]
-    to_register: Callable[[Any], int]
+    to_register: Callable[[Any], float]
     is_current: bool = False
     enables_ems: bool = False
 
@@ -66,7 +67,7 @@ EMS_SETPOINT_SERVICES = (
         name=SERVICE_SET_CHARGING_CURRENT,
         field="charging_current",
         value_schema=EMS_CURRENT_AMPERES,
-        to_register=int,
+        to_register=round_down_current,
         is_current=True,
         enables_ems=True,
     ),
@@ -88,7 +89,7 @@ EMS_SETPOINT_SERVICES = (
         name=SERVICE_SET_TIMEOUT_FALLBACK_CURRENT,
         field="timeout_fallback_current",
         value_schema=EMS_CURRENT_AMPERES,
-        to_register=int,
+        to_register=round_down_current,
         is_current=True,
     ),
 )
@@ -131,7 +132,9 @@ def _setpoint_handler(
     async def _async_handle(call: ServiceCall) -> None:
         coordinator = _get_coordinator(hass, call.data[ATTR_DEVICE_ID])
         coordinator.validate_control_allowed()
-        if not service.enables_ems:
+        if service.enables_ems:
+            coordinator.validate_current_control()
+        else:
             _validate_ems_enabled(coordinator)
         value = call.data[ATTR_VALUE]
         if service.is_current:

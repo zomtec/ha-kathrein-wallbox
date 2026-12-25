@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Courant de charge et phases",
+        "target_power": "Puissance cible"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Phase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Consigne de courant",
-          "description": "Courant demandé par l’EMS, en ampères : 0 ou de 6 à 32 A par pas de 1 A. 0 A met la charge en pause et n’autorise aucun courant de charge."
+          "description": "Courant demandé par l’EMS, en ampères : 0 ou de 6 à 32 A, arrondi vers le bas par pas de 0,06 A comme le fait la wallbox. 0 A met la charge en pause et n’autorise aucun courant de charge."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Courant de repli",
-          "description": "Courant de repli en ampères : 0 ou de 6 à 32 A par pas de 1 A. 0 A met la charge en pause et n’autorise aucun courant de charge."
+          "description": "Courant de repli en ampères : 0 ou de 6 à 32 A, arrondi vers le bas par pas de 0,06 A comme le fait la wallbox. 0 A met la charge en pause et n’autorise aucun courant de charge."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Choisir le mode de commande",
+        "description": "Cette wallbox peut être commandée de deux façons. Vous pourrez modifier ce choix plus tard dans les options de l’intégration.",
+        "data": {
+          "control_method": "Mode de commande"
+        },
+        "data_description": {
+          "control_method": "Courant de charge et phases : vous définissez les deux. Puissance cible : vous définissez la puissance, et la wallbox choisit elle-même le courant et les phases. Seules les commandes du mode choisi sont créées."
+        }
+      },
       "reconfigure": {
         "title": "Modifier la connexion à la wallbox Kathrein",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Paramètres d’interrogation et de commande",
         "data": {
           "scan_interval": "Intervalle d’interrogation (secondes)",
-          "allow_control": "Autoriser la commande par Home Assistant"
+          "allow_control": "Autoriser la commande par Home Assistant",
+          "control_method": "Mode de commande"
         },
         "data_description": {
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
-          "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc."
+          "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc.",
+          "control_method": "Courant de charge et phases : vous définissez les deux. Puissance cible : vous définissez la puissance, et la wallbox choisit elle-même le courant et les phases. Seules les commandes du mode choisi sont créées."
+        }
+      },
+      "control_method": {
+        "title": "Choisir le mode de commande",
+        "data": {
+          "control_method": "Mode de commande"
+        },
+        "data_description": {
+          "control_method": "Courant de charge et phases : vous définissez les deux. Puissance cible : vous définissez la puissance, et la wallbox choisit elle-même le courant et les phases. Seules les commandes du mode choisi sont créées."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "La commande par Home Assistant n’est pas autorisée. Autorisez-la d’abord dans les options de l’intégration."
     },
+    "target_power_control": {
+      "message": "L’intégration commande la wallbox par la puissance cible. Pour définir le courant de charge ou les phases, modifiez d’abord le mode de commande dans les options de l’intégration."
+    },
     "current_below_minimum": {
       "message": "Le courant de charge EMS doit être de 0 A (mise en pause de la charge) ou d’au moins {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "Le courant de charge EMS doit être indiqué en ampères entiers, par exemple 6 A ou 16 A."
     },
     "current_limit_11_kw": {
       "message": "Les wallbox de 11 kW prennent en charge un courant de charge EMS maximal de {max_current} A."

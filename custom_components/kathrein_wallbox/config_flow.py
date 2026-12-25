@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, NamedTuple
 
 import probatio
 from homeassistant import config_entries
@@ -22,9 +22,12 @@ from modbus_connection import ModbusError
 
 from .const import (
     CONF_ALLOW_CONTROL,
+    CONF_CONTROL_METHOD,
     CONF_PROXY_HOST,
     CONF_PROXY_PORT,
     CONF_UNIT_ID,
+    CONTROL_METHOD_CURRENT,
+    CONTROL_METHODS,
     DEFAULT_ALLOW_CONTROL,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
@@ -39,6 +42,7 @@ from .const import (
     MIN_UNIT_ID,
     SUPPORTED_MAPPING_VERSIONS,
     get_allow_control,
+    get_control_method,
     get_scan_interval,
     without_proxy,
 )
@@ -118,6 +122,17 @@ OPTIONS_SCHEMA = probatio.Schema(
         probatio.Optional(CONF_ALLOW_CONTROL): bool,
     }
 )
+CONTROL_METHOD_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(CONF_CONTROL_METHOD): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(CONTROL_METHODS),
+                mode=selector.SelectSelectorMode.LIST,
+                translation_key=CONF_CONTROL_METHOD,
+            )
+        )
+    }
+)
 DEFAULT_OPTIONS = {
     CONF_SCAN_INTERVAL: int(DEFAULT_SCAN_INTERVAL.total_seconds()),
     CONF_ALLOW_CONTROL: DEFAULT_ALLOW_CONTROL,
@@ -131,6 +146,14 @@ SETUP_DEFAULTS = {
 
 class InvalidWallbox(Exception):
     """Raised when the device does not report a supported mapping."""
+
+
+class ValidatedWallbox(NamedTuple):
+    """What a flow needs to know about a Wallbox it has read."""
+
+    serial: str
+    device_type: str
+    supports_target_power: bool
 
 
 def _sections(*, removable_password: bool = False) -> dict[Any, Any]:
@@ -159,7 +182,7 @@ def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
 
 async def _async_validate_input(
     hass: HomeAssistant, user_input: dict[str, Any]
-) -> tuple[str, str]:
+) -> ValidatedWallbox:
     """Check the mapping version and retrieve the device identity."""
     identity = await async_read_identity(hass, user_input)
     if (
@@ -167,12 +190,16 @@ async def _async_validate_input(
         or not identity.serial
     ):
         raise InvalidWallbox
-    return identity.serial, identity.device_type or DEVICE_NAME
+    return ValidatedWallbox(
+        identity.serial,
+        identity.device_type or DEVICE_NAME,
+        identity.supports_target_power,
+    )
 
 
 async def _async_validate_for_form(
     hass: HomeAssistant, user_input: dict[str, Any], errors: dict[str, str]
-) -> tuple[str, str] | None:
+) -> ValidatedWallbox | None:
     """Return the device identity, or None after adding the matching form error."""
     if (CONF_PROXY_HOST in user_input) != (CONF_PROXY_PORT in user_input):
         errors["base"] = ERROR_INCOMPLETE_PROXY
@@ -211,11 +238,11 @@ async def _async_reports_serial(
 ) -> bool:
     """Return whether the connection reaches the Wallbox with this serial number."""
     try:
-        reported_serial, _ = await _async_validate_input(hass, dict(connection_data))
+        wallbox = await _async_validate_input(hass, dict(connection_data))
     except (InvalidWallbox, HomeAssistantError, ModbusError) as err:
         _LOGGER.debug("No Wallbox at %s: %s", connection_data[CONF_HOST], err)
         return False
-    return reported_serial == serial
+    return wallbox.serial == serial
 
 
 async def _async_wallbox_moved(
@@ -235,6 +262,8 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
     _discovered_host: str
+    # Kept while the control method is chosen.
+    _new_entry: dict[str, Any]
 
     @staticmethod
     @callback
@@ -253,17 +282,40 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult | None:
         """Create the entry if the device validates, otherwise add form errors."""
         user_input = {**SETUP_DEFAULTS, **_flatten_sections(user_input)}
-        identity = await _async_validate_for_form(self.hass, user_input, errors)
-        if identity is None:
+        wallbox = await _async_validate_for_form(self.hass, user_input, errors)
+        if wallbox is None:
             return None
-        serial, device_type = identity
+        serial = wallbox.serial
         await self.async_set_unique_id(serial, raise_on_progress=raise_on_progress)
         self._abort_if_unique_id_configured()
         if not await _async_validate_web_access(self.hass, user_input, serial, errors):
             return None
         options = {key: user_input[key] for key in DEFAULT_OPTIONS}
         data = {key: value for key, value in user_input.items() if key not in options}
-        return self.async_create_entry(title=device_type, data=data, options=options)
+        self._new_entry = {
+            "title": wallbox.device_type,
+            "data": data,
+            "options": options,
+        }
+        if options[CONF_ALLOW_CONTROL] and wallbox.supports_target_power:
+            return await self.async_step_control_method()
+        return self.async_create_entry(**self._new_entry)
+
+    async def async_step_control_method(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose the setpoints for a Wallbox that supports the target power."""
+        default = {CONF_CONTROL_METHOD: CONTROL_METHOD_CURRENT}
+        if user_input is not None:
+            self._new_entry["options"] |= default | user_input
+            return self.async_create_entry(**self._new_entry)
+
+        return self.async_show_form(
+            step_id="control_method",
+            data_schema=self.add_suggested_values_to_schema(
+                CONTROL_METHOD_SCHEMA, default
+            ),
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -341,9 +393,9 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data = {**without_proxy(entry.data), **_flatten_sections(user_input)}
             if data.pop(CONF_REMOVE_PASSWORD, False):
                 data.pop(CONF_PASSWORD, None)
-            identity = await _async_validate_for_form(self.hass, data, errors)
-            if identity is not None:
-                serial, _ = identity
+            wallbox = await _async_validate_for_form(self.hass, data, errors)
+            if wallbox is not None:
+                serial = wallbox.serial
                 await self.async_set_unique_id(serial)
                 self._abort_if_unique_id_mismatch()
                 # A web interface that is down must not block other changes.
@@ -394,22 +446,63 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class KathreinWallboxOptionsFlowHandler(config_entries.OptionsFlowWithReload):
-    """Handle the polling interval and control permission after initial setup."""
+    """Handle the polling interval and control settings after initial setup."""
+
+    _options: dict[str, Any]
+
+    @property
+    def _supports_target_power(self) -> bool:
+        """Return whether the Wallbox of a loaded entry supports the target power."""
+        return (
+            self.config_entry.state is config_entries.ConfigEntryState.LOADED
+            and self.config_entry.runtime_data.device.identity.supports_target_power
+        )
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Edit the options; connection settings belong to reconfigure."""
+        entry = self.config_entry
+        allow_control = get_allow_control(entry)
         current = {
-            CONF_SCAN_INTERVAL: int(
-                get_scan_interval(self.config_entry).total_seconds()
-            ),
-            CONF_ALLOW_CONTROL: get_allow_control(self.config_entry),
+            **entry.options,
+            CONF_SCAN_INTERVAL: int(get_scan_interval(entry).total_seconds()),
+            CONF_ALLOW_CONTROL: allow_control,
         }
         if user_input is not None:
-            return self.async_create_entry(data={**current, **user_input})
+            self._options = {**current, **user_input}
+            if (
+                self._options[CONF_ALLOW_CONTROL]
+                and not allow_control
+                and self._supports_target_power
+            ):
+                return await self.async_step_control_method()
+            return self.async_create_entry(data=self._options)
 
+        schema = OPTIONS_SCHEMA
+        # A form cannot react to its own fields, so a second step asks for the
+        # method when control is only being allowed now.
+        if allow_control and self._supports_target_power:
+            schema = schema.extend(CONTROL_METHOD_SCHEMA.schema)
+            current[CONF_CONTROL_METHOD] = get_control_method(entry)
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, current),
+            data_schema=self.add_suggested_values_to_schema(schema, current),
+        )
+
+    async def async_step_control_method(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose the setpoints once control has been allowed."""
+        current = {CONF_CONTROL_METHOD: get_control_method(self.config_entry)}
+        if user_input is not None:
+            return self.async_create_entry(
+                data={**self._options, **current, **user_input}
+            )
+
+        return self.async_show_form(
+            step_id="control_method",
+            data_schema=self.add_suggested_values_to_schema(
+                CONTROL_METHOD_SCHEMA, current
+            ),
         )

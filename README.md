@@ -56,9 +56,9 @@ Copy `custom_components/kathrein_wallbox` into the `custom_components` directory
 1. In Home Assistant, open **Settings > Devices & services > Add integration** and search for **Kathrein Wallbox**, or use the setup button above after installation.
 2. Enter the host or IP address of the Wallbox itself. If you use a Modbus proxy, see [Modbus proxy](#modbus-proxy). The default Modbus TCP port is `502`; the default unit ID is `0` (recommended by the register manual).
 3. Choose a polling interval. It defaults to `15` seconds and can be set from `5` to `300` seconds.
-4. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant).
+4. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant). If you turn it on for a Wallbox with mapping version `0x0003`, the next step asks for the [control method](#control-method).
 
-To change the host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval and **Allow control by Home Assistant** are changed in the integration options (**Configure**).
+To change the host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval, **Allow control by Home Assistant** and the control method are changed in the integration options (**Configure**).
 
 The Wallbox must report mapping version `0x0002` or `0x0003` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
 
@@ -95,7 +95,7 @@ On every start, the integration also compares the serial number with the one of 
 | Charging | Charging state, session duration and energy, granted charging current and power; authorization tag and session ID of the current or last charging session. |
 | EVSE diagnostics | Proximity pilot (PP) and control pilot (CP) states; relay states; EVSE fault flags. |
 | EMS | Readbacks for the timeout period and the timeout fallback phases and current. |
-| EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 1 A steps) and `Phases` select (`Phase 1` or `3 Phases`). With mapping version `0x0003`, also a `Target power` number input box in W, see [Target power](#target-power). |
+| EMS controls | `Charging current` number input box (0 A to pause, or 6 to 32 A in 0.06 A steps) and `Phases` select (`Phase 1` or `3 Phases`). With the [control method](#control-method) **Target power**, a `Target power` number input box in W instead. |
 | EMS diagnostics | `EMS control` binary sensor showing whether EMS control is active, whether turned on by Home Assistant or by another energy manager. |
 | Restart | `Restart` button. Created only when a [web interface password](#web-interface-password) is stored. See [Restarting the Wallbox](#restarting-the-wallbox). |
 | Firmware | `Firmware` update entity with the installed and the latest version and the release notes. Created only when a [web interface password](#web-interface-password) is stored. See [Firmware updates](#firmware-updates). |
@@ -126,15 +126,28 @@ Leave the option off if another energy manager controls the Wallbox. Turn it on 
 
 When you allow control again, Home Assistant creates them again and restores their settings, such as entity ID, name, and area; entities you disabled yourself stay disabled.
 
+### Control method
+
+A Wallbox with mapping version `0x0003` can be controlled in two ways. Choose one under **Control method**:
+
+| Control method | Entities | Who chooses current and phases |
+| --- | --- | --- |
+| **Charging current and phases** (default) | `Charging current`, `Phases` | You |
+| **Target power** | `Target power` | The Wallbox, see [Target power](#target-power) |
+
+Only the entities of the chosen method exist. With **Target power**, the services `set_charging_current` and `set_relay_matrix` are rejected with an error, so they cannot overwrite the target power.
+
+In the integration options (**Configure**), the choice is shown below **Allow control by Home Assistant** while control is allowed. If you are only just allowing control, the next step asks for it. The Wallbox must be connected for this. With mapping version `0x0002`, there is no choice and the integration always uses charging current and phases.
+
 ## EMS controls
 
 The number and select entities write the same EMS registers as the services below and can be used on dashboards or by tools such as evcc:
 
 | Entity | Register | Values |
 | --- | --- | --- |
-| `Charging current` number | `0x00A2` | `0` pauses charging; otherwise `6` to `32` A in 1 A steps, or `6` to `16` A on an 11 kW Wallbox. `1` to `5` A and values that are not whole amperes are rejected with an error and nothing is written, as with the services. |
+| `Charging current` number | `0x00A2` | `0` pauses charging; otherwise `6` to `32` A, or `6` to `16` A on an 11 kW Wallbox, rounded down to [0.06 A steps](#rounding-of-the-charging-current). Other values are rejected with an error and nothing is written, as with the services. |
 | `Phases` select | `0x00A1` | `Phase 1` or `3 Phases`. |
-| `Target power` number | `0x00A6` | Only with mapping version `0x0003`. `0` pauses charging; see [Target power](#target-power) for the other values. |
+| `Target power` number | `0x00A6` | Only with the control method **Target power**, in whole watts. `0` pauses charging; see [Target power](#target-power) for the other values. |
 
 These entities only exist while control by Home Assistant is allowed. Every write from them first enables EMS control (`0x00A0`).
 
@@ -147,9 +160,13 @@ To hand the Wallbox back to its own control, call `set_ems_control_enabled` with
 
 After every write, from these entities or from the services, the integration reads the Wallbox again so the readback sensors update right away.
 
+### Rounding of the charging current
+
+With normal charging, the Wallbox tells the car the available current through the duty cycle of the CP signal. It sets this in steps of `0.06` A and cuts off the rest. The integration rounds the charging current down in the same way before writing it, so the entity shows what the Wallbox really releases. For example, `7.25` A becomes `7.2` A, `10` A becomes `9.96` A, and `16` A becomes `15.96` A. This also applies to the timeout fallback current.
+
 ### Target power
 
-With mapping version `0x0003`, the Wallbox can derive the charging current and the phases from a target power. Set it with the `Target power` number instead of setting `Charging current` and `Phases`:
+With the [control method](#control-method) **Target power**, the Wallbox derives the charging current and the phases from a target power:
 
 | Wallbox | Pause | One phase | Three phases |
 | --- | --- | --- | --- |
@@ -158,13 +175,12 @@ With mapping version `0x0003`, the Wallbox can derive the charging current and t
 
 Other values are rejected with an error and nothing is written. The limits assume 230 V, so the actual power can differ slightly.
 
-- The target power is rounded down to whole amperes before it is written: in steps of `230` W on one phase and `690` W on three phases. For example, `5000` W becomes `4830` W (`7` A on three phases), and the entity then shows `4830` W.
+- Every whole watt is written unchanged. With normal charging, the Wallbox rounds the current down itself, see [Rounding of the charging current](#rounding-of-the-charging-current).
 - The Wallbox switches the phases itself. It switches to one phase at once, but to three phases only `60 s` after the last single-phase target power. Until then it charges on one phase.
 - Writing a target power turns on EMS control.
-- The last setting wins. If you set a charging current, select phases, or turn EMS control off while the Wallbox still waits to switch to three phases, the integration first replaces the waiting target power, so it cannot take effect later. Another energy manager that writes current or phases does not do this.
-- If the charging current or the phases are set instead, also by another energy manager, the entity shows the matching power, calculated with 230 V. For example, `10` A on three phases is `6900` W. Nothing is written to the Wallbox for that.
-- A 22 kW Wallbox can charge on one phase with more than `4139` W if you set the current and phases, for example `7360` W at `32` A. The entity shows this power, but setting the same value as target power charges on three phases.
-- The entity appears or disappears by itself when a firmware update changes the mapping version.
+- If you turn EMS control off, or change the control method and then set a charging current or phases, while the Wallbox still waits to switch to three phases, the integration first replaces the waiting target power, so it cannot take effect later. Another energy manager that writes current or phases does not do this.
+- If another energy manager sets the charging current or the phases, the entity shows the matching power, calculated with 230 V. For example, `10` A on three phases is `6900` W. Nothing is written to the Wallbox for that.
+- A 22 kW Wallbox can charge on one phase with more than `4139` W if the current and phases are set, for example `7360` W at `32` A. The entity shows this power, but setting the same value as target power charges on three phases.
 
 ### Phase switching
 
@@ -176,7 +192,7 @@ So that the relays switch without load, the `Phases` select and the `set_relay_m
 
 The select and the action finish only after these steps, so they can take a little over `5 s`. If the setpoint is `0` A or a cancel value, or the phases stay the same, only the phases are written. EMS control is enabled first, as with every write, also if it was off before.
 
-A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. The same applies to a target power. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
+A charging current set from Home Assistant during the switch is applied after the phases are written, so the relays still switch without load; the number entity shows `0` A until then, and the last setting wins. A pause takes effect at once. A setpoint another energy manager writes to the Wallbox during the wait is kept, unless Home Assistant sets a current as well. A pause that another system writes directly to the Wallbox during the wait cannot be told apart from the integration's own `0` A and is overwritten by the previous setpoint.
 
 If writing the phases fails, the integration restores the setpoint and reports the error. If restoring the setpoint fails, it is tried again every second for about `10 s`, and at least a second time; if that fails too, the error is reported and charging can stay paused until a new setpoint is written. Unloading the integration and stopping Home Assistant wait for a running switch.
 
@@ -200,14 +216,14 @@ These Home Assistant services write EMS setpoints to Modbus holding registers. E
 | --- | --- | --- |
 | `set_ems_control_enabled` | `0x00A0` | `enabled`: `true` or `false` |
 | `set_relay_matrix` | `0x00A1` | `value`: `phase_1` or `three_phases` |
-| `set_charging_current` | `0x00A2` | `value`: `0` or `6` to `32` A in 1 A steps |
+| `set_charging_current` | `0x00A2` | `value`: `0` or `6` to `32` A, rounded down to 0.06 A steps |
 | `set_timeout_period` | `0x00A3` | `value`: `0` (off), `30`, `60`, `120`, `180`, `300`, or `600` seconds |
 | `set_timeout_fallback_relay_matrix` | `0x00A4` | `value`: `phase_1` or `three_phases` |
-| `set_timeout_fallback_current` | `0x00A5` | `value`: `0` or `6` to `32` A in 1 A steps |
+| `set_timeout_fallback_current` | `0x00A5` | `value`: `0` or `6` to `32` A, rounded down to 0.06 A steps |
 
-`set_ems_control_enabled` is always available, even while control by Home Assistant is not allowed. `set_relay_matrix` and `set_charging_current` enable EMS control before writing the setpoint. While control by Home Assistant is not allowed, all other services are rejected with an error and write nothing. While EMS control is off, the timeout services are rejected with an error and write nothing.
+`set_ems_control_enabled` is always available, even while control by Home Assistant is not allowed. `set_relay_matrix` and `set_charging_current` enable EMS control before writing the setpoint; both are rejected with the control method **Target power**. While control by Home Assistant is not allowed, all other services are rejected with an error and write nothing. While EMS control is off, the timeout services are rejected with an error and write nothing.
 
-Requests of `1` to `5 A` are rejected with an error for both the charging-current setpoint and timeout fallback, because the Wallbox cannot charge below `6 A`. Values that are not whole amperes, such as `6.5`, are rejected with an error instead of being rounded. For an 11 kW Wallbox, requests above `16 A` are rejected for both the charging-current setpoint and timeout fallback. A `0 A` value pauses charging and grants no charging current; it is accepted by both the charging-current setpoint and the timeout fallback. The timeout fallback relay-matrix sensor reports `phase_1`, `phase_2`, `phase_3`, or `three_phases`; the services only accept the values the register manual defines as supported.
+Requests of `1` to `5 A` are rejected with an error for both the charging-current setpoint and timeout fallback, because the Wallbox cannot charge below `6 A`. Other values are [rounded down to 0.06 A steps](#rounding-of-the-charging-current). For an 11 kW Wallbox, requests above `16 A` are rejected for both the charging-current setpoint and timeout fallback. A `0 A` value pauses charging and grants no charging current; it is accepted by both the charging-current setpoint and the timeout fallback. The timeout fallback relay-matrix sensor reports `phase_1`, `phase_2`, `phase_3`, or `three_phases`; the services only accept the values the register manual defines as supported.
 
 Unsupported values, devices that are not a Kathrein Wallbox, and inactive Wallboxes are rejected with a validation error before anything is written. A failed register write is reported as an error.
 

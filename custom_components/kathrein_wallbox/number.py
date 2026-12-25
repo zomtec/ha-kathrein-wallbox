@@ -14,6 +14,7 @@ from .coordinator import KathreinConfigEntry, KathreinCoordinator
 from .entity import KathreinWallboxEntity, async_setup_optional_entity
 from .model import (
     EMS_CHARGING_PAUSED_A,
+    EMS_CURRENT_STEP_A,
     EMS_MAX_CHARGING_CURRENT_A,
     EMS_MAX_TARGET_POWER_W,
     EMS_MIN_CHARGING_CURRENT_A,
@@ -21,6 +22,7 @@ from .model import (
     MAX_CURRENT_11_KW_A,
     MAX_TARGET_POWER_11_KW_W,
     WallboxTargetPowerControl,
+    round_down_current,
 )
 
 PARALLEL_UPDATES = 1
@@ -32,7 +34,7 @@ CHARGING_CURRENT_DESCRIPTION = NumberEntityDescription(
     native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
     native_min_value=EMS_CHARGING_PAUSED_A,
     native_max_value=EMS_MAX_CHARGING_CURRENT_A,
-    native_step=1,
+    native_step=EMS_CURRENT_STEP_A,
     mode=NumberMode.BOX,
 )
 
@@ -62,7 +64,7 @@ async def async_setup_entry(
         Platform.NUMBER,
         CHARGING_CURRENT_DESCRIPTION.key,
         KathreinChargingCurrentNumber,
-        allowed=coordinator.control_allowed,
+        allowed=coordinator.controls_current,
     )
     async_setup_optional_entity(
         hass,
@@ -71,13 +73,12 @@ async def async_setup_entry(
         Platform.NUMBER,
         TARGET_POWER_DESCRIPTION.key,
         KathreinTargetPowerNumber,
-        allowed=coordinator.control_allowed
-        and coordinator.device.identity.supports_target_power,
+        allowed=coordinator.controls_target_power,
     )
 
 
 class KathreinChargingCurrentNumber(KathreinWallboxEntity, NumberEntity):
-    """Set the EMS charging current in whole amperes; 0 A pauses charging."""
+    """Set the EMS charging current in the steps of the Wallbox; 0 A pauses."""
 
     def __init__(self, coordinator: KathreinCoordinator) -> None:
         super().__init__(coordinator, CHARGING_CURRENT_DESCRIPTION.key)
@@ -102,7 +103,7 @@ class KathreinChargingCurrentNumber(KathreinWallboxEntity, NumberEntity):
         """Enable EMS control and write a validated setpoint; 0 A pauses charging."""
         self.coordinator.validate_ems_current(value)
         await self.coordinator.async_write_ems(
-            "charging_current", int(value), enable_ems=True
+            "charging_current", round_down_current(value), enable_ems=True
         )
 
 
@@ -129,7 +130,7 @@ class KathreinTargetPowerNumber(KathreinWallboxEntity, NumberEntity):
         return ems.effective_target_power
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write a validated target power, rounded down; 0 W pauses charging."""
+        """Write a validated target power; 0 W pauses charging."""
         self.coordinator.validate_target_power(value)
         await self.coordinator.async_set_target_power(int(value))
 

@@ -109,16 +109,16 @@ async def test_charging_current_number_is_input_box(
 async def test_charging_current_number_writes_milliamperes(
     hass, mock_modbus_unit, setup_integration, entity_id_of, state_of
 ) -> None:
-    """Write a whole-ampere setpoint as mA and read it back right away."""
+    """Write the setpoint in 0.06 A steps as mA and read it back right away."""
     await setup_integration()
 
     await _async_set_charging_current(hass, entity_id_of, 13)
 
     assert mock_modbus_unit.writes == [
         ENABLE_EMS,
-        (EMS_CHARGING_CURRENT_ADDRESS, [13000]),
+        (EMS_CHARGING_CURRENT_ADDRESS, [12960]),
     ]
-    assert state_of(NUMBER_DOMAIN, "ems_charging_current") == "13.0"
+    assert state_of(NUMBER_DOMAIN, "ems_charging_current") == "12.96"
 
 
 async def test_charging_current_number_pauses_with_zero(
@@ -141,14 +141,13 @@ async def test_charging_current_number_pauses_with_zero(
     [
         (1, "current_below_minimum"),
         (5, "current_below_minimum"),
-        (6.5, "current_not_whole"),
-        (7.5, "current_not_whole"),
+        (5.99, "current_below_minimum"),
     ],
 )
 async def test_charging_current_number_rejects_unsupported_currents(
     hass, mock_modbus_unit, setup_integration, entity_id_of, value, translation_key
 ) -> None:
-    """Reject 1 to 5 A and fractions like the action, without writing."""
+    """Reject everything between 0 and 6 A like the action, without writing."""
     await setup_integration()
 
     with pytest.raises(ServiceValidationError) as error:
@@ -214,7 +213,7 @@ async def test_charging_current_number_enables_disabled_ems_control(
 
     assert mock_modbus_unit.writes == [
         ENABLE_EMS,
-        (EMS_CHARGING_CURRENT_ADDRESS, [10000]),
+        (EMS_CHARGING_CURRENT_ADDRESS, [9960]),
     ]
     assert state_of("binary_sensor", "ems_control") == STATE_ON
 

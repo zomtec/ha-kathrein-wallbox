@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Corrente de carregamento e fases",
+        "target_power": "Potência alvo"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Fase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Corrente solicitada",
-          "description": "Corrente solicitada pelo EMS, em amperes: 0 ou de 6 a 32 A em passos de 1 A. 0 A pausa o carregamento e não disponibiliza corrente de carregamento."
+          "description": "Corrente solicitada pelo EMS, em amperes: 0 ou de 6 a 32 A, arredondada para baixo em passos de 0,06 A, tal como faz a wallbox. 0 A pausa o carregamento e não disponibiliza corrente de carregamento."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Corrente de recurso",
-          "description": "Corrente de recurso em amperes: 0 ou de 6 a 32 A em passos de 1 A. 0 A pausa o carregamento e não disponibiliza corrente de carregamento."
+          "description": "Corrente de recurso em amperes: 0 ou de 6 a 32 A, arredondada para baixo em passos de 0,06 A, tal como faz a wallbox. 0 A pausa o carregamento e não disponibiliza corrente de carregamento."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Escolher o método de controlo",
+        "description": "Esta wallbox pode ser controlada de duas formas. Pode alterar a escolha mais tarde nas opções da integração.",
+        "data": {
+          "control_method": "Método de controlo"
+        },
+        "data_description": {
+          "control_method": "Corrente de carregamento e fases: define ambas. Potência alvo: define a potência e a wallbox escolhe a corrente e as fases. Só são criados os controlos do método escolhido."
+        }
+      },
       "reconfigure": {
         "title": "Atualizar ligação à wallbox Kathrein",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Definições de consulta e controlo",
         "data": {
           "scan_interval": "Intervalo de consulta (segundos)",
-          "allow_control": "Permitir o controlo pelo Home Assistant"
+          "allow_control": "Permitir o controlo pelo Home Assistant",
+          "control_method": "Método de controlo"
         },
         "data_description": {
           "scan_interval": "Com que frequência o Home Assistant consulta a wallbox, em segundos: de 5 a 300 s. O valor predefinido é 15 s.",
-          "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc."
+          "allow_control": "Permite que o Home Assistant altere a corrente de carregamento e as fases da wallbox através de entidades e ações. Se estiver definido um tempo limite do EMS na wallbox, o Home Assistant repete regularmente os valores de referência para que a wallbox não volte aos valores de recurso. Desligado por predefinição para que o Home Assistant não interfira com outro gestor de energia, como o evcc.",
+          "control_method": "Corrente de carregamento e fases: define ambas. Potência alvo: define a potência e a wallbox escolhe a corrente e as fases. Só são criados os controlos do método escolhido."
+        }
+      },
+      "control_method": {
+        "title": "Escolher o método de controlo",
+        "data": {
+          "control_method": "Método de controlo"
+        },
+        "data_description": {
+          "control_method": "Corrente de carregamento e fases: define ambas. Potência alvo: define a potência e a wallbox escolhe a corrente e as fases. Só são criados os controlos do método escolhido."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "O controlo pelo Home Assistant não é permitido. Permita-o primeiro nas opções da integração."
     },
+    "target_power_control": {
+      "message": "A integração controla a wallbox através da potência alvo. Para definir a corrente de carregamento ou as fases, altere primeiro o método de controlo nas opções da integração."
+    },
     "current_below_minimum": {
       "message": "A corrente de carregamento EMS deve ser 0 A (pausar o carregamento) ou de pelo menos {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "A corrente de carregamento EMS deve ser indicada em amperes inteiros, por exemplo 6 A ou 16 A."
     },
     "current_limit_11_kw": {
       "message": "As wallbox de 11 kW suportam uma corrente de carregamento EMS máxima de {max_current} A."

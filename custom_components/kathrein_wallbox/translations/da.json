@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Ladestrøm og faser",
+        "target_power": "Måleffekt"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Fase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Strømindstilling",
-          "description": "Ladestrøm anmodet af EMS i ampere: 0 eller 6 til 32 A i trin på 1 A. 0 A sætter opladningen på pause og giver ingen ladestrøm."
+          "description": "Ladestrøm anmodet af EMS i ampere: 0 eller 6 til 32 A, rundet ned til trin på 0,06 A ligesom i ladeboksen. 0 A sætter opladningen på pause og giver ingen ladestrøm."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Reservestrøm",
-          "description": "Reservestrøm i ampere: 0 eller 6 til 32 A i trin på 1 A. 0 A sætter opladningen på pause og giver ingen ladestrøm."
+          "description": "Reservestrøm i ampere: 0 eller 6 til 32 A, rundet ned til trin på 0,06 A ligesom i ladeboksen. 0 A sætter opladningen på pause og giver ingen ladestrøm."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Vælg styringsmetode",
+        "description": "Denne ladeboks kan styres på to måder. Du kan ændre valget senere i integrationens indstillinger.",
+        "data": {
+          "control_method": "Styringsmetode"
+        },
+        "data_description": {
+          "control_method": "Ladestrøm og faser: Du angiver begge dele selv. Måleffekt: Du angiver effekten, og ladeboksen vælger selv strøm og faser. Kun betjeningselementerne for den valgte metode oprettes."
+        }
+      },
       "reconfigure": {
         "title": "Opdatér forbindelsen til Kathrein-ladeboksen",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Indstillinger for forespørgsel og styring",
         "data": {
           "scan_interval": "Forespørgselsinterval (sekunder)",
-          "allow_control": "Tillad styring fra Home Assistant"
+          "allow_control": "Tillad styring fra Home Assistant",
+          "control_method": "Styringsmetode"
         },
         "data_description": {
           "scan_interval": "Hvor ofte Home Assistant aflæser ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
-          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc."
+          "allow_control": "Lader Home Assistant ændre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis der er indstillet en EMS-timeout på ladeboksen, gentager Home Assistant sætpunkterne regelmæssigt, så ladeboksen ikke falder tilbage til sine reserveværdier. Slået fra som standard, så Home Assistant ikke kommer i konflikt med en anden energistyring som evcc.",
+          "control_method": "Ladestrøm og faser: Du angiver begge dele selv. Måleffekt: Du angiver effekten, og ladeboksen vælger selv strøm og faser. Kun betjeningselementerne for den valgte metode oprettes."
+        }
+      },
+      "control_method": {
+        "title": "Vælg styringsmetode",
+        "data": {
+          "control_method": "Styringsmetode"
+        },
+        "data_description": {
+          "control_method": "Ladestrøm og faser: Du angiver begge dele selv. Måleffekt: Du angiver effekten, og ladeboksen vælger selv strøm og faser. Kun betjeningselementerne for den valgte metode oprettes."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Styring fra Home Assistant er ikke tilladt. Tillad det først i integrationens indstillinger."
     },
+    "target_power_control": {
+      "message": "Integrationen styrer ladeboksen via måleffekten. Skift først styringsmetoden i integrationens indstillinger for at angive ladestrøm eller faser."
+    },
     "current_below_minimum": {
       "message": "EMS-ladestrømmen skal være 0 A (pause opladning) eller mindst {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "EMS-ladestrømmen skal angives i hele ampere, for eksempel 6 A eller 16 A."
     },
     "current_limit_11_kw": {
       "message": "Ladebokse på 11 kW understøtter en maksimal EMS-ladestrøm på {max_current} A."

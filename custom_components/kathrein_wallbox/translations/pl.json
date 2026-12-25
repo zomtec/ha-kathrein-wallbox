@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Prąd ładowania i fazy",
+        "target_power": "Moc docelowa"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Faza 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Zadany prąd",
-          "description": "Prąd ładowania żądany przez EMS, w amperach: 0 lub od 6 do 32 A w krokach co 1 A. 0 A wstrzymuje ładowanie i nie udostępnia prądu ładowania."
+          "description": "Prąd ładowania żądany przez EMS, w amperach: 0 lub od 6 do 32 A, z zaokrągleniem w dół do kroków co 0,06 A, tak jak w wallboxie. 0 A wstrzymuje ładowanie i nie udostępnia prądu ładowania."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Zapasowy prąd",
-          "description": "Zapasowy prąd w amperach: 0 lub od 6 do 32 A w krokach co 1 A. 0 A wstrzymuje ładowanie i nie udostępnia prądu ładowania."
+          "description": "Zapasowy prąd w amperach: 0 lub od 6 do 32 A, z zaokrągleniem w dół do kroków co 0,06 A, tak jak w wallboxie. 0 A wstrzymuje ładowanie i nie udostępnia prądu ładowania."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Wybierz metodę sterowania",
+        "description": "Tym wallboxem można sterować na dwa sposoby. Wybór można później zmienić w opcjach integracji.",
+        "data": {
+          "control_method": "Metoda sterowania"
+        },
+        "data_description": {
+          "control_method": "Prąd ładowania i fazy: obie wartości ustawiasz samodzielnie. Moc docelowa: ustawiasz moc, a wallbox sam dobiera prąd i fazy. Tworzone są tylko elementy sterujące wybranej metody."
+        }
+      },
       "reconfigure": {
         "title": "Zmień połączenie z wallboxem Kathrein",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Ustawienia odpytywania i sterowania",
         "data": {
           "scan_interval": "Interwał odpytywania (sekundy)",
-          "allow_control": "Zezwól na sterowanie z Home Assistanta"
+          "allow_control": "Zezwól na sterowanie z Home Assistanta",
+          "control_method": "Metoda sterowania"
         },
         "data_description": {
           "scan_interval": "Jak często Home Assistant odpytuje wallbox, w sekundach: od 5 do 300 s. Wartość domyślna to 15 s.",
-          "allow_control": "Pozwala Home Assistantowi zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc."
+          "allow_control": "Pozwala Home Assistantowi zmieniać prąd ładowania i fazy wallboxa za pomocą encji i akcji. Jeśli w wallboxie ustawiono limit czasu EMS, Home Assistant regularnie powtarza wartości zadane, aby wallbox nie wrócił do wartości zapasowych. Domyślnie wyłączone, aby Home Assistant nie zakłócał pracy innego systemu zarządzania energią, takiego jak evcc.",
+          "control_method": "Prąd ładowania i fazy: obie wartości ustawiasz samodzielnie. Moc docelowa: ustawiasz moc, a wallbox sam dobiera prąd i fazy. Tworzone są tylko elementy sterujące wybranej metody."
+        }
+      },
+      "control_method": {
+        "title": "Wybierz metodę sterowania",
+        "data": {
+          "control_method": "Metoda sterowania"
+        },
+        "data_description": {
+          "control_method": "Prąd ładowania i fazy: obie wartości ustawiasz samodzielnie. Moc docelowa: ustawiasz moc, a wallbox sam dobiera prąd i fazy. Tworzone są tylko elementy sterujące wybranej metody."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Sterowanie z Home Assistanta jest niedozwolone. Najpierw zezwól na nie w opcjach integracji."
     },
+    "target_power_control": {
+      "message": "Integracja steruje wallboxem za pomocą mocy docelowej. Aby ustawić prąd ładowania lub fazy, najpierw zmień metodę sterowania w opcjach integracji."
+    },
     "current_below_minimum": {
       "message": "Prąd ładowania EMS musi wynosić 0 A (wstrzymanie ładowania) lub co najmniej {min_current} A."
-    },
-    "current_not_whole": {
-      "message": "Prąd ładowania EMS musi być podany w pełnych amperach, na przykład 6 A lub 16 A."
     },
     "current_limit_11_kw": {
       "message": "Wallboxy 11 kW obsługują maksymalny prąd ładowania EMS wynoszący {max_current} A."

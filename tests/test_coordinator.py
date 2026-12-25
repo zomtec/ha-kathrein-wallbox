@@ -439,7 +439,7 @@ def _hold_next_ems_read(monkeypatch, unit) -> tuple[asyncio.Event, asyncio.Event
     return reading, release
 
 
-@pytest.mark.parametrize("amperes", [0, 8])
+@pytest.mark.parametrize("amperes", [0, 9])
 async def test_keep_alive_rewrites_written_setpoint_after_failed_read_back(
     hass, mock_modbus_unit, setup_integration, entity_id_of, amperes
 ) -> None:

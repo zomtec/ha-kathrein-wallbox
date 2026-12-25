@@ -1,5 +1,11 @@
 {
   "selector": {
+    "control_method": {
+      "options": {
+        "current_and_phases": "Ladestrom und Phasen",
+        "target_power": "Zielleistung"
+      }
+    },
     "ems_relay_matrix": {
       "options": {
         "phase_1": "Phase 1",
@@ -57,7 +63,7 @@
         },
         "value": {
           "name": "Ladestrom Vorgabe",
-          "description": "EMS Ladestrom in Ampere: 0 oder 6 bis 32 A in Schritten von 1 A. 0 A legt eine Ladepause ein und erteilt keine Ladefreigabe."
+          "description": "EMS Ladestrom in Ampere: 0 oder 6 bis 32 A, wie von der Wallbox auf Schritte von 0,06 A abgerundet. 0 A legt eine Ladepause ein und erteilt keine Ladefreigabe."
         }
       }
     },
@@ -99,7 +105,7 @@
         },
         "value": {
           "name": "Ersatzwert Ladestrom",
-          "description": "Ersatzwert für den Ladestrom in Ampere: 0 oder 6 bis 32 A in Schritten von 1 A. 0 A legt eine Ladepause ein und erteilt keine Ladefreigabe."
+          "description": "Ersatzwert für den Ladestrom in Ampere: 0 oder 6 bis 32 A, wie von der Wallbox auf Schritte von 0,06 A abgerundet. 0 A legt eine Ladepause ein und erteilt keine Ladefreigabe."
         }
       }
     }
@@ -188,6 +194,16 @@
           }
         }
       },
+      "control_method": {
+        "title": "Steuerungsmethode wählen",
+        "description": "Diese Wallbox lässt sich auf zwei Arten steuern. Die Auswahl kann später in den Optionen der Integration geändert werden.",
+        "data": {
+          "control_method": "Steuerungsmethode"
+        },
+        "data_description": {
+          "control_method": "Ladestrom und Phasen: Beides wird selbst vorgegeben. Zielleistung: Nur die Leistung wird vorgegeben, die Wallbox wählt Strom und Phasen selbst. Es werden nur die Bedienelemente der gewählten Methode angelegt."
+        }
+      },
       "reconfigure": {
         "title": "Verbindung der Kathrein Wallbox aktualisieren",
         "data": {
@@ -261,11 +277,22 @@
         "title": "Abfrage- und Steuerungseinstellungen",
         "data": {
           "scan_interval": "Abfrageintervall (Sekunden)",
-          "allow_control": "Steuerung durch Home Assistant erlauben"
+          "allow_control": "Steuerung durch Home Assistant erlauben",
+          "control_method": "Steuerungsmethode"
         },
         "data_description": {
           "scan_interval": "Wie oft Home Assistant die Wallbox abfragt, in Sekunden: 5 bis 300 s. Standard ist 15 s.",
-          "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt."
+          "allow_control": "Erlaubt Home Assistant, Ladestrom und Phasen der Wallbox über Entitäten und Aktionen zu ändern. Ist an der Wallbox ein EMS Timeout eingestellt, wiederholt Home Assistant die Sollwerte regelmäßig, damit die Wallbox nicht auf ihre Ersatzwerte zurückfällt. Standardmäßig aus, damit Home Assistant einem anderen Energiemanager wie evcc nicht in die Quere kommt.",
+          "control_method": "Ladestrom und Phasen: Beides wird selbst vorgegeben. Zielleistung: Nur die Leistung wird vorgegeben, die Wallbox wählt Strom und Phasen selbst. Es werden nur die Bedienelemente der gewählten Methode angelegt."
+        }
+      },
+      "control_method": {
+        "title": "Steuerungsmethode wählen",
+        "data": {
+          "control_method": "Steuerungsmethode"
+        },
+        "data_description": {
+          "control_method": "Ladestrom und Phasen: Beides wird selbst vorgegeben. Zielleistung: Nur die Leistung wird vorgegeben, die Wallbox wählt Strom und Phasen selbst. Es werden nur die Bedienelemente der gewählten Methode angelegt."
         }
       }
     }
@@ -283,11 +310,11 @@
     "control_not_allowed": {
       "message": "Die Steuerung durch Home Assistant ist nicht erlaubt. Sie muss zuerst in den Optionen der Integration erlaubt werden."
     },
+    "target_power_control": {
+      "message": "Die Integration steuert die Wallbox über die Zielleistung. Um Ladestrom oder Phasen vorzugeben, muss zuerst die Steuerungsmethode in den Optionen der Integration geändert werden."
+    },
     "current_below_minimum": {
       "message": "Der EMS Ladestrom muss 0 A (Laden pausieren) oder mindestens {min_current} A betragen."
-    },
-    "current_not_whole": {
-      "message": "Der EMS Ladestrom muss in ganzen Ampere angegeben werden, zum Beispiel 6 A oder 16 A."
     },
     "current_limit_11_kw": {
       "message": "Wallboxen mit 11 kW unterstützen einen EMS Ladestrom von höchstens {max_current} A."
