@@ -1,7 +1,7 @@
 # Commands of the web interface
 
-Read [README.md](README.md) first: access, meaning of `client` and `id`, and the source and
-limits of this list.
+Read [README.md](README.md) first: access, meaning of `client` and `id`, and what was
+tested.
 
 Every command is called as `GET /wallbox/<file>.php?action=<command>&user=<TOKEN>` plus the
 parameters listed. `user` is not repeated in the tables. `POST` commands are marked.
@@ -14,13 +14,12 @@ parameters listed. `user` is not repeated in the tables. `POST` commands are mar
 - **Critical:** restarts, resets, or updates the Wallbox, or can make it unreachable or
   affect its electrical limits.
 
-Without the note **Tested**, a command was read from the firmware's PHP server source and
-not run on hardware. For tested reading commands, the response lists the fields the KWB-AC35
-really returned; for all others, the fields the web interface uses. The meaning of most
-fields is not documented.
+Without the note **Tested**, a command was not run on hardware. For tested reading commands, the
+response lists the fields the KWB-AC35 really returned; for all others, the fields the web
+interface uses. The meaning of most fields is not documented.
 **Refused for the installer** means that the account `admin` gets the status `parameter` and
 no data; which account may use which command is listed in full in
-[README.md](README.md#differences-between-the-accounts), read from the server source.
+[README.md](README.md#differences-between-the-accounts).
 **Sensitive** marks responses that must not be published.
 
 | File | Commands | Topic |
