@@ -115,45 +115,31 @@
     "step": {
       "user": {
         "title": "Připojit nabíjecí stanici Kathrein",
-        "description": "Jak se Home Assistant připojuje k nabíjecí stanici?",
-        "menu_options": {
-          "direct": "Přímo",
-          "proxy": "Přes proxy Modbus"
-        },
-        "menu_option_descriptions": {
-          "direct": "Běžný případ: Home Assistant se připojuje k samotné nabíjecí stanici.",
-          "proxy": "Jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy."
-        }
-      },
-      "dhcp_confirm": {
-        "title": "Nastavit nalezenou nabíjecí stanici Kathrein",
-        "description": "Home Assistant našel nabíjecí stanici Kathrein na adrese {host}. Jak se Home Assistant připojuje k nabíjecí stanici?",
-        "menu_options": {
-          "direct": "Přímo",
-          "proxy": "Přes proxy Modbus"
-        },
-        "menu_option_descriptions": {
-          "direct": "Běžný případ: Home Assistant se připojuje k samotné nabíjecí stanici.",
-          "proxy": "Jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy."
-        }
-      },
-      "direct": {
-        "title": "Připojit přímo k nabíjecí stanici",
         "data": {
           "host": "Hostitel nebo IP adresa nabíjecí stanice",
-          "port": "Port Modbus nabíjecí stanice",
-          "unit_id": "ID jednotky Modbus",
           "scan_interval": "Interval dotazování (sekundy)",
           "allow_control": "Povolit řízení z Home Assistantu"
         },
         "data_description": {
-          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti.",
-          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502.",
-          "unit_id": "ID jednotky Modbus nabíjecí stanice. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0.",
+          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti. Nezadávejte zde proxy Modbus, ta má níže vlastní část.",
           "scan_interval": "Jak často Home Assistant čte data z nabíjecí stanice, v sekundách: 5 až 300 s. Výchozí hodnota je 15 s.",
           "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc. Nastavení lze později změnit v možnostech integrace."
         },
         "sections": {
+          "proxy": {
+            "name": "Proxy Modbus (volitelné)",
+            "description": "Pokud se Home Assistant připojuje přímo k nabíjecí stanici, ponechte tuto část prázdnou. Proxy je potřebná jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy.",
+            "data": {
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus",
+              "unit_id": "ID jednotky Modbus"
+            },
+            "data_description": {
+              "proxy_host": "IP adresa nebo název hostitele systému, který proxy poskytuje, například evcc. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "unit_id": "ID jednotky, které proxy očekává pro nabíjecí stanici. Obvykle vyhovuje výchozí hodnota 0; změňte ji, jen pokud proxy používá jinou. Bez proxy nemá žádný vliv."
+            }
+          },
           "web_interface": {
             "name": "Heslo k webovému rozhraní nabíjecí stanice (volitelné)",
             "description": "Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice. Bez hesla funguje vše ostatní jako obvykle.",
@@ -166,25 +152,32 @@
           }
         }
       },
-      "proxy": {
-        "title": "Připojit přes proxy Modbus",
+      "dhcp_confirm": {
+        "title": "Nastavit nalezenou nabíjecí stanici Kathrein",
+        "description": "Home Assistant našel nabíjecí stanici Kathrein na adrese {host}. Zkontrolujte nastavení a potvrďte její přidání.",
         "data": {
-          "host": "Hostitel nebo IP adresa nabíjecí stanice",
-          "proxy_host": "Hostitel proxy Modbus",
-          "proxy_port": "Port proxy Modbus",
-          "unit_id": "ID jednotky Modbus",
           "scan_interval": "Interval dotazování (sekundy)",
           "allow_control": "Povolit řízení z Home Assistantu"
         },
         "data_description": {
-          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti. Nezadávejte zde proxy.",
-          "proxy_host": "IP adresa nebo název hostitele systému, který proxy poskytuje, například evcc.",
-          "proxy_port": "Port Modbus TCP proxy.",
-          "unit_id": "ID jednotky Modbus odesílané proxy. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0, pokud proxy nevyžaduje jinou.",
           "scan_interval": "Jak často Home Assistant čte data z nabíjecí stanice, v sekundách: 5 až 300 s. Výchozí hodnota je 15 s.",
           "allow_control": "Umožní Home Assistantu měnit nabíjecí proud a fáze nabíjecí stanice pomocí entit a akcí. Pokud je v nabíjecí stanici nastaven časový limit EMS, Home Assistant pravidelně opakuje požadované hodnoty, aby se stanice nevrátila k záložním hodnotám. Ve výchozím stavu vypnuto, aby Home Assistant nezasahoval do jiného energetického manažera, jako je evcc. Nastavení lze později změnit v možnostech integrace."
         },
         "sections": {
+          "proxy": {
+            "name": "Proxy Modbus (volitelné)",
+            "description": "Pokud se Home Assistant připojuje přímo k nabíjecí stanici, ponechte tuto část prázdnou. Proxy je potřebná jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy.",
+            "data": {
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus",
+              "unit_id": "ID jednotky Modbus"
+            },
+            "data_description": {
+              "proxy_host": "IP adresa nebo název hostitele systému, který proxy poskytuje, například evcc. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "unit_id": "ID jednotky, které proxy očekává pro nabíjecí stanici. Obvykle vyhovuje výchozí hodnota 0; změňte ji, jen pokud proxy používá jinou. Bez proxy nemá žádný vliv."
+            }
+          },
           "web_interface": {
             "name": "Heslo k webovému rozhraní nabíjecí stanice (volitelné)",
             "description": "Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice. Bez hesla funguje vše ostatní jako obvykle.",
@@ -209,58 +202,27 @@
       },
       "reconfigure": {
         "title": "Upravit připojení nabíjecí stanice Kathrein",
-        "description": "Home Assistant nyní používá adresu Modbus {address}. Jak se Home Assistant připojuje k nabíjecí stanici?",
-        "menu_options": {
-          "reconfigure_direct": "Přímo",
-          "reconfigure_proxy": "Přes proxy Modbus"
-        },
-        "menu_option_descriptions": {
-          "reconfigure_direct": "Běžný případ: Home Assistant se připojuje k samotné nabíjecí stanici.",
-          "reconfigure_proxy": "Jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy."
-        }
-      },
-      "reconfigure_direct": {
-        "title": "Připojit přímo k nabíjecí stanici",
         "data": {
-          "host": "Hostitel nebo IP adresa nabíjecí stanice",
-          "port": "Port Modbus nabíjecí stanice",
-          "unit_id": "ID jednotky Modbus"
+          "host": "Hostitel nebo IP adresa nabíjecí stanice"
         },
         "data_description": {
-          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti.",
-          "port": "Port Modbus TCP nabíjecí stanice. Výchozí hodnota je 502.",
-          "unit_id": "ID jednotky Modbus nabíjecí stanice. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0."
+          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti. Nezadávejte zde proxy Modbus, ta má níže vlastní část."
         },
         "sections": {
-          "web_interface": {
-            "name": "Heslo k webovému rozhraní nabíjecí stanice (volitelné)",
-            "description": "Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice. Bez hesla funguje vše ostatní jako obvykle.",
+          "proxy": {
+            "name": "Proxy Modbus (volitelné)",
+            "description": "Pokud se Home Assistant připojuje přímo k nabíjecí stanici, ponechte tuto část prázdnou. Proxy je potřebná jen tehdy, když připojení Modbus poskytuje jiný systém, například evcc. Home Assistant pak nabíjecí stanici čte a ovládá pouze přes tuto proxy.",
             "data": {
-              "password": "Heslo",
-              "remove_password": "Odebrat heslo"
+              "proxy_host": "Hostitel proxy Modbus",
+              "proxy_port": "Port proxy Modbus",
+              "unit_id": "ID jednotky Modbus"
             },
             "data_description": {
-              "password": "Heslo, kterým se v prohlížeči přihlašujete k webovému rozhraní nabíjecí stanice. Není to heslo k proxy ani k Home Assistantu. Home Assistant je ukládá nešifrovaně ve své konfiguraci, která je i součástí záloh. Chcete-li zachovat uložené heslo, ponechte pole prázdné.",
-              "remove_password": "Smaže uložené heslo. Na Modbus to nemá vliv."
+              "proxy_host": "IP adresa nebo název hostitele systému, který proxy poskytuje, například evcc. Pro přímé připojení ponechte prázdné.",
+              "proxy_port": "Port Modbus TCP proxy. Povinný, pokud je zadán hostitel proxy.",
+              "unit_id": "ID jednotky, které proxy očekává pro nabíjecí stanici. Obvykle vyhovuje výchozí hodnota 0; změňte ji, jen pokud proxy používá jinou. Bez proxy nemá žádný vliv."
             }
-          }
-        }
-      },
-      "reconfigure_proxy": {
-        "title": "Připojit přes proxy Modbus",
-        "data": {
-          "host": "Hostitel nebo IP adresa nabíjecí stanice",
-          "proxy_host": "Hostitel proxy Modbus",
-          "proxy_port": "Port proxy Modbus",
-          "unit_id": "ID jednotky Modbus"
-        },
-        "data_description": {
-          "host": "IP adresa nebo název hostitele samotné nabíjecí stanice ve vaší místní síti. Nezadávejte zde proxy.",
-          "proxy_host": "IP adresa nebo název hostitele systému, který proxy poskytuje, například evcc.",
-          "proxy_port": "Port Modbus TCP proxy.",
-          "unit_id": "ID jednotky Modbus odesílané proxy. Nabíjecí stanice jej v současnosti ignoruje; ponechte doporučenou hodnotu 0, pokud proxy nevyžaduje jinou."
-        },
-        "sections": {
+          },
           "web_interface": {
             "name": "Heslo k webovému rozhraní nabíjecí stanice (volitelné)",
             "description": "Potřebné jen pro funkce, které Modbus nenabízí, například restart nabíjecí stanice. Bez hesla funguje vše ostatní jako obvykle.",
@@ -287,7 +249,8 @@
       }
     },
     "error": {
-      "cannot_connect": "Připojení se nezdařilo. Zkontrolujte adresu a zda je server Modbus povolen ve webovém rozhraní nabíjecí stanice v nabídce \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Připojení se nezdařilo. Zkontrolujte adresu a zda je server Modbus povolen ve webovém rozhraní nabíjecí stanice v nabídce \"Settings > Modbus TCP control\". Pokud používáte proxy Modbus, zkontrolujte také jejího hostitele, port a ID jednotky.",
+      "incomplete_proxy": "Zadejte hostitele i port proxy Modbus, nebo ponechte obě pole prázdná.",
       "unsupported_device": "Zařízení hlásí nepodporovanou verzi mapování nebo neohlásilo sériové číslo.",
       "invalid_auth": "Webové rozhraní odmítlo heslo.",
       "web_cannot_connect": "Webové rozhraní neodpovídá podle očekávání. Zkontrolujte, zda je jako hostitel zadána samotná nabíjecí stanice, a ne proxy Modbus.",
