@@ -241,7 +241,7 @@ SENSOR_DESCRIPTIONS: tuple[KathreinSensorDescription, ...] = (
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
+        suggested_display_precision=2,
         value_fn=lambda c: c.device.evse.granted_current,
     ),
     KathreinSensorDescription(

@@ -317,21 +317,29 @@ async def test_granted_charging_sensors_are_not_diagnostic(
 
 
 @pytest.mark.parametrize(
-    ("key", "device_class", "unit"),
+    ("key", "device_class", "unit", "precision"),
     [
-        ("granted_current", SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE),
+        ("granted_current", SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE, 2),
         (
             "timeout_fallback_current",
             SensorDeviceClass.CURRENT,
             UnitOfElectricCurrent.AMPERE,
+            0,
         ),
-        ("timeout_period", SensorDeviceClass.DURATION, UnitOfTime.SECONDS),
+        ("timeout_period", SensorDeviceClass.DURATION, UnitOfTime.SECONDS, 0),
     ],
 )
 async def test_current_and_timeout_sensors_have_device_class(
-    hass, setup_integration, enable_entity, entity_id_of, key, device_class, unit
+    hass,
+    setup_integration,
+    enable_entity,
+    entity_id_of,
+    key,
+    device_class,
+    unit,
+    precision,
 ) -> None:
-    """Classify currents and the EMS timeout, shown in whole amperes and seconds."""
+    """Classify currents and the EMS timeout, with their shown decimals."""
     enable_entity("sensor", key)
 
     await setup_integration()
@@ -341,7 +349,7 @@ async def test_current_and_timeout_sensors_have_device_class(
     assert attributes[ATTR_DEVICE_CLASS] == device_class
     assert attributes[ATTR_UNIT_OF_MEASUREMENT] == unit
     sensor_options = er.async_get(hass).async_get(entity_id).options["sensor"]
-    assert sensor_options["suggested_display_precision"] == 0
+    assert sensor_options["suggested_display_precision"] == precision
 
 
 def _sensor_keys(hass, entry, serial) -> set[str]:
