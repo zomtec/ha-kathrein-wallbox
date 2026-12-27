@@ -117,15 +117,11 @@
         "title": "Anslut en Kathrein-laddbox",
         "data": {
           "host": "Laddboxens värd eller IP-adress",
-          "port": "Laddboxens Modbus-port",
-          "unit_id": "Modbus-enhets-ID",
           "scan_interval": "Avläsningsintervall (sekunder)",
           "allow_control": "Tillåt styrning från Home Assistant"
         },
         "data_description": {
           "host": "IP-adress eller värdnamn för själva laddboxen i ditt lokala nätverk. Ange inte en Modbus-proxy här; den har ett eget avsnitt nedan.",
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
-          "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0.",
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
         },
@@ -135,11 +131,13 @@
             "description": "Lämna det här avsnittet tomt om Home Assistant ansluter direkt till laddboxen. En proxy behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy.",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Enhets-ID:t ovan gäller även för proxyn. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Lämna tomt för direkt anslutning.",
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "unit_id": "Enhets-ID som proxyn förväntar sig för laddboxen. Standardvärdet 0 passar oftast; ändra det bara om proxyn använder ett annat. Utan proxy har det ingen effekt."
             }
           },
           "web_interface": {
@@ -156,16 +154,12 @@
       },
       "dhcp_confirm": {
         "title": "Konfigurera hittad Kathrein-laddbox",
-        "description": "Home Assistant hittade en Kathrein-laddbox på {host}. Kontrollera Modbus-inställningarna och bekräfta för att lägga till den.",
+        "description": "Home Assistant hittade en Kathrein-laddbox på {host}. Kontrollera inställningarna och bekräfta för att lägga till den.",
         "data": {
-          "port": "Laddboxens Modbus-port",
-          "unit_id": "Modbus-enhets-ID",
           "scan_interval": "Avläsningsintervall (sekunder)",
           "allow_control": "Tillåt styrning från Home Assistant"
         },
         "data_description": {
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
-          "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0.",
           "scan_interval": "Hur ofta Home Assistant läser av laddboxen, i sekunder: 5 till 300 s. Standard är 15 s.",
           "allow_control": "Låter Home Assistant ändra laddström och faser på laddboxen via entiteter och åtgärder. Om en EMS-tidsgräns är inställd på laddboxen upprepar Home Assistant börvärdena regelbundet så att laddboxen inte faller tillbaka till sina reservvärden. Avstängt som standard så att Home Assistant inte kommer i konflikt med en annan energistyrning som evcc. Du kan ändra detta senare i integrationens alternativ."
         },
@@ -175,11 +169,13 @@
             "description": "Lämna det här avsnittet tomt om Home Assistant ansluter direkt till laddboxen. En proxy behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy.",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Enhets-ID:t ovan gäller även för proxyn. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Lämna tomt för direkt anslutning.",
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "unit_id": "Enhets-ID som proxyn förväntar sig för laddboxen. Standardvärdet 0 passar oftast; ändra det bara om proxyn använder ett annat. Utan proxy har det ingen effekt."
             }
           },
           "web_interface": {
@@ -207,14 +203,10 @@
       "reconfigure": {
         "title": "Ändra anslutningen till Kathrein-laddboxen",
         "data": {
-          "host": "Laddboxens värd eller IP-adress",
-          "port": "Laddboxens Modbus-port",
-          "unit_id": "Modbus-enhets-ID"
+          "host": "Laddboxens värd eller IP-adress"
         },
         "data_description": {
-          "host": "IP-adress eller värdnamn för själva laddboxen i ditt lokala nätverk. Ange inte en Modbus-proxy här; den har ett eget avsnitt nedan.",
-          "port": "Laddboxens Modbus TCP-port. Standard är 502. Med en Modbus-proxy används den bara för att kontrollera att rätt laddbox svarar på värdadressen.",
-          "unit_id": "Laddboxens Modbus-enhets-ID. Laddboxen ignorerar det för närvarande; behåll det rekommenderade värdet 0."
+          "host": "IP-adress eller värdnamn för själva laddboxen i ditt lokala nätverk. Ange inte en Modbus-proxy här; den har ett eget avsnitt nedan."
         },
         "sections": {
           "proxy": {
@@ -222,11 +214,13 @@
             "description": "Lämna det här avsnittet tomt om Home Assistant ansluter direkt till laddboxen. En proxy behövs bara om ett annat system, till exempel evcc, tillhandahåller Modbus-anslutningen. Home Assistant läser och styr då laddboxen enbart via denna proxy.",
             "data": {
               "proxy_host": "Värd för Modbus-proxy",
-              "proxy_port": "Port för Modbus-proxy"
+              "proxy_port": "Port för Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Enhets-ID:t ovan gäller även för proxyn. Lämna tomt för direkt anslutning.",
-              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts."
+              "proxy_host": "IP-adress eller värdnamn för systemet som tillhandahåller proxyn, till exempel evcc. Lämna tomt för direkt anslutning.",
+              "proxy_port": "Proxyns Modbus TCP-port. Krävs om en proxyvärd har angetts.",
+              "unit_id": "Enhets-ID som proxyn förväntar sig för laddboxen. Standardvärdet 0 passar oftast; ändra det bara om proxyn använder ett annat. Utan proxy har det ingen effekt."
             }
           },
           "web_interface": {
@@ -255,7 +249,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i laddboxens webbgränssnitt under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Det går inte att ansluta. Kontrollera adressen och att Modbus-servern är aktiverad i laddboxens webbgränssnitt under \"Settings > Modbus TCP control\". Om du använder en Modbus-proxy, kontrollera även dess värd, port och enhets-ID.",
       "incomplete_proxy": "Ange både värd och port för Modbus-proxyn, eller lämna båda tomma.",
       "unsupported_device": "Enheten rapporterar en mappningsversion som inte stöds eller inget serienummer.",
       "invalid_auth": "Webbgränssnittet avvisade lösenordet.",

@@ -117,15 +117,11 @@
         "title": "Koble til en Kathrein-ladeboks",
         "data": {
           "host": "Ladeboksens vert eller IP-adresse",
-          "port": "Ladeboksens Modbus-port",
-          "unit_id": "Modbus-enhets-ID",
           "scan_interval": "Avspørringsintervall (sekunder)",
           "allow_control": "Tillat styring fra Home Assistant"
         },
         "data_description": {
           "host": "IP-adresse eller vertsnavn for selve ladeboksen i det lokale nettverket. Ikke angi en Modbus-proxy her; den har sin egen del nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
-          "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0.",
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
         },
@@ -135,11 +131,13 @@
             "description": "La denne delen stå tom hvis Home Assistant kobler seg direkte til ladeboksen. En proxy er bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen.",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. Enhets-ID-en ovenfor gjelder også for proxyen. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. La feltet stå tomt for direkte tilkobling.",
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "unit_id": "Enhets-ID-en som proxyen forventer for ladeboksen. Standardverdien 0 passer som regel; endre den bare hvis proxyen bruker en annen. Uten proxy har den ingen virkning."
             }
           },
           "web_interface": {
@@ -156,16 +154,12 @@
       },
       "dhcp_confirm": {
         "title": "Konfigurer funnet Kathrein-ladeboks",
-        "description": "Home Assistant fant en Kathrein-ladeboks på {host}. Kontroller Modbus-innstillingene og bekreft for å legge den til.",
+        "description": "Home Assistant fant en Kathrein-ladeboks på {host}. Kontroller innstillingene og bekreft for å legge den til.",
         "data": {
-          "port": "Ladeboksens Modbus-port",
-          "unit_id": "Modbus-enhets-ID",
           "scan_interval": "Avspørringsintervall (sekunder)",
           "allow_control": "Tillat styring fra Home Assistant"
         },
         "data_description": {
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
-          "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0.",
           "scan_interval": "Hvor ofte Home Assistant leser av ladeboksen, i sekunder: 5 til 300 s. Standard er 15 s.",
           "allow_control": "Lar Home Assistant endre ladestrøm og faser på ladeboksen via entiteter og handlinger. Hvis det er satt et EMS-tidsavbrudd på ladeboksen, gjentar Home Assistant settpunktene jevnlig slik at ladeboksen ikke faller tilbake til reserveverdiene. Av som standard slik at Home Assistant ikke kommer i konflikt med en annen energistyring som evcc. Du kan endre dette senere i integrasjonens alternativer."
         },
@@ -175,11 +169,13 @@
             "description": "La denne delen stå tom hvis Home Assistant kobler seg direkte til ladeboksen. En proxy er bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen.",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. Enhets-ID-en ovenfor gjelder også for proxyen. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. La feltet stå tomt for direkte tilkobling.",
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "unit_id": "Enhets-ID-en som proxyen forventer for ladeboksen. Standardverdien 0 passer som regel; endre den bare hvis proxyen bruker en annen. Uten proxy har den ingen virkning."
             }
           },
           "web_interface": {
@@ -207,14 +203,10 @@
       "reconfigure": {
         "title": "Oppdater tilkoblingen til Kathrein-ladeboksen",
         "data": {
-          "host": "Ladeboksens vert eller IP-adresse",
-          "port": "Ladeboksens Modbus-port",
-          "unit_id": "Modbus-enhets-ID"
+          "host": "Ladeboksens vert eller IP-adresse"
         },
         "data_description": {
-          "host": "IP-adresse eller vertsnavn for selve ladeboksen i det lokale nettverket. Ikke angi en Modbus-proxy her; den har sin egen del nedenfor.",
-          "port": "Ladeboksens Modbus TCP-port. Standard er 502. Med en Modbus-proxy brukes den bare til å kontrollere at riktig ladeboks svarer på vertsadressen.",
-          "unit_id": "Ladeboksens Modbus-enhets-ID. Ladeboksen ignorerer den foreløpig; behold den anbefalte verdien 0."
+          "host": "IP-adresse eller vertsnavn for selve ladeboksen i det lokale nettverket. Ikke angi en Modbus-proxy her; den har sin egen del nedenfor."
         },
         "sections": {
           "proxy": {
@@ -222,11 +214,13 @@
             "description": "La denne delen stå tom hvis Home Assistant kobler seg direkte til ladeboksen. En proxy er bare nødvendig hvis et annet system, for eksempel evcc, leverer Modbus-tilkoblingen. Home Assistant leser og styrer da ladeboksen bare via denne proxyen.",
             "data": {
               "proxy_host": "Vert for Modbus-proxy",
-              "proxy_port": "Port for Modbus-proxy"
+              "proxy_port": "Port for Modbus-proxy",
+              "unit_id": "Modbus-enhets-ID"
             },
             "data_description": {
-              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. Enhets-ID-en ovenfor gjelder også for proxyen. La feltet stå tomt for direkte tilkobling.",
-              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt."
+              "proxy_host": "IP-adresse eller vertsnavn for systemet som leverer proxyen, for eksempel evcc. La feltet stå tomt for direkte tilkobling.",
+              "proxy_port": "Proxyens Modbus TCP-port. Påkrevd hvis en proxyvert er angitt.",
+              "unit_id": "Enhets-ID-en som proxyen forventer for ladeboksen. Standardverdien 0 passer som regel; endre den bare hvis proxyen bruker en annen. Uten proxy har den ingen virkning."
             }
           },
           "web_interface": {
@@ -255,7 +249,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i ladeboksens webgrensesnitt under \"Settings > Modbus TCP control\".",
+      "cannot_connect": "Kan ikke koble til. Kontroller adressen og at Modbus-serveren er aktivert i ladeboksens webgrensesnitt under \"Settings > Modbus TCP control\". Hvis du bruker en Modbus-proxy, må du også kontrollere vert, port og enhets-ID for den.",
       "incomplete_proxy": "Angi både vert og port for Modbus-proxyen, eller la begge feltene stå tomme.",
       "unsupported_device": "Enheten rapporterer en mappingversjon som ikke støttes, eller ikke noe serienummer.",
       "invalid_auth": "Webgrensesnittet avviste passordet.",

@@ -43,6 +43,7 @@ from .const import (
     SUPPORTED_MAPPING_VERSIONS,
     get_allow_control,
     get_control_method,
+    get_modbus_params,
     get_scan_interval,
     without_proxy,
 )
@@ -95,26 +96,19 @@ def _number_selector(minimum: int, maximum: int) -> probatio.All[int]:
 
 
 # Forms are prefilled with suggested values; a cleared field keeps the shown value.
-MODBUS_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(CONF_PORT): _number_selector(MIN_PORT, MAX_PORT),
-        probatio.Optional(CONF_UNIT_ID): _number_selector(MIN_UNIT_ID, MAX_UNIT_ID),
-    }
-)
-CONNECTION_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str}).extend(
-    MODBUS_SCHEMA.schema
-)
+CONNECTION_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
 PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(
         type=selector.TextSelectorType.PASSWORD, autocomplete="current-password"
     )
 )
 REAUTH_SCHEMA = probatio.Schema({probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
-# Unlike the other fields, a cleared proxy field removes the stored value.
+# Unlike the other fields, a cleared proxy address removes the stored one.
 PROXY_SCHEMA = probatio.Schema(
     {
         probatio.Optional(CONF_PROXY_HOST): str,
         probatio.Optional(CONF_PROXY_PORT): _number_selector(MIN_PORT, MAX_PORT),
+        probatio.Optional(CONF_UNIT_ID): _number_selector(MIN_UNIT_ID, MAX_UNIT_ID),
     }
 )
 WEB_INTERFACE_SCHEMA = probatio.Schema(
@@ -143,11 +137,9 @@ DEFAULT_OPTIONS = {
     CONF_SCAN_INTERVAL: int(DEFAULT_SCAN_INTERVAL.total_seconds()),
     CONF_ALLOW_CONTROL: DEFAULT_ALLOW_CONTROL,
 }
-SETUP_DEFAULTS = {
-    CONF_PORT: DEFAULT_PORT,
-    CONF_UNIT_ID: DEFAULT_UNIT_ID,
-    **DEFAULT_OPTIONS,
-}
+# The Wallbox has a fixed port and ignores the unit ID, so only a proxy can differ.
+WALLBOX_ADDRESS = {CONF_PORT: DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
+SETUP_VALUES = {**DEFAULT_OPTIONS, SECTION_PROXY: {CONF_UNIT_ID: DEFAULT_UNIT_ID}}
 
 
 class InvalidWallbox(Exception):
@@ -162,19 +154,35 @@ class ValidatedWallbox(NamedTuple):
     supports_target_power: bool
 
 
-def _sections(*, removable_password: bool = False) -> dict[Any, Any]:
-    """Return the collapsed sections for the optional proxy and web interface."""
+def _sections(
+    values: Mapping[str, Any], *, removable_password: bool = False
+) -> dict[Any, Any]:
+    """Return the optional sections, collapsed unless they have been filled in."""
     web_interface = WEB_INTERFACE_SCHEMA
     if removable_password:
         web_interface = web_interface.extend(
             {probatio.Optional(CONF_REMOVE_PASSWORD): bool}
         )
     return {
-        probatio.Required(name): section(schema, {"collapsed": True})
-        for name, schema in (
-            (SECTION_PROXY, PROXY_SCHEMA),
-            (SECTION_WEB_INTERFACE, web_interface),
+        probatio.Required(name): section(
+            schema, {"collapsed": not values.get(name, {}).get(main_field)}
         )
+        for name, schema, main_field in (
+            (SECTION_PROXY, PROXY_SCHEMA, CONF_PROXY_HOST),
+            (SECTION_WEB_INTERFACE, web_interface, CONF_PASSWORD),
+        )
+    }
+
+
+def _proxy_values(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the stored proxy; only a proxy has another port than the Wallbox."""
+    if CONF_PROXY_HOST not in data and data[CONF_PORT] == DEFAULT_PORT:
+        return {CONF_UNIT_ID: data[CONF_UNIT_ID]}
+    params = get_modbus_params(data)
+    return {
+        CONF_PROXY_HOST: params.host,
+        CONF_PROXY_PORT: params.port,
+        CONF_UNIT_ID: data[CONF_UNIT_ID],
     }
 
 
@@ -182,7 +190,11 @@ def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
     """Move the filled fields of the sections to the top level."""
     data = {key: value for key, value in user_input.items() if key not in SECTIONS}
     for name in SECTIONS:
-        data |= {key: value for key, value in user_input[name].items() if value}
+        data |= {
+            key: value
+            for key, value in user_input[name].items()
+            if value not in (None, "")
+        }
     return data
 
 
@@ -295,7 +307,11 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         raise_on_progress: bool = True,
     ) -> ConfigFlowResult | None:
         """Create the entry if the device validates, otherwise add form errors."""
-        user_input = {**SETUP_DEFAULTS, **_flatten_sections(user_input)}
+        user_input = {
+            **WALLBOX_ADDRESS,
+            **DEFAULT_OPTIONS,
+            **_flatten_sections(user_input),
+        }
         wallbox = await _async_validate_for_form(self.hass, user_input, errors)
         if wallbox is None:
             return None
@@ -344,11 +360,14 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if result is not None:
                 return result
 
+        values = {**SETUP_VALUES, **(user_input or {})}
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
-                SETUP_DEFAULTS,
+                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(
+                    _sections(values)
+                ),
+                values,
             ),
             errors=errors,
         )
@@ -386,11 +405,12 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if result is not None:
                 return result
 
+        values = {**SETUP_VALUES, **(user_input or {})}
         return self.async_show_form(
             step_id="dhcp_confirm",
             data_schema=self.add_suggested_values_to_schema(
-                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
-                SETUP_DEFAULTS,
+                OPTIONS_SCHEMA.extend(_sections(values)),
+                values,
             ),
             description_placeholders={CONF_HOST: self._discovered_host},
             errors=errors,
@@ -404,7 +424,11 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            data = {**without_proxy(entry.data), **_flatten_sections(user_input)}
+            data = {
+                **without_proxy(entry.data),
+                CONF_PORT: DEFAULT_PORT,
+                **_flatten_sections(user_input),
+            }
             if data.pop(CONF_REMOVE_PASSWORD, False):
                 data.pop(CONF_PASSWORD, None)
             wallbox = await _async_validate_for_form(self.hass, data, errors)
@@ -422,13 +446,18 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self.async_update_reload_and_abort(entry, data=data)
 
         # The stored password is never sent to the form; an empty field keeps it.
+        values = {
+            CONF_HOST: entry.data[CONF_HOST],
+            SECTION_PROXY: _proxy_values(entry.data),
+            **(user_input or {}),
+        }
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
                 CONNECTION_SCHEMA.extend(
-                    _sections(removable_password=CONF_PASSWORD in entry.data)
+                    _sections(values, removable_password=CONF_PASSWORD in entry.data)
                 ),
-                {**entry.data, SECTION_PROXY: entry.data},
+                values,
             ),
             errors=errors,
         )

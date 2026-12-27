@@ -69,9 +69,15 @@ def test_config_flow_fields_have_descriptions(step: str) -> None:
     """Explain every connection field shown in the config flow."""
     form = STRINGS["config"]["step"][step]
 
-    for field in ("host", "port", "unit_id"):
-        assert field in form["data"]
-        assert form["data_description"][field]
+    proxy = form["sections"]["proxy"]
+    for texts, field in (
+        (form, "host"),
+        (proxy, "proxy_host"),
+        (proxy, "proxy_port"),
+        (proxy, "unit_id"),
+    ):
+        assert field in texts["data"]
+        assert texts["data_description"][field]
 
 
 @pytest.mark.parametrize(("section", "step"), [("config", "user"), ("options", "init")])
