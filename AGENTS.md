@@ -27,6 +27,7 @@ Modbus TCP. Domain: `kathrein_wallbox`, `iot_class: local_polling`, depends on t
 | `services.yaml`, `strings.json`, `icons.json`, `translations/` | Service, UI text and icon metadata |
 | `quality_scale.yaml` | Status of the Integration Quality Scale rules |
 | `modbus_register/Modbus-Server.md` | Source of truth for the register map |
+| `README.md`, `docs/` | User documentation: overview, details |
 | `tests/` | pytest suite (no real hardware) |
 
 ## 2. Working rules
@@ -148,7 +149,8 @@ everything with Home Assistant 2027.6 at the latest:**
   or descriptive, one line where possible). Tests are exempt.
 - Language of code, comments, docstrings, commit-style text, and README is English.
 - User-visible behavior changes (entities, services, options, requirements) must be
-  reflected in `README.md`.
+  reflected in `README.md`. Keep it short: what every user needs goes there, details and
+  special cases go into `docs/`, linked from the README with absolute URLs.
 
 ## 7. Translations and metadata
 
@@ -222,7 +224,7 @@ A task is finished only if all of these hold:
 - [ ] `ruff check .`, `ruff format --check .` and `mypy` pass.
 - [ ] `python -m pytest` passes and new behavior is covered by tests.
 - [ ] No hardcoded UI text; all 12 translation files are consistent.
-- [ ] `services.yaml`, `strings.json`, `icons.json`, and `README.md` match the code.
+- [ ] `services.yaml`, `strings.json`, `icons.json`, `README.md`, and `docs/` match the code.
 - [ ] No new dependency, breaking change, or workflow change without prior approval.
 - [ ] `manifest.json` version is still `0.0.0`.
 - [ ] No dead code, debug output, or unexplained `noqa` / `type: ignore`.
