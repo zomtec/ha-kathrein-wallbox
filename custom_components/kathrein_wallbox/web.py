@@ -50,7 +50,7 @@ REFUSED_STATUSES = ("network", "parameter", "storage", "token")
 
 
 class WebError(Exception):
-    """Raised without details when the web interface gives no usable answer."""
+    """Raised without URL or credentials when there is no usable answer."""
 
 
 class WebNotSent(WebError):
@@ -93,10 +93,10 @@ async def _async_send_once(
     """Hide a lost connection from aiohttp, which would send the request again."""
     try:
         return await handler(request)
-    except ClientConnectorError:
-        error: type[WebError] = WebNotSent
-    except ClientOSError, ServerDisconnectedError:
-        error = WebAnswerLost
+    except ClientConnectorError as err:
+        error: WebError = WebNotSent(type(err).__name__)
+    except (ClientOSError, ServerDisconnectedError) as err:
+        error = WebAnswerLost(type(err).__name__)
     raise error
 
 
@@ -110,7 +110,6 @@ async def _async_get(
     """Return the text of a page of the web interface."""
     # The Wallbox has a self-signed certificate.
     session = async_get_clientsession(hass, verify_ssl=False)
-    error: type[WebError] = WebError
     try:
         url = URL.build(scheme="https", host=host, path=path, query=query)
         async with session.get(
@@ -121,12 +120,13 @@ async def _async_get(
         ) as response:
             if response.status == HTTPStatus.OK:
                 return await response.text(errors="replace")
-    except ConnectionTimeoutError:
-        error = WebNotSent
-    except ClientPayloadError, TimeoutError:
-        error = WebAnswerLost
-    except ClientError, ValueError:
-        pass
+            error = WebError(f"HTTP status {response.status}")
+    except ConnectionTimeoutError as err:
+        error = WebNotSent(type(err).__name__)
+    except (ClientPayloadError, TimeoutError) as err:
+        error = WebAnswerLost(type(err).__name__)
+    except (ClientError, ValueError) as err:
+        error = WebError(type(err).__name__)
     # Raised outside the handler, as the original error can contain URL and password.
     raise error
 
@@ -142,7 +142,7 @@ async def _async_get_json(
     text = await _async_get(hass, host, path, query, request_timeout)
     if not text.strip():
         # Without a stated length, a connection cut off early looks like an empty page.
-        raise WebAnswerLost
+        raise WebAnswerLost("empty answer")
     try:
         return json.loads(text)
     except ValueError:
@@ -159,13 +159,13 @@ async def async_login(hass: HomeAssistant, host: str, password: str) -> str:
     )
     match answer:
         case {"login": {"status": "locked"}}:
-            raise WebLoginLocked
+            raise WebLoginLocked("login locked")
         # A rejected login is answered with status 200 and an empty token.
         case {"login": {"token": ""}}:
-            raise WebLoginRejected
+            raise WebLoginRejected("password rejected")
         case {"login": {"token": str(token)}}:
             return token
-    raise WebError
+    raise WebError("unexpected answer")
 
 
 async def async_sign_in(
@@ -180,7 +180,7 @@ async def async_sign_in(
     else:
         # Do not send the password to a different device than the one set up.
         if identity.serial != serial:
-            raise WebOtherWallbox
+            raise WebOtherWallbox("a different Wallbox answers")
     return await async_login(hass, data[CONF_HOST], data[CONF_PASSWORD])
 
 

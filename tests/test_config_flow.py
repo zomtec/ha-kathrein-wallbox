@@ -785,6 +785,74 @@ async def test_dhcp_confirmation_accepts_a_proxy(
     assert result["data"] == {**CONNECTION, **PROXY, "host": DISCOVERED_IP}
 
 
+@pytest.mark.parametrize(
+    ("proxy", "address"),
+    [
+        ({}, "wallbox.local:502 (direct, unit ID 1)"),
+        (PROXY, "proxy.local:1502 (Modbus proxy, unit ID 1)"),
+    ],
+    ids=["direct", "proxy"],
+)
+async def test_failed_setup_logs_the_address_in_use(
+    hass, enable_custom_integrations, wallbox_hosts, caplog, proxy, address
+) -> None:
+    """Name the address and the root cause, as a Modbus error may not contain them."""
+    error = ModbusError("could not connect")
+    error.__cause__ = ConnectionRefusedError("refused")
+    unit = wallbox_hosts[address.split(":")[0]] = _unreachable_wallbox()
+    unit.fail_requests(error)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": proxy}
+    )
+
+    assert result["errors"] == {"base": "cannot_connect"}
+    expected = f"at {address}: could not connect [ConnectionRefusedError('refused')]"
+    assert expected in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("break_device", "expected_log"),
+    [
+        (
+            _report_wrong_mapping,
+            f"mapping version {SUPPORTED_MAPPING_VERSIONS[-1] + 1}, "
+            "model 'KWB-AC11', serial number present",
+        ),
+        (
+            _report_no_serial,
+            f"mapping version {SUPPORTED_MAPPING_VERSIONS[-1]}, "
+            "model 'KWB-AC11', serial number missing",
+        ),
+    ],
+)
+async def test_unsupported_device_is_logged_without_its_serial(
+    hass,
+    enable_custom_integrations,
+    wallbox_unit,
+    serial,
+    caplog,
+    break_device,
+    expected_log,
+) -> None:
+    """Log what the device reports, but never the serial number itself."""
+    break_device(wallbox_unit)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, **NO_SECTIONS}
+    )
+
+    address = "wallbox.local:502 (direct, unit ID 1)"
+    assert f"Unsupported device at {address}: {expected_log}" in caplog.text
+    assert serial not in caplog.text
+
+
 @pytest.mark.parametrize("missing", ["proxy_host", "proxy_port"])
 async def test_flow_rejects_an_incomplete_proxy(
     hass, wallbox_entry, wallbox_unit, missing: str
@@ -936,23 +1004,35 @@ async def test_user_flow_tests_and_stores_the_credentials(
 
 
 @pytest.mark.parametrize(
-    ("answer", "expected_error"),
+    ("answer", "expected_error", "reason"),
     [
-        ({"text": REJECTED}, "invalid_auth"),
-        ({"text": LOCKED}, "web_login_locked"),
-        ({"text": "<html></html>"}, "web_cannot_connect"),
-        ({"text": "[]"}, "web_cannot_connect"),
-        ({"text": '{"login": {"token": null}}'}, "web_cannot_connect"),
-        ({"status": HTTPStatus.NOT_FOUND}, "web_cannot_connect"),
-        ({"exc": TimeoutError()}, "web_cannot_connect"),
+        ({"text": REJECTED}, "invalid_auth", "password rejected"),
+        ({"text": LOCKED}, "web_login_locked", "login locked"),
+        ({"text": "<html></html>"}, "web_cannot_connect", "unexpected answer"),
+        ({"text": "[]"}, "web_cannot_connect", "unexpected answer"),
+        (
+            {"text": '{"login": {"token": null}}'},
+            "web_cannot_connect",
+            "unexpected answer",
+        ),
+        ({"status": HTTPStatus.NOT_FOUND}, "web_cannot_connect", "HTTP status 404"),
+        ({"exc": TimeoutError()}, "web_cannot_connect", "TimeoutError"),
         (
             {"exc": ClientError("https://wallbox.local/?pass=p%26ss secret-token")},
             "web_cannot_connect",
+            "ClientError",
         ),
     ],
 )
 async def test_flow_reports_a_failed_login_without_secrets(
-    hass, wallbox_entry, wallbox_unit, aioclient_mock, caplog, answer, expected_error
+    hass,
+    wallbox_entry,
+    wallbox_unit,
+    aioclient_mock,
+    caplog,
+    answer,
+    expected_error,
+    reason,
 ) -> None:
     """Show the matching error, change nothing and keep secrets out of the log."""
     _serve_login(aioclient_mock, CREDENTIALS, **answer)
@@ -965,6 +1045,7 @@ async def test_flow_reports_a_failed_login_without_secrets(
     assert result["errors"] == {"base": expected_error}
     assert wallbox_entry.data == CONNECTION
     assert aioclient_mock.call_count == 1
+    assert f"web interface at wallbox.local: {reason}\n" in caplog.text
     for secret in (CREDENTIALS["password"], "p%26ss", "secret-token"):
         assert secret not in caplog.text
 

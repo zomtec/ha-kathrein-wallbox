@@ -20,7 +20,7 @@ from modbus_connection.model import (
     uint32,
 )
 
-from .const import CONF_UNIT_ID, get_modbus_params
+from .const import CONF_PROXY_HOST, CONF_UNIT_ID, get_modbus_params
 
 # Readings outside these ranges are rejected as implausible.
 MAINS_VOLTAGE_RANGE_V = (80, 300)
@@ -458,6 +458,21 @@ class WallboxDevice(Device):
         await self.identity.async_update()
         if self.identity.supports_target_power:
             self.ems_control = WallboxTargetPowerControl(self._ems_unit)
+
+
+def describe_connection(data: Mapping[str, Any]) -> str:
+    """Return the Modbus address in use and how it reaches the Wallbox, for logs."""
+    params = get_modbus_params(data)
+    route = "Modbus proxy" if CONF_PROXY_HOST in data else "direct"
+    return f"{params.host}:{params.port} ({route}, unit ID {data[CONF_UNIT_ID]})"
+
+
+def describe_error(err: BaseException) -> str:
+    """Return the message of an error with the network error that caused it, if any."""
+    cause = err.__cause__
+    while cause is not None and not isinstance(cause, OSError):
+        cause = cause.__cause__
+    return str(err) if cause is None else f"{err} [{cause!r}]"
 
 
 async def async_read_identity(

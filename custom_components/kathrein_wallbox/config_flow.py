@@ -46,7 +46,7 @@ from .const import (
     get_scan_interval,
     without_proxy,
 )
-from .model import async_read_identity
+from .model import async_read_identity, describe_connection, describe_error
 from .web import (
     WebError,
     WebLoginLocked,
@@ -69,6 +69,12 @@ ERROR_UNSUPPORTED_DEVICE = "unsupported_device"
 ERROR_WEB_CANNOT_CONNECT = "web_cannot_connect"
 ERROR_WEB_LOGIN_LOCKED = "web_login_locked"
 ERROR_WEB_OTHER_WALLBOX = "web_other_wallbox"
+# Form errors for web interface errors with a known cause.
+WEB_ERROR_KEYS: dict[type[WebError], str] = {
+    WebLoginLocked: ERROR_WEB_LOGIN_LOCKED,
+    WebLoginRejected: ERROR_INVALID_AUTH,
+    WebOtherWallbox: ERROR_WEB_OTHER_WALLBOX,
+}
 # The Wallbox registers in DHCP as "KWB" followed by its serial number.
 DHCP_HOSTNAME_PREFIX = "kwb"
 
@@ -189,7 +195,11 @@ async def _async_validate_input(
         identity.mapping_version not in SUPPORTED_MAPPING_VERSIONS
         or not identity.serial
     ):
-        raise InvalidWallbox
+        raise InvalidWallbox(
+            f"mapping version {identity.mapping_version}, "
+            f"model {identity.device_type!r}, "
+            f"serial number {'present' if identity.serial else 'missing'}"
+        )
     return ValidatedWallbox(
         identity.serial,
         identity.device_type or DEVICE_NAME,
@@ -206,10 +216,17 @@ async def _async_validate_for_form(
         return None
     try:
         return await _async_validate_input(hass, user_input)
-    except InvalidWallbox:
+    except InvalidWallbox as err:
+        _LOGGER.warning(
+            "Unsupported device at %s: %s", describe_connection(user_input), err
+        )
         errors["base"] = ERROR_UNSUPPORTED_DEVICE
     except (HomeAssistantError, ModbusError) as err:
-        _LOGGER.warning("Unable to connect to the Kathrein Wallbox: %s", err)
+        _LOGGER.warning(
+            "Unable to connect to the Kathrein Wallbox at %s: %s",
+            describe_connection(user_input),
+            describe_error(err),
+        )
         errors["base"] = ERROR_CANNOT_CONNECT
     return None
 
@@ -222,14 +239,11 @@ async def _async_validate_web_access(
         return True
     try:
         await async_sign_in(hass, data, serial)
-    except WebOtherWallbox:
-        errors["base"] = ERROR_WEB_OTHER_WALLBOX
-    except WebLoginRejected:
-        errors["base"] = ERROR_INVALID_AUTH
-    except WebLoginLocked:
-        errors["base"] = ERROR_WEB_LOGIN_LOCKED
-    except WebError:
-        errors["base"] = ERROR_WEB_CANNOT_CONNECT
+    except WebError as err:
+        _LOGGER.warning(
+            "Unable to sign in to the web interface at %s: %s", data[CONF_HOST], err
+        )
+        errors["base"] = WEB_ERROR_KEYS.get(type(err), ERROR_WEB_CANNOT_CONNECT)
     return not errors
 
 
