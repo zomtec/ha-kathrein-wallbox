@@ -665,3 +665,21 @@ async def test_keep_alive_survives_write_failure(
 
     assert caplog.text.count("EMS keep-alive write failed") == 1
     assert _setpoint_writes(mock_modbus_unit) == [[13000]]
+
+
+async def test_outage_is_logged_once_with_the_address(
+    hass, entry, mock_modbus_unit, setup_integration, poll, caplog
+) -> None:
+    """Name the address and the cause once per outage, not on every poll."""
+    await setup_integration()
+    caplog.clear()
+    caplog.set_level(logging.INFO)
+    mock_modbus_unit.fail_requests(ModbusConnectionError("down"))
+
+    await poll()
+    await poll()
+
+    address = f"{entry.data['host']}:{entry.data['port']} (direct, unit ID "
+    outages = [message for message in caplog.messages if address in message]
+    assert len(outages) == 1
+    assert "): down" in outages[0]

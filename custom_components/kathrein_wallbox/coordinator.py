@@ -64,6 +64,8 @@ from .model import (
     ChargingState,
     WallboxDevice,
     WallboxTargetPowerControl,
+    describe_connection,
+    describe_error,
     finite,
 )
 from .web import (
@@ -162,18 +164,6 @@ def not_offered_error(version: str) -> ServiceValidationError:
     )
 
 
-def _update_failed(err: ModbusError, *, answered: bool = False) -> UpdateFailed:
-    """Wrap a Modbus error as a translated coordinator update failure."""
-    failure = UpdateFailed
-    if isinstance(err, UNREACHABLE_ERRORS) and not answered:
-        failure = UPDATE_FAILED_UNREACHABLE
-    return failure(
-        translation_domain=DOMAIN,
-        translation_key="update_failed",
-        translation_placeholders={"error": str(err)},
-    )
-
-
 class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
     """Poll the Wallbox components at a fixed interval."""
 
@@ -225,12 +215,26 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
         # Loop time until which a requested restart may still be running.
         self.restarting_until = 0.0
 
+    def _update_failed(
+        self, err: ModbusError, *, answered: bool = False
+    ) -> UpdateFailed:
+        """Wrap a Modbus error as a translated coordinator update failure."""
+        failure = UpdateFailed
+        if isinstance(err, UNREACHABLE_ERRORS) and not answered:
+            failure = UPDATE_FAILED_UNREACHABLE
+        connection = describe_connection(self.config_entry.data)
+        return failure(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+            translation_placeholders={"error": f"{connection}: {describe_error(err)}"},
+        )
+
     async def _async_setup(self) -> None:
         """Read the device identity and check its serial before the first poll."""
         try:
             await self.device.async_ensure_setup()
         except ModbusError as err:
-            raise _update_failed(err) from err
+            raise self._update_failed(err) from err
 
         if not self.device.identity.serial:
             raise UpdateFailed(
@@ -257,7 +261,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             self._identity_outdated = True
             error = next(iter(report.failed.values()))
             # A Wallbox that answered another block is not unreachable.
-            raise _update_failed(error, answered=bool(report.updated))
+            raise self._update_failed(error, answered=bool(report.updated))
 
         self._async_schedule_keep_alive()
 
@@ -284,7 +288,7 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             return await self.device.async_poll(names, report)
         except ModbusError as err:
             self._identity_outdated = True
-            raise _update_failed(err) from err
+            raise self._update_failed(err) from err
 
     @callback
     def _async_settle_meter(self, report: UpdateReport) -> None:

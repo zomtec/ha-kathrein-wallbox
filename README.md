@@ -344,7 +344,7 @@ The `Firmware` update entity shows the installed firmware, the latest version th
 
 | Symptom | Checks |
 | --- | --- |
-| Cannot connect during setup | Confirm the host, port, and unit ID; make sure the Modbus server is enabled in the Wallbox web interface under **Settings > Modbus TCP control** and the Home Assistant host can reach the Wallbox on the network. |
+| Cannot connect during setup | Confirm the host, port, and unit ID; make sure the Modbus server is enabled in the Wallbox web interface under **Settings > Modbus TCP control** and the Home Assistant host can reach the Wallbox on the network. The Home Assistant log names the address in use, whether it is a Modbus proxy, and the cause. |
 | Device is not supported | Confirm the device reports mapping version `0x0002` or `0x0003` and a readable serial number. |
 | Meter entities are missing or unavailable | Meter data is optional. Check the meter diagnostics binary sensor and the reference ranges above. If the Wallbox has a meter that was not detected, reload the integration to repeat the check; the meter entities are created once it is detected. |
 | Repair issue about an invalid phase rotation | The Wallbox reports a line mapping marked as invalid phase rotation (L1-L3-L2, L2-L1-L3 or L3-L2-L1). Have the supply connection and the line mapping set during installation checked by a qualified electrician. The integration checks the line mapping only at startup; reload the integration or restart Home Assistant after the fix. |
