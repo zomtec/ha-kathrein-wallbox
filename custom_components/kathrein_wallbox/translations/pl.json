@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Ustaw moc docelową",
+      "description": "Ustaw moc ładowania żądaną przez EMS. Wallbox wyznacza na jej podstawie prąd ładowania i fazy. Wymaga metody sterowania „Moc docelowa”.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Wallbox, którym chcesz sterować."
+        },
+        "value": {
+          "name": "Moc docelowa",
+          "description": "Moc docelowa EMS w pełnych watach: 0 W wstrzymuje ładowanie. Wallboxy 11 kW ładują jednofazowo mocą od 1380 do 3680 W i trójfazowo mocą od 4140 do 11040 W, wallboxy 22 kW mocą od 1380 do 22080 W, od 4140 W trójfazowo."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Ustaw czas limitu EMS",
       "description": "Ustaw, jak długo obowiązuje polecenie EMS.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "Prąd ładowania EMS nie może przekraczać {max_current} A."
     },
+    "current_control": {
+      "message": "Integracja steruje wallboxem za pomocą prądu ładowania i faz. Aby ustawić moc docelową, najpierw zmień metodę sterowania w opcjach integracji."
+    },
+    "target_power_not_supported": {
+      "message": "Ten wallbox nie obsługuje mocy docelowej. Wymaga to oprogramowania układowego z wersją 3 mapowania rejestrów."
+    },
     "target_power_not_whole": {
       "message": "Moc docelowa musi być podana w pełnych watach."
     },
     "target_power_below_minimum": {
       "message": "Moc docelowa musi wynosić 0 W (wstrzymanie ładowania) lub co najmniej {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "Moc docelowa nie może przekraczać {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Wallboxy 11 kW ładują jednofazowo z mocą od {min_single_phase} do {max_single_phase} W, a trójfazowo z mocą od {min_three_phases} do {max_three_phases} W. Wartości pośrednie nie są możliwe."

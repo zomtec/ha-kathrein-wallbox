@@ -28,7 +28,7 @@ A Wallbox with mapping version `0x0003` can be controlled in two ways. Choose on
 | **Charging current and phases** (default) | `Charging current`, `Phases` | You |
 | **Target power** | `Target power` | The Wallbox, see [Target power](#target-power) |
 
-Only the entities of the chosen method exist. With **Target power**, the services `set_charging_current` and `set_relay_matrix` are rejected with an error, so they cannot overwrite the target power.
+Only the entities of the chosen method exist. With **Target power**, the services `set_charging_current` and `set_relay_matrix` are rejected with an error, so they cannot overwrite the target power. With **Charging current and phases**, `set_target_power` is rejected in the same way.
 
 In the integration options (**Configure**), the choice is shown below **Allow control by Home Assistant** while control is allowed. If you are only just allowing control, the next step asks for it. The Wallbox must be connected for this. With mapping version `0x0002`, there is no choice and the integration always uses charging current and phases.
 
@@ -110,11 +110,12 @@ These Home Assistant services write EMS setpoints to Modbus holding registers. E
 | `set_ems_control_enabled` | `0x00A0` | `enabled`: `true` or `false` |
 | `set_relay_matrix` | `0x00A1` | `value`: `phase_1` or `three_phases` |
 | `set_charging_current` | `0x00A2` | `value`: `0` or `6` to `32` A, rounded down to 0.06 A steps |
+| `set_target_power` | `0x00A6` | `value`: whole watts, see [Target power](#target-power) for the allowed values |
 | `set_timeout_period` | `0x00A3` | `value`: `0` (off), `30`, `60`, `120`, `180`, `300`, or `600` seconds |
 | `set_timeout_fallback_relay_matrix` | `0x00A4` | `value`: `phase_1` or `three_phases` |
 | `set_timeout_fallback_current` | `0x00A5` | `value`: `0` or `6` to `32` A, rounded down to 0.06 A steps |
 
-`set_ems_control_enabled` is always available, even while control by Home Assistant is not allowed. `set_relay_matrix` and `set_charging_current` enable EMS control before writing the setpoint; both are rejected with the control method **Target power**. While control by Home Assistant is not allowed, all other services are rejected with an error and write nothing. While EMS control is off, the timeout services are rejected with an error and write nothing.
+`set_ems_control_enabled` is always available, even while control by Home Assistant is not allowed. `set_relay_matrix` and `set_charging_current` enable EMS control before writing the setpoint; both are rejected with the control method **Target power**. `set_target_power` writes only the target power, which turns on EMS control by itself; it is rejected with the control method **Charging current and phases** and with mapping version `0x0002`. While control by Home Assistant is not allowed, all other services are rejected with an error and write nothing. While EMS control is off, the timeout services are rejected with an error and write nothing.
 
 Requests of `1` to `5 A` are rejected with an error for both the charging-current setpoint and timeout fallback, because the Wallbox cannot charge below `6 A`. Other values are [rounded down to 0.06 A steps](#rounding-of-the-charging-current). For an 11 kW Wallbox, requests above `16 A` are rejected for both the charging-current setpoint and timeout fallback. A `0 A` value pauses charging and grants no charging current; it is accepted by both the charging-current setpoint and the timeout fallback. The timeout fallback relay-matrix sensor reports `phase_1`, `phase_2`, `phase_3`, or `three_phases`; the services only accept the values the register manual defines as supported.
 

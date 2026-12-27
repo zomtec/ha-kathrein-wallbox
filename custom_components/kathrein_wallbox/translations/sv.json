@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Ställ in måleffekt",
+      "description": "Ange laddeffekten som EMS begär. Laddboxen härleder laddström och faser från den. Kräver styrmetoden ”Måleffekt”.",
+      "fields": {
+        "device_id": {
+          "name": "Laddbox",
+          "description": "Laddboxen som ska styras."
+        },
+        "value": {
+          "name": "Måleffekt",
+          "description": "EMS-måleffekt i hela watt: 0 W pausar laddningen. Laddboxar på 11 kW laddar med 1380 till 3680 W på en fas och 4140 till 11040 W på tre faser, laddboxar på 22 kW med 1380 till 22080 W, från 4140 W på tre faser."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Ställ in EMS-tidsgräns",
       "description": "Ange hur länge EMS-överstyrningen ska vara aktiv.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "EMS-laddströmmen får inte överstiga {max_current} A."
     },
+    "current_control": {
+      "message": "Integrationen styr laddboxen med laddström och faser. Ändra först styrmetoden i integrationens alternativ för att ange måleffekten."
+    },
+    "target_power_not_supported": {
+      "message": "Den här laddboxen stöder inte någon måleffekt. Det kräver firmware med registermappning version 3."
+    },
     "target_power_not_whole": {
       "message": "Måleffekten måste anges i hela watt."
     },
     "target_power_below_minimum": {
       "message": "Måleffekten måste vara 0 W (pausa laddningen) eller minst {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "Måleffekten får inte överstiga {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Laddboxar på 11 kW laddar på en fas med {min_single_phase} till {max_single_phase} W och på tre faser med {min_three_phases} till {max_three_phases} W. Värden däremellan är inte möjliga."

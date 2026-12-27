@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Définir la puissance cible",
+      "description": "Définir la puissance de charge demandée par le système EMS. La wallbox en déduit le courant de charge et les phases. Nécessite le mode de commande « Puissance cible ».",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Wallbox à piloter."
+        },
+        "value": {
+          "name": "Puissance cible",
+          "description": "Puissance cible EMS en watts entiers : 0 W met la charge en pause. Les wallbox de 11 kW chargent de 1380 à 3680 W en monophasé et de 4140 à 11040 W en triphasé, celles de 22 kW de 1380 à 22080 W, en triphasé à partir de 4140 W."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Définir le délai d’expiration EMS",
       "description": "Définir la durée de validité de la consigne EMS.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "Le courant de charge EMS ne doit pas dépasser {max_current} A."
     },
+    "current_control": {
+      "message": "L’intégration commande la wallbox par le courant de charge et les phases. Pour définir la puissance cible, modifiez d’abord le mode de commande dans les options de l’intégration."
+    },
+    "target_power_not_supported": {
+      "message": "Cette wallbox ne prend pas en charge la puissance cible. Un firmware avec la version 3 du mappage des registres est nécessaire."
+    },
     "target_power_not_whole": {
       "message": "La puissance cible doit être indiquée en watts entiers."
     },
     "target_power_below_minimum": {
       "message": "La puissance cible doit être de 0 W (mise en pause de la charge) ou d’au moins {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "La puissance cible ne doit pas dépasser {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Les wallbox de 11 kW chargent en monophasé de {min_single_phase} à {max_single_phase} W et en triphasé de {min_three_phases} à {max_three_phases} W. Les valeurs intermédiaires ne sont pas possibles."

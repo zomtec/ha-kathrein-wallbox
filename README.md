@@ -101,11 +101,12 @@ Every service of `kathrein_wallbox` requires the `device_id` of the Wallbox.
 | `set_ems_control_enabled` | `enabled`: `true` or `false` |
 | `set_charging_current` | `value`: `0` or `6` to `32` A (`16` A on an 11 kW Wallbox) |
 | `set_relay_matrix` | `value`: `phase_1` or `three_phases` |
+| `set_target_power` | `value`: `0` or `1380` to `11040` W on an 11 kW or `22080` W on a 22 kW Wallbox, except `3681` to `4139` W on 11 kW |
 | `set_timeout_period` | `value`: `0` (off), `30`, `60`, `120`, `180`, `300`, or `600` seconds |
 | `set_timeout_fallback_relay_matrix` | `value`: `phase_1` or `three_phases` |
 | `set_timeout_fallback_current` | `value`: `0` or `6` to `32` A (`16` A on an 11 kW Wallbox) |
 
-`set_charging_current` and `set_relay_matrix` are rejected with the control method **Target power**, the timeout services while EMS control is off.
+`set_charging_current` and `set_relay_matrix` are rejected with the control method **Target power**, `set_target_power` without it, and the timeout services while EMS control is off.
 
 ```yaml
 action: kathrein_wallbox.set_charging_current

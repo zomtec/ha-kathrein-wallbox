@@ -39,6 +39,7 @@ CHARGING_CURRENT = 0x00A2
 TIMEOUT_PERIOD = 0x00A3
 TARGET_POWER = 0x00A6
 KEY = "ems_target_power"
+ACTION = "set_target_power"
 ENABLE_EMS = (EMS_CONTROL, [0x8000])
 
 
@@ -107,6 +108,19 @@ def set_number(hass, entity_id_of):
         )
 
     return _async_set
+
+
+@pytest.fixture
+def call_action(hass, entry):
+    """Return a function that calls an action for the Wallbox."""
+
+    async def _async_call(value: float | str, action: str = ACTION) -> None:
+        [device] = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        await hass.services.async_call(
+            DOMAIN, action, {"device_id": device.id, "value": value}, blocking=True
+        )
+
+    return _async_call
 
 
 @pytest.fixture
@@ -548,23 +562,112 @@ async def test_control_method_decides_the_controls(
 
 
 @pytest.mark.parametrize(
-    ("service", "value"),
+    ("action", "value"),
     [("set_charging_current", 10), ("set_relay_matrix", "phase_1")],
 )
 async def test_target_power_control_rejects_current_and_phases(
-    hass, entry, wallbox, setup_integration, service, value
+    wallbox, setup_integration, call_action, action, value
 ) -> None:
     """Keep actions from overwriting the target power."""
     await setup_integration()
-    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
 
     with pytest.raises(ServiceValidationError) as error:
-        await hass.services.async_call(
-            DOMAIN, service, {"device_id": device.id, "value": value}, blocking=True
-        )
+        await call_action(value, action)
 
     assert error.value.translation_key == "target_power_control"
     assert wallbox.writes == []
+
+
+@pytest.mark.parametrize(
+    ("device_info", "value", "power"),
+    [
+        (1, 0, 0),
+        (1, "1380", 1380),
+        (1, 3680, 3680),
+        (1, 4140.0, 4140),
+        (1, 11040, 11040),
+        (2, 4139, 4139),
+        (2, 22080, 22080),
+    ],
+)
+async def test_action_writes_the_target_power(
+    wallbox, setup_integration, call_action, state_of, device_info, value, power
+) -> None:
+    """Write only the target power and show it right away, like the entity."""
+    wallbox.holding[DEVICE_INFO] = device_info
+    await setup_integration()
+
+    await call_action(value)
+
+    assert wallbox.writes == [(TARGET_POWER, [power])]
+    assert state_of(NUMBER_DOMAIN, KEY) == str(power)
+
+
+@pytest.mark.parametrize(
+    ("device_info", "value", "translation_key"),
+    [
+        (1, -1, "target_power_below_minimum"),
+        (1, 1379, "target_power_below_minimum"),
+        (1, 4500.5, "target_power_not_whole"),
+        (1, "nan", "target_power_not_whole"),
+        (1, "inf", "target_power_not_whole"),
+        (1, 3681, "target_power_gap_11_kw"),
+        (1, 4139, "target_power_gap_11_kw"),
+        (1, 11041, "target_power_above_maximum"),
+        (2, 22081, "target_power_above_maximum"),
+    ],
+)
+async def test_action_rejects_unsupported_target_power(
+    wallbox, setup_integration, call_action, device_info, value, translation_key
+) -> None:
+    """Reject values the Wallbox cannot charge with instead of changing them."""
+    wallbox.holding[DEVICE_INFO] = device_info
+    await setup_integration()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await call_action(value)
+
+    assert error.value.translation_key == translation_key
+    assert wallbox.writes == []
+
+
+@pytest.mark.parametrize(
+    ("version", "allow_control", "control_method", "translation_key"),
+    [
+        (3, False, CONTROL_METHOD_POWER, "control_not_allowed"),
+        (2, True, CONTROL_METHOD_POWER, "target_power_not_supported"),
+        (2, True, CONTROL_METHOD_CURRENT, "target_power_not_supported"),
+        (3, True, CONTROL_METHOD_CURRENT, "current_control"),
+    ],
+)
+async def test_action_needs_target_power_control(
+    wallbox, setup_integration, call_action, version, translation_key
+) -> None:
+    """Reject the action while the target power is not the way to control."""
+    wallbox.holding[MAPPING_VERSION] = version
+    await setup_integration()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await call_action(6900)
+
+    assert error.value.translation_key == translation_key
+    assert wallbox.writes == []
+
+
+async def test_failed_action_reads_the_wallbox_back(
+    hass, wallbox, setup_integration, call_action, state_of
+) -> None:
+    """Report a failed write and show what the Wallbox holds."""
+    await setup_integration()
+    _set(wallbox, power=6900, current=10000, phases=7)
+    wallbox.fail_write(TARGET_POWER, ModbusError("refused"))
+
+    with pytest.raises(HomeAssistantError) as error:
+        await call_action(5000)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert error.value.translation_key == "write_failed"
+    assert state_of(NUMBER_DOMAIN, KEY) == "6900"
 
 
 async def test_unknown_mapping_version_keeps_current_and_phases_rejected(

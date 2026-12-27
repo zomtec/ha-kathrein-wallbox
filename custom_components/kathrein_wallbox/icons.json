@@ -49,6 +49,9 @@
     "set_charging_current": {
       "service": "mdi:current-ac"
     },
+    "set_target_power": {
+      "service": "mdi:flash"
+    },
     "set_timeout_period": {
       "service": "mdi:timer-alert"
     },

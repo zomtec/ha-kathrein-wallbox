@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Imposta la potenza obiettivo",
+      "description": "Imposta la potenza di carica richiesta dal sistema EMS. La wallbox ne ricava la corrente di carica e le fasi. Richiede il metodo di controllo \"Potenza obiettivo\".",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Wallbox da controllare."
+        },
+        "value": {
+          "name": "Potenza obiettivo",
+          "description": "Potenza obiettivo EMS in watt interi: 0 W mette in pausa la ricarica. Le wallbox da 11 kW caricano da 1380 a 3680 W in monofase e da 4140 a 11040 W in trifase, quelle da 22 kW da 1380 a 22080 W, in trifase a partire da 4140 W."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Imposta il timeout EMS",
       "description": "Imposta la durata della richiesta EMS.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "La corrente di carica EMS non deve superare {max_current} A."
     },
+    "current_control": {
+      "message": "L’integrazione controlla la wallbox tramite la corrente di carica e le fasi. Per impostare la potenza obiettivo, cambia prima il metodo di controllo nelle opzioni dell’integrazione."
+    },
+    "target_power_not_supported": {
+      "message": "Questa wallbox non supporta una potenza obiettivo. È necessario un firmware con la versione 3 della mappatura dei registri."
+    },
     "target_power_not_whole": {
       "message": "La potenza obiettivo deve essere indicata in watt interi."
     },
     "target_power_below_minimum": {
       "message": "La potenza obiettivo deve essere 0 W (pausa della ricarica) o almeno {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "La potenza obiettivo non deve superare {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Le wallbox da 11 kW caricano su una fase da {min_single_phase} a {max_single_phase} W e su tre fasi da {min_three_phases} a {max_three_phases} W. I valori intermedi non sono possibili."

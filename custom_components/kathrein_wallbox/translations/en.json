@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Set target power",
+      "description": "Set the charging power requested from the EMS. The Wallbox derives charging current and phases from it. Requires the control method \"Target power\".",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Wallbox to control."
+        },
+        "value": {
+          "name": "Target power",
+          "description": "EMS target power in whole watts: 0 W pauses charging. 11 kW Wallboxes charge with 1380 to 3680 W on one phase and 4140 to 11040 W on three phases, 22 kW Wallboxes with 1380 to 22080 W, from 4140 W on three phases."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Set EMS timeout period",
       "description": "Set how long the EMS override remains active.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "EMS charging current must not exceed {max_current} A."
     },
+    "current_control": {
+      "message": "The integration is set to control the Wallbox by charging current and phases. To set the target power, change the control method in the integration options first."
+    },
+    "target_power_not_supported": {
+      "message": "This Wallbox does not support a target power. It requires firmware with register mapping version 3."
+    },
     "target_power_not_whole": {
       "message": "Target power must be set in whole watts."
     },
     "target_power_below_minimum": {
       "message": "Target power must be 0 W to pause charging or at least {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "Target power must not exceed {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "11 kW Wallboxes charge on one phase with {min_single_phase} to {max_single_phase} W and on three phases with {min_three_phases} to {max_three_phases} W. Values in between are not possible."
