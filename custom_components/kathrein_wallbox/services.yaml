@@ -44,6 +44,23 @@ set_charging_current:
           unit_of_measurement: A
           mode: box
 
+set_target_power:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: kathrein_wallbox
+    value:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 22080
+          step: 1
+          unit_of_measurement: W
+          mode: box
+
 set_timeout_period:
   fields:
     device_id:

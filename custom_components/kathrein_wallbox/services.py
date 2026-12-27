@@ -25,6 +25,7 @@ ATTR_VALUE = "value"
 SERVICE_SET_EMS_CONTROL_ENABLED = "set_ems_control_enabled"
 SERVICE_SET_RELAY_MATRIX = "set_relay_matrix"
 SERVICE_SET_CHARGING_CURRENT = "set_charging_current"
+SERVICE_SET_TARGET_POWER = "set_target_power"
 SERVICE_SET_TIMEOUT_PERIOD = "set_timeout_period"
 SERVICE_SET_TIMEOUT_FALLBACK_RELAY_MATRIX = "set_timeout_fallback_relay_matrix"
 SERVICE_SET_TIMEOUT_FALLBACK_CURRENT = "set_timeout_fallback_current"
@@ -163,6 +164,27 @@ def async_setup_services(hass: HomeAssistant) -> None:
             {
                 probatio.Required(ATTR_DEVICE_ID): str,
                 probatio.Required(ATTR_ENABLED): bool,
+            }
+        ),
+    )
+
+    async def _async_set_target_power(call: ServiceCall) -> None:
+        """Write a validated target power, which also enables EMS control."""
+        coordinator = _get_coordinator(hass, call.data[ATTR_DEVICE_ID])
+        coordinator.validate_target_power_control()
+        power = call.data[ATTR_VALUE]
+        coordinator.validate_target_power(power)
+        await coordinator.async_set_target_power(int(power))
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_TARGET_POWER,
+        _async_set_target_power,
+        schema=probatio.Schema(
+            {
+                probatio.Required(ATTR_DEVICE_ID): str,
+                # Checked in validate_target_power to raise translated errors.
+                probatio.Required(ATTR_VALUE): probatio.Coerce(float),
             }
         ),
     )

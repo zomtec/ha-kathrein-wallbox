@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Doelvermogen instellen",
+      "description": "Stel het door het EMS gevraagde laadvermogen in. De wallbox leidt daaruit de laadstroom en de fasen af. Vereist de regelmethode 'Doelvermogen'.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "De wallbox die je wilt bedienen."
+        },
+        "value": {
+          "name": "Doelvermogen",
+          "description": "EMS-doelvermogen in hele watts: 0 W pauzeert het laden. Wallboxen van 11 kW laden met 1380 tot 3680 W op één fase en met 4140 tot 11040 W op drie fasen, wallboxen van 22 kW met 1380 tot 22080 W, vanaf 4140 W op drie fasen."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "EMS-time-out instellen",
       "description": "Stel in hoelang de EMS-instelling actief blijft.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "De EMS-laadstroom mag maximaal {max_current} A zijn."
     },
+    "current_control": {
+      "message": "De integratie regelt de wallbox via de laadstroom en de fasen. Wijzig eerst de regelmethode in de opties van de integratie om het doelvermogen in te stellen."
+    },
+    "target_power_not_supported": {
+      "message": "Deze wallbox ondersteunt geen doelvermogen. Daarvoor is firmware met registermapping versie 3 nodig."
+    },
     "target_power_not_whole": {
       "message": "Het doelvermogen moet in hele watts worden opgegeven."
     },
     "target_power_below_minimum": {
       "message": "Het doelvermogen moet 0 W (laden pauzeren) of minimaal {min_power} W zijn."
+    },
+    "target_power_above_maximum": {
+      "message": "Het doelvermogen mag maximaal {max_power} W zijn."
     },
     "target_power_gap_11_kw": {
       "message": "Wallboxen van 11 kW laden op één fase met {min_single_phase} tot {max_single_phase} W en op drie fasen met {min_three_phases} tot {max_three_phases} W. Waarden daartussen zijn niet mogelijk."

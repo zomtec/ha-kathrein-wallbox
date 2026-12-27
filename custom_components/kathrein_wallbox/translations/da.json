@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Indstil måleffekt",
+      "description": "Indstil den ladeeffekt, som EMS anmoder om. Ladeboksen udleder ladestrøm og faser af den. Kræver styringsmetoden \"Måleffekt\".",
+      "fields": {
+        "device_id": {
+          "name": "Ladeboks",
+          "description": "Den ladeboks, der skal styres."
+        },
+        "value": {
+          "name": "Måleffekt",
+          "description": "EMS-måleffekt i hele watt: 0 W sætter opladningen på pause. Ladebokse på 11 kW oplader med 1380 til 3680 W på én fase og 4140 til 11040 W på tre faser, ladebokse på 22 kW med 1380 til 22080 W, fra 4140 W på tre faser."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Indstil EMS-timeout",
       "description": "Indstil, hvor længe EMS-kommandoen er aktiv.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "EMS-ladestrømmen må højst være {max_current} A."
     },
+    "current_control": {
+      "message": "Integrationen styrer ladeboksen via ladestrøm og faser. Skift først styringsmetoden i integrationens indstillinger for at angive måleffekten."
+    },
+    "target_power_not_supported": {
+      "message": "Denne ladeboks understøtter ikke en måleffekt. Det kræver firmware med registermapping version 3."
+    },
     "target_power_not_whole": {
       "message": "Måleffekten skal angives i hele watt."
     },
     "target_power_below_minimum": {
       "message": "Måleffekten skal være 0 W (pause opladning) eller mindst {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "Måleffekten må højst være {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Ladebokse på 11 kW oplader på én fase med {min_single_phase} til {max_single_phase} W og på tre faser med {min_three_phases} til {max_three_phases} W. Værdier derimellem er ikke mulige."

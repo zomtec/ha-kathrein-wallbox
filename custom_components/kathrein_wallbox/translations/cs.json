@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Nastavit cílový výkon",
+      "description": "Nastaví nabíjecí výkon požadovaný systémem EMS. Nabíjecí stanice z něj odvodí nabíjecí proud a fáze. Vyžaduje způsob řízení „Cílový výkon“.",
+      "fields": {
+        "device_id": {
+          "name": "Nabíjecí stanice",
+          "description": "Nabíjecí stanice, kterou chcete ovládat."
+        },
+        "value": {
+          "name": "Cílový výkon",
+          "description": "Cílový výkon EMS v celých wattech: 0 W pozastaví nabíjení. Nabíjecí stanice s výkonem 11 kW nabíjejí jednofázově výkonem 1380 až 3680 W a třífázově výkonem 4140 až 11040 W, stanice s výkonem 22 kW výkonem 1380 až 22080 W, od 4140 W třífázově."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "Nastavit časový limit EMS",
       "description": "Určuje, jak dlouho zůstane požadavek EMS aktivní.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "Nabíjecí proud EMS nesmí překročit {max_current} A."
     },
+    "current_control": {
+      "message": "Integrace řídí nabíjecí stanici pomocí nabíjecího proudu a fází. Chcete-li nastavit cílový výkon, změňte nejprve způsob řízení v možnostech integrace."
+    },
+    "target_power_not_supported": {
+      "message": "Tato nabíjecí stanice nepodporuje cílový výkon. Vyžaduje firmware s verzí mapování registrů 3."
+    },
     "target_power_not_whole": {
       "message": "Cílový výkon musí být zadán v celých wattech."
     },
     "target_power_below_minimum": {
       "message": "Cílový výkon musí být 0 W (pozastavení nabíjení) nebo alespoň {min_power} W."
+    },
+    "target_power_above_maximum": {
+      "message": "Cílový výkon nesmí překročit {max_power} W."
     },
     "target_power_gap_11_kw": {
       "message": "Nabíjecí stanice s výkonem 11 kW nabíjejí jednofázově výkonem {min_single_phase} až {max_single_phase} W a třífázově výkonem {min_three_phases} až {max_three_phases} W. Hodnoty mezi tím nejsou možné."

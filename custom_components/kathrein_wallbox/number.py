@@ -20,7 +20,6 @@ from .model import (
     EMS_MIN_CHARGING_CURRENT_A,
     EMS_TARGET_POWER_PAUSED_W,
     MAX_CURRENT_11_KW_A,
-    MAX_TARGET_POWER_11_KW_W,
     WallboxTargetPowerControl,
     round_down_current,
 )
@@ -117,9 +116,7 @@ class KathreinTargetPowerNumber(KathreinWallboxEntity, NumberEntity):
     @property
     def native_max_value(self) -> float:
         """Limit the target power to the power class of the Wallbox."""
-        if self.coordinator.device.identity.is_11_kw:
-            return MAX_TARGET_POWER_11_KW_W
-        return super().native_max_value
+        return self.coordinator.max_target_power
 
     @property
     def native_value(self) -> int | None:

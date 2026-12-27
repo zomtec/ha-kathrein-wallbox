@@ -53,6 +53,7 @@ from .model import (
     EMS_CONTROL_ENABLED,
     EMS_MAX_CHARGING_CURRENT_A,
     EMS_MAX_SINGLE_PHASE_POWER_W,
+    EMS_MAX_TARGET_POWER_W,
     EMS_MIN_CHARGING_CURRENT_A,
     EMS_MIN_TARGET_POWER_W,
     EMS_MIN_THREE_PHASE_POWER_W,
@@ -648,6 +649,27 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_key="target_power_control",
             )
 
+    def validate_target_power_control(self) -> None:
+        """Reject a target power unless the Wallbox and the control method allow it."""
+        self.validate_control_allowed()
+        if not isinstance(self.device.ems_control, WallboxTargetPowerControl):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_power_not_supported",
+            )
+        if not self.controls_target_power:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="current_control",
+            )
+
+    @property
+    def max_target_power(self) -> int:
+        """Return the highest target power for the power class of the Wallbox."""
+        if self.device.identity.is_11_kw:
+            return MAX_TARGET_POWER_11_KW_W
+        return EMS_MAX_TARGET_POWER_W
+
     def validate_ems_current(self, current: float) -> None:
         """Reject EMS currents the Wallbox cannot charge with."""
         # Negated, so that NaN is rejected as well.
@@ -677,20 +699,23 @@ class KathreinCoordinator(DataUpdateCoordinator[UpdateReport]):
             )
 
     def validate_target_power(self, power: float) -> None:
-        """Reject target powers the Wallbox cannot charge with.
-
-        The number entity already limits the maximum.
-        """
+        """Reject target powers the Wallbox cannot charge with."""
         if not power.is_integer():
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="target_power_not_whole",
             )
-        if EMS_TARGET_POWER_PAUSED_W < power < EMS_MIN_TARGET_POWER_W:
+        if power != EMS_TARGET_POWER_PAUSED_W and power < EMS_MIN_TARGET_POWER_W:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="target_power_below_minimum",
                 translation_placeholders={"min_power": str(EMS_MIN_TARGET_POWER_W)},
+            )
+        if power > self.max_target_power:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_power_above_maximum",
+                translation_placeholders={"max_power": str(self.max_target_power)},
             )
         if (
             self.device.identity.is_11_kw

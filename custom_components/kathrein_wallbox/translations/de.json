@@ -67,6 +67,20 @@
         }
       }
     },
+    "set_target_power": {
+      "name": "Zielleistung einstellen",
+      "description": "Die vom EMS angeforderte Ladeleistung einstellen. Die Wallbox leitet daraus Ladestrom und Phasen ab. Erfordert die Steuerungsmethode „Zielleistung“.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Zu steuernde Wallbox."
+        },
+        "value": {
+          "name": "Zielleistung",
+          "description": "EMS Zielleistung in ganzen Watt: 0 W legt eine Ladepause ein. Wallboxen mit 11 kW laden einphasig mit 1380 bis 3680 W und dreiphasig mit 4140 bis 11040 W, Wallboxen mit 22 kW mit 1380 bis 22080 W, ab 4140 W dreiphasig."
+        }
+      }
+    },
     "set_timeout_period": {
       "name": "EMS Timeout einstellen",
       "description": "Dauer der EMS Vorgabe einstellen.",
@@ -316,11 +330,20 @@
     "current_above_maximum": {
       "message": "Der EMS Ladestrom darf höchstens {max_current} A betragen."
     },
+    "current_control": {
+      "message": "Die Integration steuert die Wallbox über Ladestrom und Phasen. Um die Zielleistung vorzugeben, muss zuerst die Steuerungsmethode in den Optionen der Integration geändert werden."
+    },
+    "target_power_not_supported": {
+      "message": "Diese Wallbox unterstützt keine Zielleistung. Dafür ist eine Firmware mit Mapping Version 3 nötig."
+    },
     "target_power_not_whole": {
       "message": "Die Zielleistung muss in ganzen Watt angegeben werden."
     },
     "target_power_below_minimum": {
       "message": "Die Zielleistung muss 0 W (Laden pausieren) oder mindestens {min_power} W betragen."
+    },
+    "target_power_above_maximum": {
+      "message": "Die Zielleistung darf höchstens {max_power} W betragen."
     },
     "target_power_gap_11_kw": {
       "message": "Wallboxen mit 11 kW laden einphasig mit {min_single_phase} bis {max_single_phase} W und dreiphasig mit {min_three_phases} bis {max_three_phases} W. Werte dazwischen sind nicht möglich."
