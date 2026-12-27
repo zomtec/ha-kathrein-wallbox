@@ -115,6 +115,30 @@
     "step": {
       "user": {
         "title": "Connecter une wallbox Kathrein",
+        "description": "Comment Home Assistant accède-t-il à la wallbox ?",
+        "menu_options": {
+          "direct": "Directement",
+          "proxy": "Via un proxy Modbus"
+        },
+        "menu_option_descriptions": {
+          "direct": "Le cas normal : Home Assistant se connecte à la wallbox elle-même.",
+          "proxy": "Uniquement si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy."
+        }
+      },
+      "dhcp_confirm": {
+        "title": "Configurer la wallbox Kathrein détectée",
+        "description": "Home Assistant a détecté une wallbox Kathrein à l’adresse {host}. Comment Home Assistant accède-t-il à la wallbox ?",
+        "menu_options": {
+          "direct": "Directement",
+          "proxy": "Via un proxy Modbus"
+        },
+        "menu_option_descriptions": {
+          "direct": "Le cas normal : Home Assistant se connecte à la wallbox elle-même.",
+          "proxy": "Uniquement si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy."
+        }
+      },
+      "direct": {
+        "title": "Se connecter directement à la wallbox",
         "data": {
           "host": "Hôte ou adresse IP de la wallbox",
           "port": "Port Modbus de la wallbox",
@@ -123,25 +147,13 @@
           "allow_control": "Autoriser la commande par Home Assistant"
         },
         "data_description": {
-          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas de proxy Modbus ici ; il a sa propre section ci-dessous.",
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
+          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local.",
+          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502.",
           "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0.",
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
           "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc. Vous pourrez modifier ce réglage plus tard dans les options de l’intégration."
         },
         "sections": {
-          "proxy": {
-            "name": "Proxy Modbus (facultatif)",
-            "description": "Laissez cette section vide si Home Assistant se connecte directement à la wallbox. Un proxy n’est nécessaire que si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy.",
-            "data": {
-              "proxy_host": "Hôte du proxy Modbus",
-              "proxy_port": "Port du proxy Modbus"
-            },
-            "data_description": {
-              "proxy_host": "Adresse IP ou nom d’hôte du système qui fournit le proxy, par exemple evcc. L’identifiant d’unité indiqué ci-dessus s’applique aussi au proxy. Laissez vide pour une connexion directe.",
-              "proxy_port": "Port Modbus TCP du proxy. Obligatoire si un hôte de proxy est indiqué."
-            }
-          },
           "web_interface": {
             "name": "Mot de passe de l’interface web de la wallbox (facultatif)",
             "description": "Nécessaire uniquement pour les fonctions que Modbus ne propose pas, comme le redémarrage de la wallbox. Sans mot de passe, tout le reste fonctionne normalement.",
@@ -154,34 +166,25 @@
           }
         }
       },
-      "dhcp_confirm": {
-        "title": "Configurer la wallbox Kathrein détectée",
-        "description": "Home Assistant a détecté une wallbox Kathrein à l’adresse {host}. Vérifiez les paramètres Modbus et confirmez pour l’ajouter.",
+      "proxy": {
+        "title": "Se connecter via un proxy Modbus",
         "data": {
-          "port": "Port Modbus de la wallbox",
+          "host": "Hôte ou adresse IP de la wallbox",
+          "proxy_host": "Hôte du proxy Modbus",
+          "proxy_port": "Port du proxy Modbus",
           "unit_id": "Identifiant d’unité Modbus",
           "scan_interval": "Intervalle d’interrogation (secondes)",
           "allow_control": "Autoriser la commande par Home Assistant"
         },
         "data_description": {
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
-          "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0.",
+          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas le proxy ici.",
+          "proxy_host": "Adresse IP ou nom d’hôte du système qui fournit le proxy, par exemple evcc.",
+          "proxy_port": "Port Modbus TCP du proxy.",
+          "unit_id": "Identifiant d’unité Modbus envoyé au proxy. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0, sauf si le proxy en exige une autre.",
           "scan_interval": "Fréquence à laquelle Home Assistant interroge la wallbox, en secondes : de 5 à 300 s. La valeur par défaut est 15 s.",
           "allow_control": "Permet à Home Assistant de modifier le courant de charge et les phases de la wallbox via des entités et des actions. Si un délai d’expiration EMS est configuré sur la wallbox, Home Assistant renvoie régulièrement les consignes afin que la wallbox ne revienne pas à ses valeurs de repli. Désactivé par défaut pour que Home Assistant n’interfère pas avec un autre gestionnaire d’énergie comme evcc. Vous pourrez modifier ce réglage plus tard dans les options de l’intégration."
         },
         "sections": {
-          "proxy": {
-            "name": "Proxy Modbus (facultatif)",
-            "description": "Laissez cette section vide si Home Assistant se connecte directement à la wallbox. Un proxy n’est nécessaire que si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy.",
-            "data": {
-              "proxy_host": "Hôte du proxy Modbus",
-              "proxy_port": "Port du proxy Modbus"
-            },
-            "data_description": {
-              "proxy_host": "Adresse IP ou nom d’hôte du système qui fournit le proxy, par exemple evcc. L’identifiant d’unité indiqué ci-dessus s’applique aussi au proxy. Laissez vide pour une connexion directe.",
-              "proxy_port": "Port Modbus TCP du proxy. Obligatoire si un hôte de proxy est indiqué."
-            }
-          },
           "web_interface": {
             "name": "Mot de passe de l’interface web de la wallbox (facultatif)",
             "description": "Nécessaire uniquement pour les fonctions que Modbus ne propose pas, comme le redémarrage de la wallbox. Sans mot de passe, tout le reste fonctionne normalement.",
@@ -206,29 +209,58 @@
       },
       "reconfigure": {
         "title": "Modifier la connexion à la wallbox Kathrein",
+        "description": "Home Assistant utilise actuellement l’adresse Modbus {address}. Comment Home Assistant accède-t-il à la wallbox ?",
+        "menu_options": {
+          "reconfigure_direct": "Directement",
+          "reconfigure_proxy": "Via un proxy Modbus"
+        },
+        "menu_option_descriptions": {
+          "reconfigure_direct": "Le cas normal : Home Assistant se connecte à la wallbox elle-même.",
+          "reconfigure_proxy": "Uniquement si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy."
+        }
+      },
+      "reconfigure_direct": {
+        "title": "Se connecter directement à la wallbox",
         "data": {
           "host": "Hôte ou adresse IP de la wallbox",
           "port": "Port Modbus de la wallbox",
           "unit_id": "Identifiant d’unité Modbus"
         },
         "data_description": {
-          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas de proxy Modbus ici ; il a sa propre section ci-dessous.",
-          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502. Avec un proxy Modbus, il sert uniquement à vérifier que la bonne wallbox répond à l’adresse de l’hôte.",
+          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local.",
+          "port": "Port Modbus TCP de la wallbox. La valeur par défaut est 502.",
           "unit_id": "Identifiant d’unité Modbus de la wallbox. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0."
         },
         "sections": {
-          "proxy": {
-            "name": "Proxy Modbus (facultatif)",
-            "description": "Laissez cette section vide si Home Assistant se connecte directement à la wallbox. Un proxy n’est nécessaire que si un autre système, comme evcc, fournit la connexion Modbus. Home Assistant lit et commande alors la wallbox uniquement via ce proxy.",
+          "web_interface": {
+            "name": "Mot de passe de l’interface web de la wallbox (facultatif)",
+            "description": "Nécessaire uniquement pour les fonctions que Modbus ne propose pas, comme le redémarrage de la wallbox. Sans mot de passe, tout le reste fonctionne normalement.",
             "data": {
-              "proxy_host": "Hôte du proxy Modbus",
-              "proxy_port": "Port du proxy Modbus"
+              "password": "Mot de passe",
+              "remove_password": "Supprimer le mot de passe"
             },
             "data_description": {
-              "proxy_host": "Adresse IP ou nom d’hôte du système qui fournit le proxy, par exemple evcc. L’identifiant d’unité indiqué ci-dessus s’applique aussi au proxy. Laissez vide pour une connexion directe.",
-              "proxy_port": "Port Modbus TCP du proxy. Obligatoire si un hôte de proxy est indiqué."
+              "password": "Mot de passe avec lequel vous vous connectez à l’interface web de la wallbox dans un navigateur. Ce n’est pas un mot de passe pour le proxy ni pour Home Assistant. Home Assistant l’enregistre sans chiffrement dans sa configuration, qui fait aussi partie des sauvegardes. Laissez vide pour conserver le mot de passe enregistré.",
+              "remove_password": "Supprime le mot de passe enregistré. Modbus n’est pas concerné."
             }
-          },
+          }
+        }
+      },
+      "reconfigure_proxy": {
+        "title": "Se connecter via un proxy Modbus",
+        "data": {
+          "host": "Hôte ou adresse IP de la wallbox",
+          "proxy_host": "Hôte du proxy Modbus",
+          "proxy_port": "Port du proxy Modbus",
+          "unit_id": "Identifiant d’unité Modbus"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d’hôte de la wallbox elle-même sur votre réseau local. N’indiquez pas le proxy ici.",
+          "proxy_host": "Adresse IP ou nom d’hôte du système qui fournit le proxy, par exemple evcc.",
+          "proxy_port": "Port Modbus TCP du proxy.",
+          "unit_id": "Identifiant d’unité Modbus envoyé au proxy. La wallbox l’ignore actuellement ; conservez la valeur recommandée 0, sauf si le proxy en exige une autre."
+        },
+        "sections": {
           "web_interface": {
             "name": "Mot de passe de l’interface web de la wallbox (facultatif)",
             "description": "Nécessaire uniquement pour les fonctions que Modbus ne propose pas, comme le redémarrage de la wallbox. Sans mot de passe, tout le reste fonctionne normalement.",
@@ -256,7 +288,6 @@
     },
     "error": {
       "cannot_connect": "Connexion impossible. Vérifiez l’adresse et l’activation du serveur Modbus dans l’interface web de la wallbox, sous \"Settings > Modbus TCP control\".",
-      "incomplete_proxy": "Indiquez à la fois l’hôte et le port du proxy Modbus, ou laissez les deux champs vides.",
       "unsupported_device": "L’appareil signale une version de mappage non prise en charge ou aucun numéro de série.",
       "invalid_auth": "L’interface web a refusé le mot de passe.",
       "web_cannot_connect": "L’interface web ne répond pas comme prévu. Vérifiez que l’hôte est bien la wallbox elle-même et non un proxy Modbus.",

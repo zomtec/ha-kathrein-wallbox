@@ -43,6 +43,7 @@ from .const import (
     SUPPORTED_MAPPING_VERSIONS,
     get_allow_control,
     get_control_method,
+    get_modbus_params,
     get_scan_interval,
     without_proxy,
 )
@@ -57,13 +58,12 @@ from .web import (
 
 _LOGGER = logging.getLogger(__name__)
 
-SECTION_PROXY = "proxy"
 SECTION_WEB_INTERFACE = "web_interface"
-SECTIONS = (SECTION_PROXY, SECTION_WEB_INTERFACE)
 CONF_REMOVE_PASSWORD = "remove_password"
+SETUP_STEPS = ["direct", "proxy"]
+RECONFIGURE_STEPS = ["reconfigure_direct", "reconfigure_proxy"]
 WEB_ACCESS_KEYS = (CONF_HOST, CONF_PASSWORD)
 ERROR_CANNOT_CONNECT = "cannot_connect"
-ERROR_INCOMPLETE_PROXY = "incomplete_proxy"
 ERROR_INVALID_AUTH = "invalid_auth"
 ERROR_UNSUPPORTED_DEVICE = "unsupported_device"
 ERROR_WEB_CANNOT_CONNECT = "web_cannot_connect"
@@ -95,28 +95,25 @@ def _number_selector(minimum: int, maximum: int) -> probatio.All[int]:
 
 
 # Forms are prefilled with suggested values; a cleared field keeps the shown value.
-MODBUS_SCHEMA = probatio.Schema(
+UNIT_ID_SCHEMA = probatio.Schema(
+    {probatio.Optional(CONF_UNIT_ID): _number_selector(MIN_UNIT_ID, MAX_UNIT_ID)}
+)
+HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
+DIRECT_SCHEMA = probatio.Schema(
+    {probatio.Optional(CONF_PORT): _number_selector(MIN_PORT, MAX_PORT)}
+).extend(UNIT_ID_SCHEMA.schema)
+PROXY_SCHEMA = probatio.Schema(
     {
-        probatio.Optional(CONF_PORT): _number_selector(MIN_PORT, MAX_PORT),
-        probatio.Optional(CONF_UNIT_ID): _number_selector(MIN_UNIT_ID, MAX_UNIT_ID),
+        probatio.Required(CONF_PROXY_HOST): str,
+        probatio.Required(CONF_PROXY_PORT): _number_selector(MIN_PORT, MAX_PORT),
     }
-)
-CONNECTION_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str}).extend(
-    MODBUS_SCHEMA.schema
-)
+).extend(UNIT_ID_SCHEMA.schema)
 PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(
         type=selector.TextSelectorType.PASSWORD, autocomplete="current-password"
     )
 )
 REAUTH_SCHEMA = probatio.Schema({probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
-# Unlike the other fields, a cleared proxy field removes the stored value.
-PROXY_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(CONF_PROXY_HOST): str,
-        probatio.Optional(CONF_PROXY_PORT): _number_selector(MIN_PORT, MAX_PORT),
-    }
-)
 WEB_INTERFACE_SCHEMA = probatio.Schema(
     {probatio.Optional(CONF_PASSWORD): PASSWORD_SELECTOR}
 )
@@ -162,28 +159,21 @@ class ValidatedWallbox(NamedTuple):
     supports_target_power: bool
 
 
-def _sections(*, removable_password: bool = False) -> dict[Any, Any]:
-    """Return the collapsed sections for the optional proxy and web interface."""
-    web_interface = WEB_INTERFACE_SCHEMA
+def _web_interface_section(*, removable_password: bool = False) -> dict[Any, Any]:
+    """Return the collapsed section for the optional web interface password."""
+    schema = WEB_INTERFACE_SCHEMA
     if removable_password:
-        web_interface = web_interface.extend(
-            {probatio.Optional(CONF_REMOVE_PASSWORD): bool}
-        )
+        schema = schema.extend({probatio.Optional(CONF_REMOVE_PASSWORD): bool})
     return {
-        probatio.Required(name): section(schema, {"collapsed": True})
-        for name, schema in (
-            (SECTION_PROXY, PROXY_SCHEMA),
-            (SECTION_WEB_INTERFACE, web_interface),
-        )
+        probatio.Required(SECTION_WEB_INTERFACE): section(schema, {"collapsed": True})
     }
 
 
-def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Move the filled fields of the sections to the top level."""
-    data = {key: value for key, value in user_input.items() if key not in SECTIONS}
-    for name in SECTIONS:
-        data |= {key: value for key, value in user_input[name].items() if value}
-    return data
+def _flatten_section(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Move the filled fields of the web interface section to the top level."""
+    data = dict(user_input)
+    web_interface = data.pop(SECTION_WEB_INTERFACE)
+    return data | {key: value for key, value in web_interface.items() if value}
 
 
 async def _async_validate_input(
@@ -211,9 +201,6 @@ async def _async_validate_for_form(
     hass: HomeAssistant, user_input: dict[str, Any], errors: dict[str, str]
 ) -> ValidatedWallbox | None:
     """Return the device identity, or None after adding the matching form error."""
-    if (CONF_PROXY_HOST in user_input) != (CONF_PROXY_PORT in user_input):
-        errors["base"] = ERROR_INCOMPLETE_PROXY
-        return None
     try:
         return await _async_validate_input(hass, user_input)
     except InvalidWallbox as err:
@@ -291,16 +278,17 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any],
         errors: dict[str, str],
-        *,
-        raise_on_progress: bool = True,
     ) -> ConfigFlowResult | None:
         """Create the entry if the device validates, otherwise add form errors."""
-        user_input = {**SETUP_DEFAULTS, **_flatten_sections(user_input)}
+        user_input = {**SETUP_DEFAULTS, **_flatten_section(user_input)}
         wallbox = await _async_validate_for_form(self.hass, user_input, errors)
         if wallbox is None:
             return None
         serial = wallbox.serial
-        await self.async_set_unique_id(serial, raise_on_progress=raise_on_progress)
+        # Manual setup, e.g. through a proxy, takes over an open discovery.
+        await self.async_set_unique_id(
+            serial, raise_on_progress=self.source != config_entries.SOURCE_USER
+        )
         self._abort_if_unique_id_configured()
         if not await _async_validate_web_access(self.hass, user_input, serial, errors):
             return None
@@ -334,20 +322,46 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Ask whether to connect directly or through a Modbus proxy."""
+        return self.async_show_menu(step_id="user", menu_options=SETUP_STEPS)
+
+    async def async_step_direct(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up a Wallbox that Home Assistant connects to directly."""
+        return await self._async_set_up("direct", DIRECT_SCHEMA, user_input)
+
+    async def async_step_proxy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up a Wallbox behind a Modbus proxy."""
+        return await self._async_set_up("proxy", PROXY_SCHEMA, user_input)
+
+    async def _async_set_up(
+        self,
+        step_id: str,
+        connection_schema: probatio.Schema,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
         """Validate the connection and create a config entry."""
         errors: dict[str, str] = {}
+        discovered = self.source == config_entries.SOURCE_DHCP
         if user_input is not None:
-            # Manual setup, e.g. through a proxy, takes over an open discovery.
-            result = await self._async_create_validated_entry(
-                user_input, errors, raise_on_progress=False
-            )
+            if discovered:
+                user_input = {CONF_HOST: self._discovered_host, **user_input}
+            result = await self._async_create_validated_entry(user_input, errors)
             if result is not None:
                 return result
 
+        schema = (
+            connection_schema
+            if discovered
+            else HOST_SCHEMA.extend(connection_schema.schema)
+        )
         return self.async_show_form(
-            step_id="user",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
+                schema.extend(OPTIONS_SCHEMA.schema).extend(_web_interface_section()),
                 SETUP_DEFAULTS,
             ),
             errors=errors,
@@ -377,34 +391,59 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_dhcp_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Confirm a discovered Wallbox after reading it like a manual setup."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            result = await self._async_create_validated_entry(
-                {CONF_HOST: self._discovered_host, **user_input}, errors
-            )
-            if result is not None:
-                return result
-
-        return self.async_show_form(
+        """Ask how to connect to the discovered Wallbox before adding it."""
+        return self.async_show_menu(
             step_id="dhcp_confirm",
-            data_schema=self.add_suggested_values_to_schema(
-                MODBUS_SCHEMA.extend(OPTIONS_SCHEMA.schema).extend(_sections()),
-                SETUP_DEFAULTS,
-            ),
+            menu_options=SETUP_STEPS,
             description_placeholders={CONF_HOST: self._discovered_host},
-            errors=errors,
         )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Allow changing the connection parameters after the initial setup."""
+        """Ask how to connect from now on and name the address in use."""
+        params = get_modbus_params(self._get_reconfigure_entry().data)
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=RECONFIGURE_STEPS,
+            description_placeholders={"address": f"{params.host}:{params.port}"},
+        )
+
+    async def async_step_reconfigure_direct(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change to or edit a direct connection."""
+        return await self._async_change_connection(
+            "reconfigure_direct", DIRECT_SCHEMA, user_input
+        )
+
+    async def async_step_reconfigure_proxy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change to or edit a connection through a Modbus proxy."""
+        return await self._async_change_connection(
+            "reconfigure_proxy", PROXY_SCHEMA, user_input
+        )
+
+    async def _async_change_connection(
+        self,
+        step_id: str,
+        connection_schema: probatio.Schema,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Validate and store the changed connection parameters."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            data = {**without_proxy(entry.data), **_flatten_sections(user_input)}
+            data = {**without_proxy(entry.data), **_flatten_section(user_input)}
+            # The old host was the proxy, so the stored port is not the Wallbox's.
+            if (
+                CONF_PROXY_HOST in data
+                and CONF_PROXY_HOST not in entry.data
+                and data[CONF_HOST] != entry.data[CONF_HOST]
+            ):
+                data[CONF_PORT] = DEFAULT_PORT
             if data.pop(CONF_REMOVE_PASSWORD, False):
                 data.pop(CONF_PASSWORD, None)
             wallbox = await _async_validate_for_form(self.hass, data, errors)
@@ -423,12 +462,14 @@ class KathreinWallboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # The stored password is never sent to the form; an empty field keeps it.
         return self.async_show_form(
-            step_id="reconfigure",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                CONNECTION_SCHEMA.extend(
-                    _sections(removable_password=CONF_PASSWORD in entry.data)
+                HOST_SCHEMA.extend(connection_schema.schema).extend(
+                    _web_interface_section(
+                        removable_password=CONF_PASSWORD in entry.data
+                    )
                 ),
-                {**entry.data, SECTION_PROXY: entry.data},
+                entry.data,
             ),
             errors=errors,
         )

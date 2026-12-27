@@ -14,7 +14,7 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
 )
-from homeassistant.data_entry_flow import section
+from homeassistant.data_entry_flow import InvalidData, section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.translation import async_get_translations
@@ -39,12 +39,31 @@ from custom_components.kathrein_wallbox.model import (
 
 DEVICE_TYPE_REGISTERS = [0x4B57, 0x422D, 0x4143, 0x3131]
 OTHER_SERIAL = "G0R7654321"
-NO_SECTIONS: dict[str, dict] = {"proxy": {}, "web_interface": {}}
-EMPTY_SECTIONS = {
-    "proxy": {"proxy_host": None, "proxy_port": None},
-    "web_interface": {"password": None},
-}
+NO_SECTIONS: dict[str, dict] = {"web_interface": {}}
+EMPTY_SECTIONS = {"web_interface": {"password": None}}
 PROXY = {"proxy_host": "proxy.local", "proxy_port": 1502}
+
+
+async def _async_choose(hass, menu: dict, step_id: str) -> dict:
+    """Pick a connection type in the menu and return its form."""
+    assert menu["type"] == "menu"
+    result = await hass.config_entries.flow.async_configure(
+        menu["flow_id"], {"next_step_id": step_id}
+    )
+    assert (result["type"], result["step_id"]) == ("form", step_id)
+    return result
+
+
+async def _async_start_setup(hass, connection: str = "direct") -> dict:
+    menu = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    return await _async_choose(hass, menu, connection)
+
+
+async def _async_start_reconfigure(hass, entry, connection: str = "direct") -> dict:
+    menu = await entry.start_reconfigure_flow(hass)
+    return await _async_choose(hass, menu, f"reconfigure_{connection}")
 
 
 def _serve_wallbox(unit: MockModbusUnit) -> MockModbusUnit:
@@ -102,9 +121,7 @@ async def test_user_flow_creates_entry_with_normalized_connection_data(
     hass, enable_custom_integrations, wallbox_unit
 ) -> None:
     """Store connection data as whole numbers and keep control off by default."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -134,6 +151,8 @@ CONNECTION = {
 }
 OPTIONS = {"scan_interval": 20, "allow_control": True}
 NEW_CONNECTION = {**CONNECTION, "host": "new-wallbox.local"}
+# The proxy form has no port of the Wallbox.
+PROXY_CONNECTION = {"host": "wallbox.local", "unit_id": 1, **PROXY}
 
 
 @pytest.fixture
@@ -166,7 +185,7 @@ async def test_flows_accept_every_supported_mapping_version(
     """Reconfigure and follow a moved Wallbox with an older or newer register map."""
     wallbox_unit.holding[MAPPING_VERSION_ADDRESS] = [version]
     wallbox_hosts["new-wallbox.local"] = wallbox_unit
-    result = await wallbox_entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, wallbox_entry)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
     )
@@ -186,9 +205,7 @@ async def test_user_flow_aborts_for_already_configured_wallbox(
 ) -> None:
     """Prevent configuring the same Wallbox twice."""
     wallbox_hosts["new-wallbox.local"] = wallbox_unit
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
@@ -204,7 +221,7 @@ async def test_reconfigure_updates_connection_data(
 ) -> None:
     """Store the new connection settings, keeping options and the user's title."""
     wallbox_hosts["new-wallbox.local"] = wallbox_unit
-    result = await wallbox_entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, wallbox_entry)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
@@ -222,7 +239,7 @@ async def test_reconfigure_aborts_for_a_different_wallbox(
 ) -> None:
     """Refuse to repoint an entry to another Wallbox."""
     wallbox_hosts["new-wallbox.local"] = _other_wallbox()
-    result = await wallbox_entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, wallbox_entry)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**NEW_CONNECTION, **NO_SECTIONS}
@@ -251,9 +268,7 @@ async def test_user_flow_prefills_the_defaults(
     hass, enable_custom_integrations
 ) -> None:
     """Show the connection and option fields with their default values."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     assert _prefilled(result) == {
         "host": None,
@@ -270,7 +285,7 @@ async def test_reconfigure_prefills_and_keeps_cleared_fields(
 ) -> None:
     """Prefill the stored connection and keep a cleared port and unit ID."""
     wallbox_hosts["new-wallbox.local"] = wallbox_unit
-    result = await wallbox_entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, wallbox_entry)
     assert _prefilled(result) == {
         **CONNECTION,
         **EMPTY_SECTIONS,
@@ -403,9 +418,7 @@ async def test_user_flow_asks_for_the_control_method(
 ) -> None:
     """Ask only if control is allowed and the Wallbox offers both methods."""
     wallbox_unit.holding[MAPPING_VERSION_ADDRESS] = [version]
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {**CONNECTION, "allow_control": allow_control, **NO_SECTIONS},
@@ -461,9 +474,7 @@ async def test_user_flow_reads_the_device_identity(
     hass, enable_custom_integrations, wallbox_unit, serial
 ) -> None:
     """Use the serial as unique ID and the reported device type as title."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -479,9 +490,7 @@ async def test_user_flow_falls_back_to_the_default_title(
 ) -> None:
     """Name the entry generically when the device reports no type."""
     del wallbox_unit.holding[DEVICE_TYPE_ADDRESS]
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -502,9 +511,7 @@ async def test_user_flow_recovers_after_device_error(
 ) -> None:
     """Show the error, then create the entry once the device answers correctly."""
     break_device(wallbox_unit)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
@@ -539,7 +546,7 @@ async def test_reconfigure_recovers_after_device_error(
     )
     entry.add_to_hass(hass)
     break_device(wallbox_unit)
-    result = await entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, entry)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
     )
@@ -574,9 +581,10 @@ async def test_dhcp_discovery_creates_entry_after_confirmation(
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
-    assert result["type"] == "form"
     assert result["step_id"] == "dhcp_confirm"
     assert result["description_placeholders"] == {"host": DISCOVERED_IP}
+    result = await _async_choose(hass, result, "direct")
+    assert "host" not in _prefilled(result)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"port": 502.0, "unit_id": 1.0, **NO_SECTIONS}
@@ -633,6 +641,7 @@ async def test_dhcp_confirmation_reports_validation_errors(
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
+    result = await _async_choose(hass, result, "direct")
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**NO_SECTIONS}
@@ -649,9 +658,7 @@ async def test_user_flow_adds_a_discovered_wallbox_at_another_host(
     await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -699,9 +706,7 @@ async def test_user_flow_adds_an_ignored_wallbox(
 ) -> None:
     """Let manual setup replace the ignored entry."""
     await _async_ignore_discovery(hass, serial)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -755,12 +760,19 @@ async def test_user_flow_reads_the_wallbox_only_through_the_proxy(
 ) -> None:
     """Store host and proxy side by side without connecting to the host."""
     wallbox_hosts[PROXY["proxy_host"]] = _serve_wallbox(mock_modbus_unit)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass, "proxy")
+    assert _prefilled(result) == {
+        "host": None,
+        "proxy_host": None,
+        "proxy_port": None,
+        "unit_id": 0,
+        "scan_interval": 15,
+        "allow_control": False,
+        **EMPTY_SECTIONS,
+    }
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": PROXY}
+        result["flow_id"], {**PROXY_CONNECTION, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -776,9 +788,10 @@ async def test_dhcp_confirmation_accepts_a_proxy(
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(serial)
     )
+    result = await _async_choose(hass, result, "proxy")
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"unit_id": 1, **NO_SECTIONS, "proxy": PROXY}
+        result["flow_id"], {"unit_id": 1, **PROXY, **NO_SECTIONS}
     )
 
     assert result["type"] == "create_entry"
@@ -786,27 +799,31 @@ async def test_dhcp_confirmation_accepts_a_proxy(
 
 
 @pytest.mark.parametrize(
-    ("proxy", "address"),
+    ("connection", "user_input", "address"),
     [
-        ({}, "wallbox.local:502 (direct, unit ID 1)"),
-        (PROXY, "proxy.local:1502 (Modbus proxy, unit ID 1)"),
+        ("direct", CONNECTION, "wallbox.local:502 (direct, unit ID 1)"),
+        ("proxy", PROXY_CONNECTION, "proxy.local:1502 (Modbus proxy, unit ID 1)"),
     ],
     ids=["direct", "proxy"],
 )
 async def test_failed_setup_logs_the_address_in_use(
-    hass, enable_custom_integrations, wallbox_hosts, caplog, proxy, address
+    hass,
+    enable_custom_integrations,
+    wallbox_hosts,
+    caplog,
+    connection,
+    user_input,
+    address,
 ) -> None:
     """Name the address and the root cause, as a Modbus error may not contain them."""
     error = ModbusError("could not connect")
     error.__cause__ = ConnectionRefusedError("refused")
     unit = wallbox_hosts[address.split(":")[0]] = _unreachable_wallbox()
     unit.fail_requests(error)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass, connection)
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": proxy}
+        result["flow_id"], {**user_input, **NO_SECTIONS}
     )
 
     assert result["errors"] == {"base": "cannot_connect"}
@@ -840,9 +857,7 @@ async def test_unsupported_device_is_logged_without_its_serial(
 ) -> None:
     """Log what the device reports, but never the serial number itself."""
     break_device(wallbox_unit)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -853,53 +868,85 @@ async def test_unsupported_device_is_logged_without_its_serial(
     assert serial not in caplog.text
 
 
-@pytest.mark.parametrize("missing", ["proxy_host", "proxy_port"])
-async def test_flow_rejects_an_incomplete_proxy(
-    hass, wallbox_entry, wallbox_unit, missing: str
+@pytest.mark.parametrize("missing", PROXY)
+async def test_flow_requires_host_and_port_of_the_proxy(
+    hass, wallbox_entry, missing: str
 ) -> None:
-    """Ask for host and port instead of ignoring a half-entered proxy."""
-    # An emptied text field may arrive as an empty string.
-    proxy = {**PROXY, "proxy_host": ""} if missing == "proxy_host" else dict(PROXY)
-    if missing == "proxy_port":
-        del proxy["proxy_port"]
-    result = await wallbox_entry.start_reconfigure_flow(hass)
+    """Refuse a half-entered proxy instead of ignoring it."""
+    user_input = {**PROXY_CONNECTION, **NO_SECTIONS}
+    del user_input[missing]
+    result = await _async_start_reconfigure(hass, wallbox_entry, "proxy")
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": proxy}
-    )
+    with pytest.raises(InvalidData) as error:
+        await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
 
-    assert result["type"] == "form"
-    assert result["errors"] == {"base": "incomplete_proxy"}
+    assert list(error.value.schema_errors) == [missing]
     assert wallbox_entry.data == CONNECTION
 
 
-async def test_reconfigure_turns_a_proxy_host_into_a_proxy(
-    hass, enable_custom_integrations, wallbox_hosts, mock_modbus_unit, serial
+@pytest.mark.parametrize(
+    ("stored", "expected_port"),
+    [
+        ({"host": PROXY["proxy_host"], "port": 1502}, 502),
+        ({"host": "wallbox.local", "port": 5020}, 5020),
+        ({"host": "old-wallbox.local", "port": 5020, **PROXY}, 5020),
+    ],
+    ids=["proxy-as-host", "direct", "proxy"],
+)
+async def test_reconfigure_keeps_only_a_port_of_the_wallbox(
+    hass,
+    enable_custom_integrations,
+    wallbox_hosts,
+    mock_modbus_unit,
+    serial,
+    stored,
+    expected_port,
 ) -> None:
-    """Let an entry with the proxy as host move it to the proxy fields."""
+    """Keep the hidden Wallbox port, but never take over the one of a proxy host."""
     entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id=serial,
-        data={"host": PROXY["proxy_host"], "port": 1502, "unit_id": 1},
+        domain=DOMAIN, unique_id=serial, data={**stored, "unit_id": 1}
     )
     entry.add_to_hass(hass)
     wallbox_hosts[PROXY["proxy_host"]] = _serve_wallbox(mock_modbus_unit)
-    result = await entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, entry, "proxy")
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **NO_SECTIONS, "proxy": PROXY}
+        result["flow_id"], {**PROXY_CONNECTION, **NO_SECTIONS}
     )
 
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data == {**CONNECTION, **PROXY}
+    assert entry.data == {**PROXY_CONNECTION, "port": expected_port}
 
 
-async def test_reconfigure_prefills_and_removes_the_proxy(
+async def test_reconfigure_prefills_the_proxy(hass, proxy_entry) -> None:
+    """Show the stored proxy, but not the unused port of the Wallbox."""
+    result = await _async_start_reconfigure(hass, proxy_entry, "proxy")
+
+    assert _prefilled(result) == {**PROXY_CONNECTION, **EMPTY_SECTIONS}
+
+
+@pytest.mark.parametrize(
+    ("data", "address"),
+    [(CONNECTION, "wallbox.local:502"), ({**CONNECTION, **PROXY}, "proxy.local:1502")],
+    ids=["direct", "proxy"],
+)
+async def test_reconfigure_names_the_address_in_use(
+    hass, wallbox_entry, data, address
+) -> None:
+    """Show which connection is active before asking for the new one."""
+    hass.config_entries.async_update_entry(wallbox_entry, data=data)
+
+    result = await wallbox_entry.start_reconfigure_flow(hass)
+
+    assert result["description_placeholders"] == {"address": address}
+
+
+async def test_reconfigure_to_direct_removes_the_proxy(
     hass, proxy_entry, wallbox_unit
 ) -> None:
-    """Connect directly once both proxy fields are cleared, keeping other data."""
-    result = await proxy_entry.start_reconfigure_flow(hass)
-    assert _prefilled(result) == {**CONNECTION, **EMPTY_SECTIONS, "proxy": PROXY}
+    """Drop the proxy when the direct connection is chosen, keeping other data."""
+    result = await _async_start_reconfigure(hass, proxy_entry)
+    assert _prefilled(result) == {**CONNECTION, **EMPTY_SECTIONS}
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS}
@@ -978,10 +1025,16 @@ def web_entry(hass, enable_custom_integrations, serial) -> MockConfigEntry:
     return entry
 
 
-async def _async_reconfigure(hass, entry, user_input: dict) -> dict:
-    result = await entry.start_reconfigure_flow(hass)
+async def _async_reconfigure(hass, entry, web_interface: dict) -> dict:
+    """Submit the stored connection type with these web interface fields."""
+    connection, user_input = (
+        ("proxy", PROXY_CONNECTION)
+        if "proxy_host" in entry.data
+        else ("direct", CONNECTION)
+    )
+    result = await _async_start_reconfigure(hass, entry, connection)
     return await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**CONNECTION, **NO_SECTIONS, **user_input}
+        result["flow_id"], {**user_input, "web_interface": web_interface}
     )
 
 
@@ -990,9 +1043,7 @@ async def test_user_flow_tests_and_stores_the_credentials(
 ) -> None:
     """Sign in once and store the credentials, but not the token."""
     _serve_login(aioclient_mock, CREDENTIALS)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
+    result = await _async_start_setup(hass)
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CONNECTION, **NO_SECTIONS, "web_interface": CREDENTIALS}
@@ -1037,9 +1088,7 @@ async def test_flow_reports_a_failed_login_without_secrets(
     """Show the matching error, change nothing and keep secrets out of the log."""
     _serve_login(aioclient_mock, CREDENTIALS, **answer)
 
-    result = await _async_reconfigure(
-        hass, wallbox_entry, {"web_interface": CREDENTIALS}
-    )
+    result = await _async_reconfigure(hass, wallbox_entry, CREDENTIALS)
 
     assert result["type"] == "form"
     assert result["errors"] == {"base": expected_error}
@@ -1057,9 +1106,7 @@ async def test_reconfigure_does_not_send_the_password_to_another_wallbox(
     wallbox_hosts[PROXY["proxy_host"]] = _serve_wallbox(mock_modbus_unit)
     wallbox_hosts["wallbox.local"] = _other_wallbox()
 
-    result = await _async_reconfigure(
-        hass, proxy_entry, {"proxy": PROXY, "web_interface": CREDENTIALS}
-    )
+    result = await _async_reconfigure(hass, proxy_entry, CREDENTIALS)
 
     assert result["errors"] == {"base": "web_other_wallbox"}
     assert aioclient_mock.call_count == 0
@@ -1073,9 +1120,7 @@ async def test_reconfigure_accepts_a_host_without_a_second_modbus_connection(
     wallbox_hosts["wallbox.local"] = _unreachable_wallbox()
     _serve_login(aioclient_mock, CREDENTIALS)
 
-    result = await _async_reconfigure(
-        hass, proxy_entry, {"proxy": PROXY, "web_interface": CREDENTIALS}
-    )
+    result = await _async_reconfigure(hass, proxy_entry, CREDENTIALS)
 
     assert result["reason"] == "reconfigure_successful"
     assert proxy_entry.data.items() >= CREDENTIALS.items()
@@ -1085,7 +1130,7 @@ async def test_reconfigure_never_shows_and_keeps_the_password(
     hass, web_entry, wallbox_unit, aioclient_mock
 ) -> None:
     """Keep an empty password without another login if the host stays the same."""
-    result = await web_entry.start_reconfigure_flow(hass)
+    result = await _async_start_reconfigure(hass, web_entry)
     assert _prefilled(result)["web_interface"] == {
         "password": None,
         "remove_password": None,
@@ -1104,9 +1149,7 @@ async def test_reconfigure_removes_the_password(
     hass, web_entry, wallbox_unit, aioclient_mock
 ) -> None:
     """Delete the password on request."""
-    result = await _async_reconfigure(
-        hass, web_entry, {"web_interface": {"remove_password": True}}
-    )
+    result = await _async_reconfigure(hass, web_entry, {"remove_password": True})
 
     assert result["reason"] == "reconfigure_successful"
     assert web_entry.data == CONNECTION
@@ -1153,13 +1196,19 @@ async def test_home_assistant_delivers_the_texts_of_every_form(
 ) -> None:
     """Serve a name and a description for each field and section on every form."""
     flows = hass.config_entries.flow
+    menus = [
+        await flows.async_init(
+            DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(OTHER_SERIAL)
+        ),
+        await flows.async_init(DOMAIN, context={"source": SOURCE_USER}),
+        await web_entry.start_reconfigure_flow(hass),
+    ]
     forms = {
         "config": [
-            await flows.async_init(
-                DOMAIN, context={"source": SOURCE_DHCP}, data=_dhcp_info(OTHER_SERIAL)
-            ),
-            await flows.async_init(DOMAIN, context={"source": SOURCE_USER}),
-            await web_entry.start_reconfigure_flow(hass),
+            await _async_start_setup(hass),
+            await _async_start_setup(hass, "proxy"),
+            await _async_start_reconfigure(hass, web_entry),
+            await _async_start_reconfigure(hass, web_entry, "proxy"),
             await web_entry.start_reauth_flow(hass),
         ],
         "options": [await hass.config_entries.options.async_init(web_entry.entry_id)],
@@ -1172,3 +1221,11 @@ async def test_home_assistant_delivers_the_texts_of_every_form(
             keys = [f"{prefix}.{key}" for key in _form_text_keys(form["data_schema"])]
             assert keys
             assert [key for key in keys if not texts.get(key)] == []
+
+    texts = await async_get_translations(hass, "de", "config", [DOMAIN])
+    for menu in menus:
+        prefix = f"component.{DOMAIN}.config.step.{menu['step_id']}"
+        assert menu["menu_options"]
+        for option in menu["menu_options"]:
+            assert texts[f"{prefix}.menu_options.{option}"]
+            assert texts[f"{prefix}.menu_option_descriptions.{option}"]

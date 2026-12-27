@@ -54,19 +54,20 @@ Copy `custom_components/kathrein_wallbox` into the `custom_components` directory
 [![Add Kathrein Wallbox to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=kathrein_wallbox)
 
 1. In Home Assistant, open **Settings > Devices & services > Add integration** and search for **Kathrein Wallbox**, or use the setup button above after installation.
-2. Enter the host or IP address of the Wallbox itself. If you use a Modbus proxy, see [Modbus proxy](#modbus-proxy). The default Modbus TCP port is `502`; the default unit ID is `0` (recommended by the register manual).
-3. Choose a polling interval. It defaults to `15` seconds and can be set from `5` to `300` seconds.
-4. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant). If you turn it on for a Wallbox with mapping version `0x0003`, the next step asks for the [control method](#control-method).
+2. Choose how Home Assistant reaches the Wallbox: **Directly**, or **Through a Modbus proxy** if another system provides the connection, see [Modbus proxy](#modbus-proxy).
+3. Enter the host or IP address of the Wallbox itself. The default Modbus TCP port is `502`; the default unit ID is `0` (recommended by the register manual).
+4. Choose a polling interval. It defaults to `15` seconds and can be set from `5` to `300` seconds.
+5. Decide whether to turn on **Allow control by Home Assistant**. It is off by default, see [Control by Home Assistant](#control-by-home-assistant). If you turn it on for a Wallbox with mapping version `0x0003`, the next step asks for the [control method](#control-method).
 
-To change the host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval, **Allow control by Home Assistant** and the control method are changed in the integration options (**Configure**).
+To change the connection type, host, port, unit ID, Modbus proxy, or web interface password later, use **Reconfigure**; it refuses a device with a different serial number. The polling interval, **Allow control by Home Assistant** and the control method are changed in the integration options (**Configure**).
 
 The Wallbox must report mapping version `0x0002` or `0x0003` and a readable serial number during setup. The integration uses the serial number to identify the device and prevent duplicate entries. The device page shows the device number as model ID and links to the Wallbox web interface at `http://<host>`.
 
 ### Modbus proxy
 
-If another system, such as evcc, already holds the Modbus connection and offers a proxy, enter the host and port of that proxy under **Modbus proxy (optional)**, during setup or in **Reconfigure**. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Wallbox host or IP address** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery.
+If another system, such as evcc, already holds the Modbus connection and offers a proxy, choose **Through a Modbus proxy** during setup or in **Reconfigure** and enter the host and port of that proxy. The integration then reads and controls the Wallbox only through the proxy, using the configured unit ID. It does not switch to a direct connection if the proxy fails. **Wallbox host or IP address** stays the address of the Wallbox itself and is used for the link to the web interface and for discovery. The form does not ask for the Modbus port of the Wallbox: it is only needed to check that the host is the right Wallbox, for which the integration uses port `502` or the port already stored.
 
-Entries that already have the proxy as host keep working. To get the correct link to the web interface, open **Reconfigure**, enter the Wallbox as host with port `502`, and move the previous host and port to **Modbus proxy (optional)**. To connect directly again, clear both proxy fields.
+Entries that already have the proxy as host keep working. To get the correct link to the web interface, open **Reconfigure**, choose **Through a Modbus proxy**, enter the Wallbox as host, and enter the previous host and port as those of the proxy. To connect directly again, choose **Directly** in **Reconfigure**.
 
 ### Web interface password
 
@@ -81,7 +82,7 @@ Some functions, such as restarting the Wallbox and showing firmware updates, are
 
 ### Discovery
 
-Home Assistant discovers a Wallbox on the local network through DHCP, by its hostname `KWB<serial number>` and the Kathrein MAC address prefix `00:D0:55`. A discovered Wallbox shows up under **Settings > Devices & services** as **Discovered**. Confirm it, check the port and unit ID, and choose the polling interval and **Allow control by Home Assistant** as in a manual setup; the integration reads the Wallbox before adding it. Discovery relies on the Home Assistant DHCP integration, which is part of the default configuration. If the Wallbox is not discovered, add it manually as described above.
+Home Assistant discovers a Wallbox on the local network through DHCP, by its hostname `KWB<serial number>` and the Kathrein MAC address prefix `00:D0:55`. A discovered Wallbox shows up under **Settings > Devices & services** as **Discovered**. Add it, choose the connection type, check the Modbus settings, and choose the polling interval and **Allow control by Home Assistant** as in a manual setup; the integration reads the Wallbox before adding it. Discovery relies on the Home Assistant DHCP integration, which is part of the default configuration. If the Wallbox is not discovered, add it manually as described above.
 
 When a configured Wallbox gets a new IP address, discovery stores the new address in its entry and reloads the integration, but only if the Wallbox no longer answers at the configured host and does answer at the new IP address with the configured port and unit ID. A working host is never replaced. With a Modbus proxy, the integration checks the address of the Wallbox directly in the same way and never changes the proxy. This only works if the Wallbox accepts a short second Modbus connection next to the proxy. Otherwise the old host stays in the entry and has to be changed through **Reconfigure**.
 
